@@ -265,7 +265,7 @@ def resolve_all(*, document: dict | None = None, with_lifecycle: bool = True) ->
             discrepancies.append(Discrepancy("REGISTRY_SHADOWED_BY_INVENTORY", name, "inventory.yml wins"))
             continue
         row = rows.get(name)
-        overlay = row if row is not None and row.origin == models.DeviceOrigin.REGISTERED_NEW else None
+        overlay = row if row is not None and row.origin in (models.DeviceOrigin.REGISTERED_NEW, models.DeviceOrigin.RESTORED) else None
         restricted = entry.get("provisioning_state") == models.ProvisionedDeviceState.ADMITTED
         targets[name] = ManagedTarget(
             name=name, platform=INVENTORY_PLATFORM.get(str(entry.get("platform") or ""), ""),
