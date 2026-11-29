@@ -5,8 +5,9 @@ transaction `web/core/services/isolation/transaction.py`, the management resolve
 `web/core/decommission_views.py`, models `DeviceConfigSnapshot`, `DecommissionRecord`, `RestorationRecord` (migration `0035`).
 Live evidence of this release: `docs/evidence/v2-phase7-closure/` (earlier runs: `docs/evidence/v2-phase7-9/phase7/`).
 
-**Production runtime stays disabled.** `NMAS_DECOMMISSION_RUNTIME` is unset in production; every execute / recovery / restoration
-call there refuses with `DECOMMISSION_RUNTIME_UNAVAILABLE`. Nothing in this phase changed a production device, database or service.
+**Production runtime.** `NMAS_DECOMMISSION_RUNTIME = "core.services.decommission.runtime.production_runtime"` enables it; while
+the setting is unset every evaluate / execute / recovery / restoration call refuses with `DECOMMISSION_RUNTIME_UNAVAILABLE`.
+See [Production runtime and approved outages](#production-runtime-and-approved-outages).
 
 ## Flow
 
@@ -119,6 +120,42 @@ fixture.
 - `test_decommission_concurrency`: device lock held; two operators with the same record.
 - `test_decommission_service`: the Phase 7 contract suite.
 
+## Production runtime and approved outages
+
+`core/services/decommission/runtime.py` (`production_runtime`):
+
+| Part | Implementation |
+|---|---|
+| Executor | the ordinary `CeosExecutor`; `nsot_live.get_live_target` resolves inventory devices through their management paths and natively onboarded devices through the pinned commissioning transport. The transport stays usable for READ / WRITE only while an **approved** decommission of that device is executing (`TRAFFIC_TRANSITION`, `DECOMMISSIONING`, `UNCERTAIN`), so the run and its compensation reach the device and nothing else does. |
+| Observer | `StubObserver`: the device's own OSPF processes and FULL adjacencies over the authenticated session; flow activity from bounded traffic-runner ICMP (IPC only -- the website never starts a process); a flow is on the device only as the owner-approved scope declares (`through`). A flow declared off the device is accepted as off it **only** when the device has exactly one live upstream (a stub cannot be transit); otherwise `on_device` is unknown and readiness BLOCKS. Without a scope every cell is a blind spot. |
+| Management | the commissioning-transport address and every APPROVED management-path endpoint. The parent of a management subinterface (`Ethernet1` of `Ethernet1.251` in VRF `MGMT`) is protected exactly like the management interface. |
+| Probe | `RunnerProbe`: round-robin bounded runner ICMP over every **lossless** flow for the whole run (the runner allows one active run; probe and observer share one lock). Any lost packet, or a flow never measured, fails the postcheck and the run compensates newest first. |
+
+**Outage-aware readiness (`APPROVED_OUTAGE`).** Traffic whose only path is the device cannot be moved losslessly. It may be
+interrupted only under an owner-approved outage authorization (`decommission/outage.py`):
+
+- the `nmas.lifecycle.live-scope/1` document validated by `commissioning.acceptance.scope_problems` (preparer != approver, open
+  window, `APPROVED_OUTAGE_WINDOW` with a positive `max_outage_seconds`, declared flows), installed by the host owner at the fixed
+  path `/etc/nmas/lifecycle-live-scope.json` (`NMAS_LIFECYCLE_LIVE_SCOPE_PATH`), regular, **root-owned and not group/other
+  writable** (the `single_admin_exception` trust model: NMAS cannot write it);
+- the device listed with the `DECOMMISSION` operation; the approver an active NMAS user with approval permission and not the
+  decommission requester; no workload both outage and lossless.
+
+Readiness then covers a `NO_LOSSLESS_DRAIN` / `ALTERNATE_UNHEALTHY` blocker **only** when every workload it names is an outage
+workload. A lossless workload on the device (`LOSSLESS_FLOW_ON_DEVICE`), a blind spot, unknown activity or a stranded dependency
+is never covered. The authorization digest is part of the readiness the second operator approves; approve and execute re-read the
+installed file and refuse (`DECOMMISSION_OUTAGE_UNAUTHORIZED`) unless it is still exactly that authorization. An APPROVED_OUTAGE
+plan has no cost-out transition; the outage workloads are excluded from the "traffic left the device" postcheck, the lossless
+probe is not.
+
+On success the device's management paths are revoked (`management.paths.revoke_path`) and its open ZTP sessions cancelled
+(`ztp.workflow.cancel_session`); credentials are retired as before.
+
+**Operator CLI** `manage.py nmas_decommission status|outage|request|evaluate|execute|cancel|reconcile`. There is no `approve`:
+the plan-hash approval is the website's (`/automation/provisioning/decommission/<device>/`), by an authenticated approver.
+
+**Order.** `DOWNSTREAM_DEPENDENT` keeps an upstream (R6) blocked while a dependent (R7) is live: decommission the dependent first.
+
 ## Known limitations
 
 - cEOS only. Only OSPF stub-router is a recognised traffic-moving mechanism; BGP / RIP transitions are BLOCKED.
@@ -128,4 +165,5 @@ fixture.
   observer and probe implementation.
 - Restoration of a device that had registered management paths needs re-enrollment: its paths are retired with it and are not
   revived automatically.
-- `NMAS_DECOMMISSION_RUNTIME` must stay unset in production until an operator approves a production runtime.
+- The production observer proves "off the device" only for single-homed devices; a multi-homed device needs RIB-derived paths (`observe.LiveObserver`, EOS routers only).
+- The runner probe samples each lossless flow every few seconds (one runner job at a time), not every packet; keep host-side continuous monitors during live use.

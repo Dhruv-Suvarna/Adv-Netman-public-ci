@@ -52,6 +52,8 @@ OPERATIONS = {
                   "failed verification restores the upstream byte-identical and re-verifies isolation (ADMISSION_VERIFICATION_FAILED)"),
     "MANAGEMENT_PATH_APPROVE": ("management path register -> second-person approval (Management VRF or VLAN 200)",
                                 "revoke the path (management.paths.revoke_path); the selector fails closed to the remaining paths"),
+    "DECOMMISSION": ("decommission request -> evaluate (outage-aware readiness) -> second-person plan approval -> execute",
+                     "failed execution or postcheck compensates every step newest first (digest-verified) -> ROLLED_BACK"),
 }
 SCOPE_CONTINUITY = ("ZERO_LOSS", "APPROVED_OUTAGE_WINDOW")
 

@@ -5382,6 +5382,7 @@ class DecommissionReadiness(models.TextChoices):
     UNKNOWN = "UNKNOWN", "Not evaluated"
     REDUNDANT_TRANSITION = "REDUNDANT_TRANSITION", "Active production traffic; a verified existing alternate carries it"
     QUIESCENT = "QUIESCENT", "No production traffic observed (no transition needed)"
+    APPROVED_OUTAGE = "APPROVED_OUTAGE", "Single-path traffic interrupted under an owner-approved outage authorization"
     BLOCKED = "BLOCKED", "Blocked"
 
 
