@@ -23,15 +23,44 @@ READ_STATES = (S.BOOTSTRAPPED, S.ISOLATED, S.READY_FOR_COMMISSIONING, S.COMMISSI
 WRITE_COMMISSIONING = ("APPROVED", "CONFIGURING")
 
 
+#: A governed restoration's successor of a natively onboarded device is that same device (restoration verified its host key and
+#: brought back its exact configuration): it is reached exactly as its predecessor was.
+NATIVE_ORIGINS = (models.DeviceOrigin.REGISTERED_NEW, models.DeviceOrigin.RESTORED)
+
+
+def lineage(device):
+    """The device, then its predecessors (a restored successor's chain back to the natively onboarded original)."""
+    seen = set()
+    while device is not None and device.pk not in seen:
+        seen.add(device.pk)
+        yield device
+        device = device.predecessor
+
+
 def credential_transition(device):
-    """The device's latest COMPLETE bootstrap-credential transition (Phase 4), or None."""
-    return (models.BootstrapCredentialTransition.objects.select_related("ztp_session", "replacement_credential", "path")
-            .filter(device=device, state=models.BootstrapCredentialState.COMPLETE).order_by("-completed_at", "-id").first())
+    """The latest COMPLETE bootstrap-credential transition (Phase 4) of the device or, for a restored successor, of the device it
+    restores; None when there is none."""
+    for row in lineage(device):
+        found = (models.BootstrapCredentialTransition.objects.select_related("ztp_session", "replacement_credential", "path")
+                 .filter(device=row, state=models.BootstrapCredentialState.COMPLETE).order_by("-completed_at", "-id").first())
+        if found is not None:
+            return found
+        if row.origin != models.DeviceOrigin.RESTORED:
+            return None
+    return None
 
 
 def device_for(name: str):
-    return models.ManagedDevice.objects.filter(name=name, origin=models.DeviceOrigin.REGISTERED_NEW).exclude(
+    live = models.ManagedDevice.objects.filter(name=name, origin__in=NATIVE_ORIGINS).exclude(
         lifecycle_state__in=tuple(models.DEVICE_LIFECYCLE_TERMINAL)).first()
+    if live is not None:
+        return live
+    # a decommissioned device is reachable only for its own open governed restoration (``_restoration_open``)
+    retired = models.ManagedDevice.objects.filter(name=name, origin=models.DeviceOrigin.REGISTERED_NEW,
+                                                  lifecycle_state=S.DECOMMISSIONED).order_by("-pk").first()
+    if retired is not None and _restoration_open(retired, READ_RESTORATION):
+        return retired
+    return None
 
 
 #: An APPROVED decommission that is executing holds the device in DECOMMISSION_PENDING: its governed transaction (and the
@@ -44,10 +73,26 @@ def _decommission_executing(device) -> bool:
         device=device, state__in=WRITE_DECOMMISSION).exclude(approved_by="").exists()
 
 
+READ_RESTORATION = ("REQUESTED", "BLOCKED", "PLANNED", "APPROVED", "RESTORING", "UNCERTAIN")
+WRITE_RESTORATION = ("APPROVED", "RESTORING", "UNCERTAIN")
+
+
+def _restoration_open(device, states) -> bool:
+    """A governed restoration of this decommissioned device is open (READ) or approved and running (WRITE): its own session only."""
+    rows = models.RestorationRecord.objects.filter(device=device, state__in=states)
+    if states is WRITE_RESTORATION:
+        rows = rows.exclude(approved_by="")
+    return device.lifecycle_state == S.DECOMMISSIONED and rows.exists()
+
+
 def write_authorized(device) -> bool:
     if device.lifecycle_state == S.IN_SERVICE and device.admission_state == models.ProductionAdmissionState.ADMITTED:
         return True
     if device.admission_state == models.ProductionAdmissionState.ADMITTED and _decommission_executing(device):
+        return True
+    # the executor opens every session with WRITE purpose; what a restoration may change is gated by its approved governed
+    # Change (plan hash, second operator), exactly as for an IN_SERVICE device
+    if _restoration_open(device, READ_RESTORATION):
         return True
     return models.CommissioningRecord.objects.filter(device=device, state__in=WRITE_COMMISSIONING).exists()
 
@@ -59,7 +104,7 @@ def problems(device, *, purpose: str = "READ") -> list[str]:
     found = []
     if device.platform != models.Platform.ARISTA_CEOS:
         found.append("PLATFORM_NOT_IMPLEMENTED")
-    if device.lifecycle_state not in READ_STATES and not _decommission_executing(device):
+    if device.lifecycle_state not in READ_STATES and not _decommission_executing(device) and not _restoration_open(device, READ_RESTORATION):
         found.append("LIFECYCLE_STATE")
     if device.identity_state != models.IdentityVerificationState.VERIFIED or not device.verified_host_key:
         found.append("IDENTITY_UNVERIFIED")
