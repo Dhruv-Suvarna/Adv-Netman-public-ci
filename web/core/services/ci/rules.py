@@ -182,7 +182,7 @@ PATH_RULES: tuple[PathRule, ...] = (
                                       # V2 Phase 9: IPv6 admission (OSPFv3 isolation and dual-stack admission) and its live proof
                                       "web/core/tests/live_ipv6_admission_fixture.py", "docs/evidence/v2-phase9-closure/ipv6-admission/**",
                                       # V2 Phase 7 decommission / restoration and Phase 8 outbox consumers (NSOT, topology, monitoring)
-                                      f"{_SVC}/decommission/**", "web/core/decommission_views.py",
+                                      f"{_SVC}/decommission/**", "web/core/decommission_views.py", "web/core/management/commands/nmas_decommission.py",
                                       "web/core/templates/core/provisioning/decommission_device.html",
                                       "web/core/templates/core/provisioning/decommission_overview.html",
                                       "web/core/tests/live_decommission_fixture.py", "labs/decommission-isolated/**",
