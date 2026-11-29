@@ -94,6 +94,12 @@ def management_interfaces(text: str, addresses) -> list[str]:
         if name.startswith("Management") or any(line.strip().startswith("vrf MGMT") for line in lines) \
                 or wanted.intersection(interface_address(lines)):
             found.append(name)
+    # The parent of a management subinterface (e.g. ``Ethernet1`` of ``Ethernet1.251`` in the Management VRF) carries that
+    # management path: shutting it down would cut NMAS off exactly like shutting the management interface itself.
+    for name in list(found):
+        parent, dot, _vid = name.partition(".")
+        if dot and parent not in found and f"interface {parent}" in blocks(text):
+            found.append(parent)
     return found
 
 

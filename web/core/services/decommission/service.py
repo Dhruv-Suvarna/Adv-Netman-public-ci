@@ -75,7 +75,8 @@ class Runtime:
     executor_factory: Callable                     # {"name", "platform"} -> executor (CeosExecutor)
     observer: object                               # .observe(device_name, window_seconds=None) -> readiness.Observation
     management_addresses: Callable                 # device -> [address, ...] NMAS manages it on (never decommissioned)
-    probe_factory: Callable | None = None          # () -> probe with .stop() -> {flow: {sent, received}}
+    probe_factory: Callable | None = None          # (flows=()) -> probe with .stop() -> {flow: {sent, received}}
+    outage: Callable | None = None                 # (device_name, *, requested_by) -> (outage.Authorization | None, problems)
     sleep: Callable = time.sleep
     settle_seconds: float = 8.0
     move_timeout_seconds: float = 60.0
@@ -86,7 +87,11 @@ class Runtime:
 def configured_runtime() -> Runtime | None:
     """The deployment's runtime (``settings.NMAS_DECOMMISSION_RUNTIME`` = dotted path of a factory), or None: production
     readiness is never decided without a configured traffic observer."""
-    path = str(getattr(settings, "NMAS_DECOMMISSION_RUNTIME", "") or "")
+    import os
+
+    # the setting, else the deployment's environment file (``/etc/nmas/nmas-web.env``, root-owned: enabling the production runtime
+    # is the host owner's act, never NMAS's)
+    path = str(getattr(settings, "NMAS_DECOMMISSION_RUNTIME", "") or os.environ.get("NMAS_DECOMMISSION_RUNTIME", "") or "")
     if not path:
         return None
     module, _, name = path.rpartition(".")
@@ -278,15 +283,18 @@ def _evaluate_live(record, device, fields: dict, *, actor: str, runtime: Runtime
         except governed.SESSION_ERRORS:  # closing never masks the evaluation
             pass
     fields["baseline"] = baseline
+    authorization, outage_problems = _outage(runtime, device, record)
     observation = runtime.observer.observe(device.name)
-    verdict = readiness.evaluate(observation, operator=actor, reason=record.reason, now=timezone.now())
+    verdict = readiness.evaluate(observation, operator=actor, reason=record.reason, now=timezone.now(), outage=authorization)
     verdict["identity"] = {"host_key": identity, "source": "authenticated session"}
+    verdict["outage_problems"] = [b["code"] for b in outage_problems]
     fields["readiness"] = verdict
     if verdict["verdict"] == readiness.BLOCKED:
         return [blocker("DECOMMISSION_TRAFFIC_BLOCKED", cause=b["code"], cell=f"{b['family']}/{b['direction']}".strip("/"),
                         detail=b["detail"], instruction=b["instruction"]) for b in verdict["blockers"]]
-    fields["readiness_mode"] = (models.DecommissionReadiness.REDUNDANT_TRANSITION if verdict["verdict"] == readiness.REDUNDANT_TRANSITION
-                                else models.DecommissionReadiness.QUIESCENT)
+    fields["readiness_mode"] = {readiness.REDUNDANT_TRANSITION: models.DecommissionReadiness.REDUNDANT_TRANSITION,
+                                readiness.APPROVED_OUTAGE: models.DecommissionReadiness.APPROVED_OUTAGE}.get(
+                                    verdict["verdict"], models.DecommissionReadiness.QUIESCENT)
     try:
         plan = eos.render_decommission(baseline.text, management_addresses=runtime.management_addresses(device),
                                        transition=verdict["verdict"] == readiness.REDUNDANT_TRANSITION)
@@ -303,6 +311,26 @@ def _evaluate_live(record, device, fields: dict, *, actor: str, runtime: Runtime
                                                                                  "readiness_digest": verdict["digest"],
                                                                                  "baseline_digest": baseline.state_digest})
     fields.update(plan=plan, plan_hash=built.plan_hash, change=change)
+    return []
+
+
+def _outage(runtime: Runtime | None, device, record):
+    """The installed outage authorization for ``device`` (or None, problems); the observer is told which flows it scopes."""
+    if runtime is None or runtime.outage is None:
+        return None, []
+    authorization, problems = runtime.outage(device.name, requested_by=record.requested_by)
+    if hasattr(runtime.observer, "authorization"):
+        runtime.observer.authorization = authorization
+    return authorization, problems
+
+
+def _bound_outage_problems(record, authorization) -> list:
+    """An APPROVED_OUTAGE plan stays valid only while the exact authorization it was evaluated against is still installed and valid."""
+    if record.readiness_mode != models.DecommissionReadiness.APPROVED_OUTAGE:
+        return []
+    bound = ((record.readiness or {}).get("outage") or {}).get("digest")
+    if authorization is None or not bound or authorization.digest != bound:
+        return [blocker("DECOMMISSION_OUTAGE_UNAUTHORIZED", bound=bound or "", installed=getattr(authorization, "digest", ""))]
     return []
 
 
@@ -323,6 +351,10 @@ def approve(record, *, actor: str, confirmation: str) -> Result:
     age = (timezone.now() - record.updated_at).total_seconds()
     if not retire_only and age > readiness_max_age_seconds():
         problems.append(blocker("DECOMMISSION_READINESS_STALE", age_seconds=int(age)))
+    if record.readiness_mode == models.DecommissionReadiness.APPROVED_OUTAGE:
+        from . import outage
+
+        problems += _bound_outage_problems(record, outage.authorize(record.device.name, requested_by=record.requested_by)[0])
     if problems:
         return _refuse(action, record, problems, actor=actor)
     try:
@@ -390,9 +422,17 @@ def execute(record, *, actor: str, confirmation: str, runtime: Runtime | None) -
     device = record.device
     if retire_only:
         return _retire(record, device, actor=actor)
+    # the outage authorization (if the plan relies on one) must still be exactly the one approved
+    authorization, _problems = _outage(runtime, device, record)
+    stale = _bound_outage_problems(record, authorization)
+    if stale:
+        _cas(record, record.version, state=D.BLOCKED, blockers=stale)
+        return _refuse(action, record, stale, actor=actor)
+    if record.readiness_mode != models.DecommissionReadiness.APPROVED_OUTAGE:
+        authorization = None
     # the traffic is observed again right before the lock: readiness must still be what was approved
     observation = runtime.observer.observe(device.name)
-    fresh = readiness.evaluate(observation, operator=actor, reason=record.reason, now=timezone.now())
+    fresh = readiness.evaluate(observation, operator=actor, reason=record.reason, now=timezone.now(), outage=authorization)
     if fresh["verdict"] != (record.readiness or {}).get("verdict"):
         _cas(record, record.version, state=D.BLOCKED, blockers=[blocker("DECOMMISSION_READINESS_CHANGED", now=fresh["verdict"])],
              transition={"pre_execution": fresh})
@@ -406,7 +446,13 @@ def execute(record, *, actor: str, confirmation: str, runtime: Runtime | None) -
     except governed.TransactionError as exc:
         return _refuse(action, record, [blocker("DECOMMISSION_STATE_INVALID", transaction=[b["code"] for b in exc.blockers])], actor=actor)
     measured = {"transition": record.transition, "moves": [], "probe": None, "probe_started": None}
-    probe = runtime.probe_factory() if (runtime.probe_factory and record.readiness_mode == models.DecommissionReadiness.REDUNDANT_TRANSITION) else None
+    if authorization is not None and runtime.probe_factory:
+        probe = runtime.probe_factory(authorization.lossless_flows)   # every flow the outage does NOT cover must stay lossless
+    elif runtime.probe_factory and record.readiness_mode == models.DecommissionReadiness.REDUNDANT_TRANSITION:
+        probe = runtime.probe_factory()
+    else:
+        probe = None
+    measured["outage"] = authorization.summary() if authorization is not None else None
     measured["probe_started"] = timezone.now().isoformat() if probe else None
     transition_keys = [op["key"] for op in record.plan.get("transition") or []]
     removal_keys = [op["key"] for op in record.plan.get("removal") or []]
@@ -443,7 +489,7 @@ def execute(record, *, actor: str, confirmation: str, runtime: Runtime | None) -
             measured["probe"] = measurement
             failed += readiness.loss_findings(measurement)
         after = runtime.observer.observe(device.name, window_seconds=min(runtime.settle_seconds, 5.0))
-        still = readiness.traffic_moved(after)
+        still = readiness.traffic_moved(after, outage_workloads=authorization.outage_workloads if authorization is not None else ())
         measured["after"] = {"on_device": still, "paths": after.paths}
         if still:
             failed.append({"check": "traffic", "detail": f"still on the device: {', '.join(still)}"})
@@ -514,6 +560,23 @@ def _retire_credentials(name: str) -> list[dict]:
     return retired
 
 
+def _retire_access(device, *, actor: str, record) -> dict:
+    """What NMAS would otherwise keep using for a device that no longer exists in production, closed through the owning services:
+    every non-revoked management path (``management.paths.revoke_path``) and every open ZTP session (``ztp.workflow.cancel_session``)."""
+    from ..management import paths as management_paths
+    from ..ztp import workflow as ztp_workflow
+
+    reason = f"device decommissioned ({record.record_id})"
+    done = {"management_paths": [], "ztp_sessions": []}
+    for path in models.ManagementPath.objects.filter(device=device).exclude(approval_state=models.ManagementApproval.REVOKED):
+        result = management_paths.revoke_path(path, actor=actor, reason=reason, acknowledge_active=True)
+        done["management_paths"].append({"path": path.path_id, "revoked": bool(result.ok), "codes": list(getattr(result, "codes", []) or [])})
+    for session in models.ZtpSession.objects.filter(device=device, stage__in=tuple(models.ZTP_SESSION_OPEN)):
+        result = ztp_workflow.cancel_session(session, actor=actor, reason=reason)
+        done["ztp_sessions"].append({"session": session.session_id, "cancelled": bool(result.ok)})
+    return done
+
+
 def _reinstate_credentials(name: str, retired: list[dict]) -> list[dict]:
     """Undo ``_retire_credentials`` for a restored successor -- only accounts still exactly as retirement left them."""
     reinstated = []
@@ -535,7 +598,7 @@ def _finish(record, device, result, measured: dict, captured: dict, *, actor: st
                "baseline_digest": result.report.get("baseline_digest"), "final_digest": result.report.get("final_digest")}
     transition_evidence = {**(record.transition or {}), "moves": measured["moves"][-20:], "probe": measured["probe"],
                            "probe_started": measured["probe_started"], "after": measured.get("after"),
-                           "adjacencies_before_uncost": measured.get("adjacencies_before_uncost")}
+                           "adjacencies_before_uncost": measured.get("adjacencies_before_uncost"), "outage": measured.get("outage")}
     with transaction.atomic():
         fresh_device = models.ManagedDevice.objects.get(pk=device.pk)
         if result.succeeded:
@@ -544,6 +607,7 @@ def _finish(record, device, result, measured: dict, captured: dict, *, actor: st
                 text=captured.get("text", ""), sha256=hashlib.sha256(captured.get("text", "").encode()).hexdigest(),
                 state_digest=captured.get("digest", ""), captured_by=actor[:150], source="postcheck session")
             outcome["credentials_retired"] = _retire_credentials(fresh_device.name)
+            outcome["retired"] = _retire_access(fresh_device, actor=actor, record=record)
             _cas(record, record.version, state=D.DECOMMISSIONED, outcome=outcome, transition=transition_evidence, result_snapshot=snap,
                  finished_at=timezone.now())
             _lifecycle(fresh_device, S.DECOMMISSIONED, actor=actor, record=record)

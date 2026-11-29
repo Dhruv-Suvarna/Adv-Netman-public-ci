@@ -34,8 +34,20 @@ def device_for(name: str):
         lifecycle_state__in=tuple(models.DEVICE_LIFECYCLE_TERMINAL)).first()
 
 
+#: An APPROVED decommission that is executing holds the device in DECOMMISSION_PENDING: its governed transaction (and the
+#: compensation of a failed run) must still reach the device it was approved for.
+WRITE_DECOMMISSION = ("TRAFFIC_TRANSITION", "DECOMMISSIONING", "UNCERTAIN")
+
+
+def _decommission_executing(device) -> bool:
+    return device.lifecycle_state == S.DECOMMISSION_PENDING and models.DecommissionRecord.objects.filter(
+        device=device, state__in=WRITE_DECOMMISSION).exclude(approved_by="").exists()
+
+
 def write_authorized(device) -> bool:
     if device.lifecycle_state == S.IN_SERVICE and device.admission_state == models.ProductionAdmissionState.ADMITTED:
+        return True
+    if device.admission_state == models.ProductionAdmissionState.ADMITTED and _decommission_executing(device):
         return True
     return models.CommissioningRecord.objects.filter(device=device, state__in=WRITE_COMMISSIONING).exists()
 
@@ -47,7 +59,7 @@ def problems(device, *, purpose: str = "READ") -> list[str]:
     found = []
     if device.platform != models.Platform.ARISTA_CEOS:
         found.append("PLATFORM_NOT_IMPLEMENTED")
-    if device.lifecycle_state not in READ_STATES:
+    if device.lifecycle_state not in READ_STATES and not _decommission_executing(device):
         found.append("LIFECYCLE_STATE")
     if device.identity_state != models.IdentityVerificationState.VERIFIED or not device.verified_host_key:
         found.append("IDENTITY_UNVERIFIED")
