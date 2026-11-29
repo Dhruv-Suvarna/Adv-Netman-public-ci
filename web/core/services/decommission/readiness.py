@@ -7,6 +7,9 @@ The verdict is one of
     REDUNDANT_TRANSITION   production traffic passes the device, and for every such cell an EXISTING mechanism (OSPF's stub-router
                            function on a process the device already runs) is READY and the alternate path, derived from the
                            live adjacencies with the device removed, is healthy
+    APPROVED_OUTAGE        production traffic passes the device with no lossless alternative, and EVERY such workload is named
+                           by an owner-approved, unexpired outage authorization (``decommission.outage``); every other monitored
+                           flow is proven off the device and must stay lossless (continuous probe during execution)
     BLOCKED                anything else: traffic not established (blind spot), active traffic with no lossless alternative (the
                            operator must stop or relocate it outside NMAS), a stranded dependency, an unhealthy alternate
 
@@ -22,7 +25,9 @@ from dataclasses import dataclass, field
 from ..maintenance_mode import model
 from ..maintenance_mode import readiness as engine
 
-QUIESCENT, REDUNDANT_TRANSITION, BLOCKED = "QUIESCENT", "REDUNDANT_TRANSITION", "BLOCKED"
+QUIESCENT, REDUNDANT_TRANSITION, APPROVED_OUTAGE, BLOCKED = "QUIESCENT", "REDUNDANT_TRANSITION", "APPROVED_OUTAGE", "BLOCKED"
+# blockers an approved outage may cover: the traffic has no lossless path around the device -- never a blind spot or a dependency
+OUTAGE_COVERABLE = (engine.NO_LOSSLESS_DRAIN, engine.ALTERNATE_UNHEALTHY)
 MECHANISM = "OSPF_STUB_ROUTER"
 INSTRUCTIONS = {
     engine.NO_LOSSLESS_DRAIN: "Active production traffic has no lossless alternative through an existing mechanism: stop or relocate "
@@ -75,8 +80,12 @@ def mechanisms(observation: Observation) -> dict:
     return found
 
 
-def evaluate(observation: Observation, dependencies=(), *, operator: str, reason: str, now) -> dict:
-    """-> {"verdict", "cells", "blockers" [{code, family, direction, workloads, detail, instruction}], "notes", "digest"}."""
+def evaluate(observation: Observation, dependencies=(), *, operator: str, reason: str, now, outage=None) -> dict:
+    """-> {"verdict", "cells", "blockers" [{code, family, direction, workloads, detail, instruction}], "notes", "digest"}.
+
+    ``outage`` (a validated ``decommission.outage.Authorization`` or None): a blocker whose code is OUTAGE_COVERABLE and whose
+    workloads are ALL inside the authorization's outage workloads is recorded under ``covered`` instead of blocking.  A lossless
+    workload on the device, a blind spot, an unknown activity or a dependency is never covered."""
     from datetime import timedelta
 
     request = model.Request(observation.device, operator or "-", reason or "-", timedelta(hours=1), now)
@@ -88,23 +97,40 @@ def evaluate(observation: Observation, dependencies=(), *, operator: str, reason
     for spot in observation.blind_spots:
         blockers.append({"code": engine.TRAFFIC_UNKNOWN, "family": "", "direction": "", "workloads": [], "detail": str(spot)[:200],
                          "instruction": INSTRUCTIONS[engine.TRAFFIC_UNKNOWN]})
+    covered = []
+    if outage is not None:
+        allowed = set(outage.outage_workloads)
+        lossless_on_device = sorted({f.workload for f in observation.flows if f.workload in set(outage.lossless_workloads) and f.on_device is not False})
+        for item in list(blockers):
+            if item["code"] in OUTAGE_COVERABLE and item["workloads"] and set(item["workloads"]) <= allowed:
+                blockers.remove(item)
+                covered.append({**item, "authorization": outage.digest})
+        for workload in lossless_on_device:
+            blockers.append({"code": "LOSSLESS_FLOW_ON_DEVICE", "family": "", "direction": "", "workloads": [workload],
+                             "detail": "a flow the authorization requires lossless is not proven off the device",
+                             "instruction": "an outage authorization never covers a lossless flow: stop, re-home it or narrow the scope"})
     cells = {f"{family}/{direction}": {**cell, "active": list(cell.get("active") or ())} for (family, direction), cell in report.cells.items()}
     if blockers:
         verdict = BLOCKED
+    elif covered:
+        verdict = APPROVED_OUTAGE
     elif any(cell["verdict"] == engine.DRAINABLE and cell["active"] for cell in cells.values()):
         verdict = REDUNDANT_TRANSITION
     else:
         verdict = QUIESCENT
     body = {"verdict": verdict, "cells": cells, "blockers": blockers, "notes": [f.text() for f in report.notes],
-            "observation": observation.summary()}
+            "observation": observation.summary(), "covered": covered,
+            "outage": outage.summary() if outage is not None else None}
     body["digest"] = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
     return body
 
 
-def traffic_moved(observation: Observation) -> list[str]:
-    """After the transition step: the labels of production flows that STILL pass the device (empty = every flow moved)."""
+def traffic_moved(observation: Observation, *, outage_workloads=()) -> list[str]:
+    """After the transition step: the labels of production flows that STILL pass the device (empty = every flow moved).
+    Workloads of an approved outage are expected to be interrupted, not moved, and are excluded."""
+    excluded = set(outage_workloads)
     return sorted(f.label for f in observation.flows if f.traffic_class == model.PRODUCTION and f.activity != model.QUIESCED
-                  and f.on_device is not False)
+                  and f.on_device is not False and f.workload not in excluded)
 
 
 def loss_findings(measurement: dict) -> list[dict]:
