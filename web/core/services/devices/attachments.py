@@ -70,7 +70,8 @@ def commissioned_upstream_problems(upstream_device: str) -> list[dict]:
     """The generic onboarding dependency (e.g. R4 -> R6 -> R7): a NEW device can carry a downstream device's attachment only
     once it is itself IN_SERVICE and ADMITTED to production by NMAS (Phases 5-6).  Until then the downstream device stays
     blocked with the upstream's own state as the reason -- nothing is special-cased by name."""
-    row = models.ManagedDevice.objects.filter(identity.LIVE, name=upstream_device, origin=models.DeviceOrigin.REGISTERED_NEW).first()
+    row = models.ManagedDevice.objects.filter(identity.LIVE, name=upstream_device,
+                                              origin__in=(models.DeviceOrigin.REGISTERED_NEW, models.DeviceOrigin.RESTORED)).first()
     if row is None:
         return [blocker("UPSTREAM_UNKNOWN")]
     if row.lifecycle_state != S.IN_SERVICE or row.admission_state != models.ProductionAdmissionState.ADMITTED:
