@@ -1,0 +1,29 @@
+{
+  "capability_rows": 2851,
+  "devices": {
+    "R4": [
+      "DEV-000001",
+      "IN_SERVICE"
+    ],
+    "R6": [
+      "DEV-000002",
+      "REGISTERED"
+    ],
+    "R7": [
+      "DEV-000003",
+      "REGISTERED"
+    ]
+  },
+  "nma_observation": {
+    "codes": [],
+    "ok": true,
+    "state": "VERIFIED"
+  },
+  "r4_addresses": "lo               UNKNOWN        127.0.0.1/8 10.254.255.4/32 ::1/128 \nVlan200          UP             192.168.200.4/24 fe80::5cfe:30ff:fee1:2632/64 \nMGMT             UP             \neth4.251@eth4    UP             10.254.251.1/30 fe80::c5a:7aff:fedd:77d2/64 \neth4@if2524      UP             10.254.90.1/29 10.254.98.1/29 fe80::c5a:7aff:fedd:77d2/64 \neth5@if2526      UP             10.254.92.1/30 fe80::30a0:bfff:fe83:8a63/64 \neth6@if2528      UP             fe80::5cfe:30ff:fee1:2632/64 \neth1@if2530      UP             10.254.94.1/24 fe80::dc84:85ff:fee6:6f7c/64 \neth3@if2532      UP             10.254.93.1/24 fe80::1cce:65ff:fed9:b590/64 \n0:\tfrom all lookup local\n900:\tfrom 192.168.200.100 to 10.254.251.0/29 iif Vlan200 lookup 251\n1000:\tfrom all lookup [l3mdev-table]\n32766:\tfrom all lookup main\n32767:\tfrom all lookup default\n10.254.251.0/30 dev eth4.251 proto kernel scope link src 10.254.251.1 \nlocal 10.254.251.1 dev eth4.251 proto kernel scope host src 10.254.251.1 \nbroadcast 10.254.251.3 dev eth4.251 proto kernel scope link src 10.254.251.1 \n10.254.251.4/30 via 10.254.251.2 dev eth4.251 onlink \n192.168.200.100 dev Vlan200 scope link \n",
+  "r4_path": {
+    "failure": "",
+    "health": "HEALTHY",
+    "layer": 6,
+    "path": "MPATH-000001"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "device": {
+    "id": 3,
+    "lifecycle_state": "DECOMMISSIONED",
+    "name": "R7"
+  },
+  "evaluate": {
+    "blockers": [],
+    "codes": [],
+    "mode": "QUIESCENT",
+    "ok": true,
+    "state": "READY"
+  },
+  "execute": {
+    "codes": [],
+    "ok": true,
+    "outcome": "SUCCEEDED",
+    "state": "DECOMMISSIONED"
+  },
+  "protected_flow": {
+    "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+    "received": 296,
+    "seconds": 61.6,
+    "sent": 296,
+    "zero_loss": true
+  }
+}
