@@ -523,6 +523,18 @@ class Live:
             return {"resumed": isolation.status(policy)}
         assert sh("docker", "inspect", "-f", "{{.State.Running}}", spec["container"]).stdout.strip() == "false", "device must be stopped"
         self.probe_port(name, True)
+        if policy.state == models.IsolationState.ENFORCED:
+            # applied, but its traffic verification did not pass (a transient probe timeout): verify the SAME enforced table
+            # again -- every flow must still pass; nothing is re-planned or re-applied
+            try:
+                verified = isolation.verify(policy, actor=APPROVER, traffic=self.traffic(name))
+                out["reverify"] = {"ok": verified.ok, "codes": verified.codes, "flows": self.last_flows, "previous_failure": policy.failure}
+                assert verified.ok, out["reverify"]
+            finally:
+                self.probe_port(name, False)
+            out["upstream_enforced"] = self.upstream_enforced(name)
+            out["status"] = isolation.status(models.IsolationPolicy.objects.get(pk=policy.pk))
+            return out
         try:
             planned = isolation.plan(policy, actor=OPERATOR)
             out["plan"] = {"ok": planned.ok, "codes": planned.codes, "detail": planned.detail}
