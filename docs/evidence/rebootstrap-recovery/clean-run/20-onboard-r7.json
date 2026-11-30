@@ -1,0 +1,1564 @@
+{
+  "admission": {
+    "device": {
+      "admission": "ADMITTED",
+      "lifecycle": "IN_SERVICE"
+    },
+    "execute": {
+      "codes": [],
+      "ok": true,
+      "status": {
+        "admission": "ADM-000002",
+        "approved_by": "arthur",
+        "commissioning": "COM-000004",
+        "device": "DEV-000003",
+        "evidence_digest": "b35c93b0ffc6e4e08d8266562473ab91c010a2ac19859789973863a2dd14922a",
+        "expectations": {
+          "ospf_neighbors": [
+            "10.254.255.7"
+          ],
+          "ospfv3_neighbors": [],
+          "reachable": [
+            "10.254.255.7"
+          ],
+          "routes_v4": [
+            "10.254.255.7/32"
+          ],
+          "routes_v6": [],
+          "routing": "OSPF"
+        },
+        "failure": {},
+        "policy": "ISO-000002",
+        "release_change": "CHG-20261130-0008",
+        "requested_by": "olivia",
+        "restoration": {},
+        "state": "ADMITTED",
+        "verification": {
+          "at": "2026-11-30T04:25:29.954490+00:00",
+          "precheck": {
+            "at": "2026-11-30T04:24:38.191290+00:00",
+            "codes": [],
+            "ok": true,
+            "precheck_run": "e3432b22-44fb-4416-8e83-8e2f228629a7"
+          },
+          "release": {
+            "compensation": "NOT_ATTEMPTED",
+            "failure": {},
+            "postcheck": {
+              "result": "PASS"
+            },
+            "release_outcome": "SUCCEEDED",
+            "release_run": "63d6d623-7bb2-48a7-b952-4924affb1dfd"
+          }
+        }
+      }
+    },
+    "prod_to_h5": true,
+    "prod_to_loopback": true,
+    "protected_flow": {
+      "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+      "received": 271,
+      "seconds": 56.3,
+      "sent": 271,
+      "zero_loss": true
+    },
+    "r4_routes": "Codes: K - kernel route, C - connected, S - static, R - RIP,\n       O - OSPF, I - IS-IS, B - BGP, E - EIGRP, N - NHRP,\n       T - Table, v - VNC, V - VNC-Direct, A - Babel, F - PBR,\n       f - OpenFabric,\n       > - selected route, * - FIB route, q - queued, r - rejected, b - backup\n       t - trapped, o - offload failure\n\nO>* 10.254.10.0/24 [110/30] via 10.254.90.2, eth4, weight 1, 00:00:11\nO   10.254.90.0/29 [110/10] is directly connected, eth4, weight 1, 00:23:40\nO   10.254.92.0/30 [110/10] is directly connected, eth5, weight 1, 00:23:40\nO   10.254.93.0/24 [110/10] is directly connected, eth3, weight 1, 00:23:40\nO   10.254.94.0/24 [110/10] is directly connected, eth1, weight 1, 00:23:40\nO>* 10.254.96.0/29 [110/20] via 10.254.90.2, eth4, weight 1, 00:00:16\nO   10.254.98.0/29 [110/10] is directly connected, eth4, weight 1, 00:23:40\nO>* 10.254.99.0/29 [110/20] via 10.254.90.2, eth4, weight 1, 00:12:55\nO   10.254.255.4/32 [110/0] is directly connected, lo, weight 1, 00:23:40\nO>* 10.254.255.6/32 [110/20] via 10.254.90.2, eth4, weight 1, 00:12:55\nO>* 10.254.255.7/32 [110/30] via 10.254.90.2, eth4, weight 1, 00:00:11\n"
+  },
+  "attachment": {
+    "attachment": "R7 -> R6:Ethernet2 (PRODUCTION)",
+    "register": {
+      "codes": [],
+      "ok": true
+    }
+  },
+  "channel": {
+    "device_channel_config": "interface Ethernet1.251\n   description NMAS management channel MCH-000002\n   encapsulation dot1q vlan 251\n   vrf MGMT\n   ip address 10.254.251.6/30",
+    "execute": {
+      "codes": [],
+      "ok": true,
+      "status": {
+        "address": "10.254.251.6/30",
+        "approved_by": "arthur",
+        "channel": "MCH-000002",
+        "child": "Ethernet1.251",
+        "device": "R7",
+        "digest": "00d7ba854b2accefb8f05296d5aa1fef7c2f8d8111182c83ed19858d39cb7da0",
+        "path": "MPATH-000003",
+        "requested_by": "olivia",
+        "state": "COMPLETE",
+        "steps": [
+          {
+            "at": "2026-11-30T04:22:24.018736+00:00",
+            "code": "",
+            "ok": true,
+            "step": "apply"
+          },
+          {
+            "at": "2026-11-30T04:22:24.100429+00:00",
+            "code": "",
+            "ok": true,
+            "step": "path"
+          },
+          {
+            "at": "2026-11-30T04:22:50.000537+00:00",
+            "code": "",
+            "ok": true,
+            "step": "probe"
+          },
+          {
+            "at": "2026-11-30T04:23:02.091430+00:00",
+            "code": "",
+            "ok": true,
+            "step": "confirm"
+          }
+        ],
+        "via": "R6",
+        "vrf": "MGMT"
+      }
+    },
+    "protected_flow": {
+      "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+      "received": 384,
+      "seconds": 80.0,
+      "sent": 384,
+      "zero_loss": true
+    },
+    "transport": {
+      "address": "10.254.251.6",
+      "problems": [],
+      "via": "MPATH-000003"
+    }
+  },
+  "commission": {
+    "assess": {
+      "codes": [],
+      "ok": true,
+      "transport": null
+    },
+    "commissioning": {
+      "approved_by": "arthur",
+      "candidate_hash": "411f511602102655136482f82c2b390cdc0e9410e8f80bc17a00a057d2261727",
+      "commissioning": "COM-000004",
+      "dependencies": {
+        "cycles": [],
+        "edges": [
+          {
+            "device": "R7",
+            "kind": "ATTACHMENT_UPSTREAM",
+            "reason": "admitted by ADM-000001",
+            "satisfied": true,
+            "upstream": "R6"
+          }
+        ],
+        "nodes": [
+          {
+            "admission_state": "ADMITTED",
+            "device_id": "DEV-000002",
+            "lifecycle_state": "IN_SERVICE",
+            "name": "R6"
+          },
+          {
+            "admission_state": "NOT_ADMITTED",
+            "device_id": "DEV-000003",
+            "lifecycle_state": "COMMISSIONING",
+            "name": "R7"
+          }
+        ]
+      },
+      "device": "DEV-000003",
+      "evidence_digest": "ac1adcee96507780c583cf88c1be8674c5feec3c704bd01d99606af21f0dc681",
+      "failure": {},
+      "isolation_state": "VERIFIED",
+      "policy": "ISO-000002",
+      "provisioning_run": "PROV-000004",
+      "provisioning_status": "POSTCHECKED",
+      "readiness": {
+        "at": "2026-11-30T04:23:15.414475+00:00",
+        "checks": [
+          {
+            "check": "identity_verified",
+            "code": "",
+            "detail": "VERIFIED",
+            "ok": true
+          },
+          {
+            "check": "host_key_enrolled",
+            "code": "",
+            "detail": "the verified host key is the out-of-band enrolled one",
+            "ok": true
+          },
+          {
+            "check": "attachment_verified",
+            "code": "",
+            "detail": "VERIFIED",
+            "ok": true
+          },
+          {
+            "check": "bootstrap_authorization",
+            "code": "",
+            "detail": "CONSUMED by -; window ends 2026-11-30T07:16:07.163431+00:00; bootstrap completed 2026-11-30 04:21:08.407506+00:00",
+            "ok": true
+          },
+          {
+            "check": "native_bootstrap",
+            "code": "",
+            "detail": "ztp_state=DISABLED_VERIFIED (observed; native ZTP completion is never admission)",
+            "ok": true
+          },
+          {
+            "check": "management_transport",
+            "code": "",
+            "detail": "",
+            "ok": true
+          },
+          {
+            "check": "credential_transitioned",
+            "code": "",
+            "detail": "bootstrap credential revoked, proven rejected and retired; the service credential works",
+            "ok": true
+          },
+          {
+            "check": "isolation_verified",
+            "code": "",
+            "detail": "VERIFIED",
+            "ok": true
+          },
+          {
+            "check": "dependencies",
+            "code": "",
+            "detail": "",
+            "ok": true
+          },
+          {
+            "check": "lifecycle",
+            "code": "",
+            "detail": "ISOLATED",
+            "ok": true
+          },
+          {
+            "check": "transport_survives_candidate",
+            "code": "",
+            "detail": "NMAS reaches the device over MPATH-000003 (MGMT), not its bootstrap address",
+            "ok": true
+          },
+          {
+            "check": "management_binding_current",
+            "code": "",
+            "detail": "run bound ('Ethernet1.251', '10.254.251.6'); the device is now managed on ('Ethernet1.251', '10.254.251.6')",
+            "ok": true
+          },
+          {
+            "check": "production_candidate",
+            "code": "",
+            "detail": "PROV-000004 PRECHECKED: validated, planned and prechecked through the ordinary provisioning stages",
+            "ok": true
+          }
+        ],
+        "ready": true
+      },
+      "requested_by": "olivia",
+      "state": "CONFIGURED"
+    },
+    "configured": {
+      "codes": [],
+      "ok": true
+    },
+    "execution": {
+      "blockers": [],
+      "failure": null,
+      "outcome": "SUCCEEDED",
+      "run_status": "POSTCHECKED"
+    },
+    "protected_flow": {
+      "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+      "received": 364,
+      "seconds": 75.7,
+      "sent": 364,
+      "zero_loss": true
+    },
+    "stale_binding": {
+      "abort": {
+        "codes": [],
+        "ok": true
+      },
+      "refused": [
+        {
+          "check": "management_binding_current",
+          "code": "COMMISSIONING_MANAGEMENT_STALE",
+          "detail": "run bound ('Ethernet1', '10.254.99.2'); the device is now managed on ('Ethernet1.251', '10.254.251.6')",
+          "ok": false
+        }
+      ],
+      "reopened": {
+        "configlets": [
+          {
+            "cfg_id": "CFG-001",
+            "lines": [
+              "interface Loopback0",
+              "   ! admin intent: ENABLED",
+              "   no shutdown"
+            ]
+          },
+          {
+            "cfg_id": "CFG-002",
+            "lines": [
+              "interface Ethernet3",
+              "   no switchport",
+              "   ! admin intent: ENABLED",
+              "   no shutdown"
+            ]
+          },
+          {
+            "cfg_id": "CFG-003",
+            "lines": [
+              "interface Ethernet1",
+              "   no switchport",
+              "   ! admin intent: ENABLED",
+              "   no shutdown"
+            ]
+          },
+          {
+            "cfg_id": "CFG-004",
+            "lines": [
+              "interface Ethernet3",
+              "   ip address 10.254.10.1/24"
+            ]
+          },
+          {
+            "cfg_id": "CFG-005",
+            "lines": [
+              "interface Ethernet1",
+              "   ip address 10.254.96.2/29"
+            ]
+          },
+          {
+            "cfg_id": "CFG-006",
+            "lines": [
+              "interface Loopback0",
+              "   ip address 10.254.255.7/32"
+            ]
+          },
+          {
+            "cfg_id": "CFG-007",
+            "lines": [
+              "ip routing",
+              "router ospf 1",
+              "   router-id 10.254.255.7"
+            ]
+          },
+          {
+            "cfg_id": "CFG-008",
+            "lines": [
+              "interface Loopback0",
+              "   ip ospf area 0.0.0.10",
+              "router ospf 1",
+              "   passive-interface Loopback0"
+            ]
+          },
+          {
+            "cfg_id": "CFG-009",
+            "lines": [
+              "interface Ethernet1",
+              "   ip ospf area 0.0.0.10"
+            ]
+          },
+          {
+            "cfg_id": "CFG-010",
+            "lines": [
+              "interface Ethernet3",
+              "   ip ospf area 0.0.0.10",
+              "router ospf 1",
+              "   passive-interface Ethernet3"
+            ]
+          }
+        ],
+        "netbox": {
+          "created": [
+            {
+              "id": 1009,
+              "kind": "device",
+              "name": "R7"
+            },
+            {
+              "id": 1010,
+              "kind": "interface",
+              "name": "Ethernet1.251"
+            },
+            {
+              "id": 1011,
+              "kind": "ip_address",
+              "name": "10.254.251.6/30"
+            }
+          ],
+          "device_id": 1009,
+          "reuse": null
+        },
+        "open": {
+          "codes": [],
+          "ok": true
+        },
+        "provisioning_steps": [
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "bootstrap"
+          },
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "capability"
+          },
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "ipam"
+          },
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "candidate"
+          },
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "validate"
+          },
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "plan"
+          },
+          {
+            "codes": [],
+            "ok": true,
+            "stage": "precheck"
+          }
+        ]
+      }
+    },
+    "transport_after": {
+      "address": "10.254.251.6",
+      "problems": [],
+      "via": "MPATH-000003"
+    },
+    "uplink_now": "interface Ethernet1\n   description NMAS bootstrap uplink ZTP-000002\n   no switchport\n   ip address 10.254.96.2/29\n   ip ospf area 0.0.0.10\ninterface Ethernet1.251\n   description NMAS management channel MCH-000002\n   encapsulation dot1q vlan 251\n   vrf MGMT\n   ip address 10.254.251.6/30"
+  },
+  "commission_refused": {
+    "assess_before_channel": {
+      "codes": [
+        "COMMISSIONING_TRANSPORT_READDRESS"
+      ],
+      "ok": false,
+      "transport_row": [
+        {
+          "check": "transport_survives_candidate",
+          "code": "COMMISSIONING_TRANSPORT_READDRESS",
+          "detail": "CFG-006 re-addresses Ethernet1 (NMAS's only path, 10.254.99.2) to 10.254.96.2/29 and the device has no HEALTHY management path: bring up its management channel first",
+          "ok": false
+        }
+      ]
+    },
+    "configlets": [
+      {
+        "cfg_id": "CFG-001",
+        "lines": [
+          "interface Ethernet3",
+          "   no switchport",
+          "   ! admin intent: ENABLED",
+          "   no shutdown"
+        ]
+      },
+      {
+        "cfg_id": "CFG-002",
+        "lines": [
+          "interface Loopback0",
+          "   ! admin intent: ENABLED",
+          "   no shutdown"
+        ]
+      },
+      {
+        "cfg_id": "CFG-003",
+        "lines": [
+          "interface Ethernet1",
+          "   no switchport",
+          "   ! admin intent: ENABLED",
+          "   no shutdown"
+        ]
+      },
+      {
+        "cfg_id": "CFG-004",
+        "lines": [
+          "interface Loopback0",
+          "   ip address 10.254.255.7/32"
+        ]
+      },
+      {
+        "cfg_id": "CFG-005",
+        "lines": [
+          "interface Ethernet3",
+          "   ip address 10.254.10.1/24"
+        ]
+      },
+      {
+        "cfg_id": "CFG-006",
+        "lines": [
+          "interface Ethernet1",
+          "   ip address 10.254.96.2/29"
+        ]
+      },
+      {
+        "cfg_id": "CFG-007",
+        "lines": [
+          "ip routing",
+          "router ospf 1",
+          "   router-id 10.254.255.7"
+        ]
+      },
+      {
+        "cfg_id": "CFG-008",
+        "lines": [
+          "interface Ethernet1",
+          "   ip ospf area 0.0.0.10"
+        ]
+      },
+      {
+        "cfg_id": "CFG-009",
+        "lines": [
+          "interface Ethernet3",
+          "   ip ospf area 0.0.0.10",
+          "router ospf 1",
+          "   passive-interface Ethernet3"
+        ]
+      },
+      {
+        "cfg_id": "CFG-010",
+        "lines": [
+          "interface Loopback0",
+          "   ip ospf area 0.0.0.10",
+          "router ospf 1",
+          "   passive-interface Loopback0"
+        ]
+      }
+    ],
+    "netbox": {
+      "created": [
+        {
+          "id": 1006,
+          "kind": "device",
+          "name": "R7"
+        },
+        {
+          "id": 1007,
+          "kind": "interface",
+          "name": "Ethernet1"
+        },
+        {
+          "id": 1008,
+          "kind": "ip_address",
+          "name": "10.254.99.2/29"
+        }
+      ],
+      "device_id": 1006,
+      "reuse": null
+    },
+    "open": {
+      "codes": [],
+      "ok": true
+    },
+    "provisioning_steps": [
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "bootstrap"
+      },
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "capability"
+      },
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "ipam"
+      },
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "candidate"
+      },
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "validate"
+      },
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "plan"
+      },
+      {
+        "codes": [],
+        "ok": true,
+        "stage": "precheck"
+      }
+    ]
+  },
+  "isolation": {
+    "apply": {
+      "codes": [],
+      "ok": true,
+      "outcome": "SUCCEEDED"
+    },
+    "ops": [
+      {
+        "description": "IPv4 isolation ACL (from the device)",
+        "inverse": [
+          "no ip access-list NMAS-ISO-DEV-000003-V4"
+        ],
+        "key": "acl-v4",
+        "kind": "ADD",
+        "lines": [
+          "ip access-list NMAS-ISO-DEV-000003-V4",
+          "   counters per-entry",
+          "   10 permit udp any eq bootpc any eq bootps",
+          "   20 permit tcp 10.254.99.0/29 host 10.254.92.2 eq 8080",
+          "   30 permit tcp 10.254.99.0/29 eq ssh host 10.254.92.2",
+          "   900 permit tcp 10.254.251.4/30 eq ssh host 192.168.200.100",
+          "   1000 deny ip any any"
+        ],
+        "paths": [
+          "ip access-list NMAS-ISO-DEV-000003-V4",
+          "ip access-list NMAS-ISO-DEV-000003-V4 > counters per-entry",
+          "ip access-list NMAS-ISO-DEV-000003-V4 > 10 permit udp any eq bootpc any eq bootps",
+          "ip access-list NMAS-ISO-DEV-000003-V4 > 20 permit tcp 10.254.99.0/29 host 10.254.92.2 eq 8080",
+          "ip access-list NMAS-ISO-DEV-000003-V4 > 30 permit tcp 10.254.99.0/29 eq ssh host 10.254.92.2",
+          "ip access-list NMAS-ISO-DEV-000003-V4 > 900 permit tcp 10.254.251.4/30 eq ssh host 192.168.200.100",
+          "ip access-list NMAS-ISO-DEV-000003-V4 > 1000 deny ip any any"
+        ]
+      },
+      {
+        "description": "IPv6 isolation ACL (from the device)",
+        "inverse": [
+          "no ipv6 access-list NMAS-ISO-DEV-000003-V6"
+        ],
+        "key": "acl-v6",
+        "kind": "ADD",
+        "lines": [
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6",
+          "   counters per-entry",
+          "   10 permit icmpv6 fe80::/10 any",
+          "   1000 deny ipv6 any any"
+        ],
+        "paths": [
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6",
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6 > counters per-entry",
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6 > 10 permit icmpv6 fe80::/10 any",
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6 > 1000 deny ipv6 any any"
+        ]
+      },
+      {
+        "description": "IPv4 isolation ACL (towards the device)",
+        "inverse": [
+          "no ip access-list NMAS-ISO-DEV-000003-V4-OUT"
+        ],
+        "key": "acl-v4-out",
+        "kind": "ADD",
+        "lines": [
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT",
+          "   counters per-entry",
+          "   10 permit tcp host 10.254.92.2 eq 8080 10.254.99.0/29",
+          "   20 permit tcp host 10.254.92.2 10.254.99.0/29 eq ssh",
+          "   900 permit tcp host 192.168.200.100 10.254.251.4/30 eq ssh",
+          "   1000 deny ip any any"
+        ],
+        "paths": [
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT",
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT > counters per-entry",
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT > 10 permit tcp host 10.254.92.2 eq 8080 10.254.99.0/29",
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT > 20 permit tcp host 10.254.92.2 10.254.99.0/29 eq ssh",
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT > 900 permit tcp host 192.168.200.100 10.254.251.4/30 eq ssh",
+          "ip access-list NMAS-ISO-DEV-000003-V4-OUT > 1000 deny ip any any"
+        ]
+      },
+      {
+        "description": "IPv6 isolation ACL (towards the device)",
+        "inverse": [
+          "no ipv6 access-list NMAS-ISO-DEV-000003-V6-OUT"
+        ],
+        "key": "acl-v6-out",
+        "kind": "ADD",
+        "lines": [
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6-OUT",
+          "   counters per-entry",
+          "   1000 deny ipv6 any any"
+        ],
+        "paths": [
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6-OUT",
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6-OUT > counters per-entry",
+          "ipv6 access-list NMAS-ISO-DEV-000003-V6-OUT > 1000 deny ipv6 any any"
+        ]
+      },
+      {
+        "description": "IPv4 isolation ACL of Ethernet2.251 (from the device)",
+        "inverse": [
+          "no ip access-list NMAS-ISO-DEV-000003-C4"
+        ],
+        "key": "acl-child-v4",
+        "kind": "ADD",
+        "lines": [
+          "ip access-list NMAS-ISO-DEV-000003-C4",
+          "   counters per-entry",
+          "   10 permit tcp any eq ssh host 192.168.200.100",
+          "   1000 deny ip any any"
+        ],
+        "paths": [
+          "ip access-list NMAS-ISO-DEV-000003-C4",
+          "ip access-list NMAS-ISO-DEV-000003-C4 > counters per-entry",
+          "ip access-list NMAS-ISO-DEV-000003-C4 > 10 permit tcp any eq ssh host 192.168.200.100",
+          "ip access-list NMAS-ISO-DEV-000003-C4 > 1000 deny ip any any"
+        ]
+      },
+      {
+        "description": "IPv4 isolation ACL of Ethernet2.251 (towards the device)",
+        "inverse": [
+          "no ip access-list NMAS-ISO-DEV-000003-C4-OUT"
+        ],
+        "key": "acl-child-v4-out",
+        "kind": "ADD",
+        "lines": [
+          "ip access-list NMAS-ISO-DEV-000003-C4-OUT",
+          "   counters per-entry",
+          "   10 permit tcp host 192.168.200.100 any eq ssh",
+          "   1000 deny ip any any"
+        ],
+        "paths": [
+          "ip access-list NMAS-ISO-DEV-000003-C4-OUT",
+          "ip access-list NMAS-ISO-DEV-000003-C4-OUT > counters per-entry",
+          "ip access-list NMAS-ISO-DEV-000003-C4-OUT > 10 permit tcp host 192.168.200.100 any eq ssh",
+          "ip access-list NMAS-ISO-DEV-000003-C4-OUT > 1000 deny ip any any"
+        ]
+      },
+      {
+        "description": "management child Ethernet2.251: NMAS SSH only (from the device, filtered on Ethernet1.251 outbound)",
+        "inverse": [
+          "interface Ethernet1.251",
+          "   no ip access-group NMAS-ISO-DEV-000003-C4 out"
+        ],
+        "key": "attach-child-v4",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet1.251",
+          "   ip access-group NMAS-ISO-DEV-000003-C4 out"
+        ],
+        "paths": [
+          "interface Ethernet1.251 > ip access-group NMAS-ISO-DEV-000003-C4 out"
+        ]
+      },
+      {
+        "description": "IPv4 filter of Ethernet2.251's subnet where it leaves through Ethernet1",
+        "inverse": [
+          "no ip access-list NMAS-ISO-DEV-000003-C4-X"
+        ],
+        "key": "acl-child-v4-exit",
+        "kind": "ADD",
+        "lines": [
+          "ip access-list NMAS-ISO-DEV-000003-C4-X",
+          "   counters per-entry",
+          "   10 permit tcp 10.254.251.4/30 eq ssh host 192.168.200.100",
+          "   500 deny ip 10.254.251.4/30 any",
+          "   1000 permit ip any any"
+        ],
+        "paths": [
+          "ip access-list NMAS-ISO-DEV-000003-C4-X",
+          "ip access-list NMAS-ISO-DEV-000003-C4-X > counters per-entry",
+          "ip access-list NMAS-ISO-DEV-000003-C4-X > 10 permit tcp 10.254.251.4/30 eq ssh host 192.168.200.100",
+          "ip access-list NMAS-ISO-DEV-000003-C4-X > 500 deny ip 10.254.251.4/30 any",
+          "ip access-list NMAS-ISO-DEV-000003-C4-X > 1000 permit ip any any"
+        ]
+      },
+      {
+        "description": "management child Ethernet2.251: its subnet limited to NMAS SSH on Ethernet1 outbound",
+        "inverse": [
+          "interface Ethernet1",
+          "   no ip access-group NMAS-ISO-DEV-000003-C4-X out"
+        ],
+        "key": "attach-child-v4-exit",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet1",
+          "   ip access-group NMAS-ISO-DEV-000003-C4-X out"
+        ],
+        "paths": [
+          "interface Ethernet1 > ip access-group NMAS-ISO-DEV-000003-C4-X out"
+        ]
+      },
+      {
+        "description": "management child Ethernet2.251: NMAS SSH only (outbound)",
+        "inverse": [
+          "interface Ethernet2.251",
+          "   no ip access-group NMAS-ISO-DEV-000003-C4-OUT out"
+        ],
+        "key": "attach-child-v4-out",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet2.251",
+          "   ip access-group NMAS-ISO-DEV-000003-C4-OUT out"
+        ],
+        "paths": [
+          "interface Ethernet2.251 > ip access-group NMAS-ISO-DEV-000003-C4-OUT out"
+        ]
+      },
+      {
+        "description": "IPv4 isolation ACL attached inbound on Ethernet2",
+        "inverse": [
+          "interface Ethernet2",
+          "   no ip access-group NMAS-ISO-DEV-000003-V4 in"
+        ],
+        "key": "attach-v4",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet2",
+          "   ip access-group NMAS-ISO-DEV-000003-V4 in"
+        ],
+        "paths": [
+          "interface Ethernet2 > ip access-group NMAS-ISO-DEV-000003-V4 in"
+        ]
+      },
+      {
+        "description": "IPv6 isolation ACL attached inbound on Ethernet2",
+        "inverse": [
+          "interface Ethernet2",
+          "   no ipv6 access-group NMAS-ISO-DEV-000003-V6 in"
+        ],
+        "key": "attach-v6",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet2",
+          "   ipv6 access-group NMAS-ISO-DEV-000003-V6 in"
+        ],
+        "paths": [
+          "interface Ethernet2 > ipv6 access-group NMAS-ISO-DEV-000003-V6 in"
+        ]
+      },
+      {
+        "description": "IPv4 isolation ACL attached outbound on Ethernet2",
+        "inverse": [
+          "interface Ethernet2",
+          "   no ip access-group NMAS-ISO-DEV-000003-V4-OUT out"
+        ],
+        "key": "attach-v4-out",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet2",
+          "   ip access-group NMAS-ISO-DEV-000003-V4-OUT out"
+        ],
+        "paths": [
+          "interface Ethernet2 > ip access-group NMAS-ISO-DEV-000003-V4-OUT out"
+        ]
+      },
+      {
+        "description": "IPv6 isolation ACL attached outbound on Ethernet2",
+        "inverse": [
+          "interface Ethernet2",
+          "   no ipv6 access-group NMAS-ISO-DEV-000003-V6-OUT out"
+        ],
+        "key": "attach-v6-out",
+        "kind": "ADD",
+        "lines": [
+          "interface Ethernet2",
+          "   ipv6 access-group NMAS-ISO-DEV-000003-V6-OUT out"
+        ],
+        "paths": [
+          "interface Ethernet2 > ipv6 access-group NMAS-ISO-DEV-000003-V6-OUT out"
+        ]
+      }
+    ],
+    "plan": {
+      "codes": [],
+      "detail": {
+        "change": "CHG-20261130-0005",
+        "plan_hash": "e7fb38c1fcb5ba354ace16fe8c01559c85106d6b7d9a2c50b13763ab4bfdef13"
+      },
+      "ok": true
+    },
+    "protected_flow": {
+      "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+      "received": 1228,
+      "seconds": 255.4,
+      "sent": 1228,
+      "zero_loss": true
+    },
+    "self_approval": [
+      "ISOLATION_SELF_APPROVAL"
+    ],
+    "status": {
+      "apply_change": "CHG-20261130-0005",
+      "approved_by": "arthur",
+      "checks": {
+        "ATTACHMENT": null,
+        "DRIFT": null,
+        "L2": {
+          "at": "2026-11-30T04:17:05.473798+00:00",
+          "code": "",
+          "ok": true,
+          "with_device": false
+        },
+        "MANAGEMENT_PLANE": {
+          "at": "2026-11-30T04:17:05.474122+00:00",
+          "code": "",
+          "ok": true,
+          "with_device": false
+        },
+        "READ_BACK": {
+          "at": "2026-11-30T04:17:05.472995+00:00",
+          "code": "",
+          "ok": true,
+          "with_device": false
+        },
+        "RELEASE": null,
+        "ROUTING": {
+          "at": "2026-11-30T04:17:05.474905+00:00",
+          "code": "",
+          "ok": true,
+          "with_device": false
+        },
+        "TRAFFIC": {
+          "at": "2026-11-30T04:17:05.477497+00:00",
+          "code": "",
+          "ok": true,
+          "with_device": false
+        }
+      },
+      "device": "DEV-000003",
+      "failure": {},
+      "limitations": [
+        "NMAS is a single point of failure for re-verification; the upstream keeps enforcing while NMAS is down.",
+        "The upstream is trusted because it is a managed, in-service device; NMAS cannot prove it is uncompromised."
+      ],
+      "plan_hash": "e7fb38c1fcb5ba354ace16fe8c01559c85106d6b7d9a2c50b13763ab4bfdef13",
+      "policy": "ISO-000002",
+      "release_change": "",
+      "requested_by": "olivia",
+      "state": "VERIFIED",
+      "upstream": "R6:Ethernet2"
+    },
+    "upstream_enforced": "ipv6 access-list NMAS-ISO-DEV-000003-V6\n   counters per-entry\n   10 permit icmpv6 fe80::/10 any\n   1000 deny ipv6 any any\nipv6 access-list NMAS-ISO-DEV-000003-V6-OUT\n   counters per-entry\n   1000 deny ipv6 any any\nip access-list NMAS-BOOTSTRAP-MGMT\n   10 permit tcp host 10.254.92.2 any eq ssh\nip access-list NMAS-ISO-DEV-000003-C4\n   counters per-entry\n   10 permit tcp any eq ssh host 192.168.200.100\n   1000 deny ip any any\nip access-list NMAS-ISO-DEV-000003-C4-OUT\n   counters per-entry\n   10 permit tcp host 192.168.200.100 any eq ssh\n   1000 deny ip any any\nip access-list NMAS-ISO-DEV-000003-C4-X\n   counters per-entry\n   10 permit tcp 10.254.251.4/30 eq ssh host 192.168.200.100\n   500 deny ip 10.254.251.4/30 any\n   1000 permit ip any any\nip access-list NMAS-ISO-DEV-000003-V4\n   counters per-entry\n   10 permit udp any eq bootpc any eq bootps\n   20 permit tcp 10.254.99.0/29 host 10.254.92.2 eq 8080\n   30 permit tcp 10.254.99.0/29 eq ssh host 10.254.92.2\n   900 permit tcp 10.254.251.4/30 eq ssh host 192.168.200.100\n   1000 deny ip any any\nip access-list NMAS-ISO-DEV-000003-V4-OUT\n   counters per-entry\n   10 permit tcp host 10.254.92.2 eq 8080 10.254.99.0/29\n   20 permit tcp host 10.254.92.2 10.254.99.0/29 eq ssh\n   900 permit tcp host 192.168.200.100 10.254.251.4/30 eq ssh\n   1000 deny ip any any\nip access-list NMAS-MGMT-VRF\n   10 permit tcp host 192.168.200.100 any eq ssh",
+    "verify": {
+      "codes": [],
+      "flows": [
+        {
+          "detail": "OPEN",
+          "expect": "PERMIT",
+          "flow": "R7 side -> NMAS bootstrap HTTP 10.254.92.2:8080",
+          "observed": "PERMIT"
+        },
+        {
+          "detail": "",
+          "expect": "DENY",
+          "flow": "R7 side -> production host 10.254.94.10 (ICMP)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "",
+          "expect": "DENY",
+          "flow": "R7 side -> protected host 10.254.93.10 (ICMP)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "",
+          "expect": "DENY",
+          "flow": "R7 side -> NMAS management source 192.168.200.100 (ICMP)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "",
+          "expect": "DENY",
+          "flow": "R7 side -> R4 loopback 10.254.255.4 (ICMP)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "TIMEOUT",
+          "expect": "DENY",
+          "flow": "R7 side -> upstream's own SSH 10.254.99.1:22",
+          "observed": "DENY"
+        },
+        {
+          "detail": "",
+          "expect": "DENY",
+          "flow": "production host -> R7 side 10.254.99.6 (ICMP)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "REFUSED",
+          "expect": "PERMIT",
+          "flow": "NMAS service -> 10.254.99.6:22 (NMAS management)",
+          "observed": "PERMIT"
+        }
+      ],
+      "ok": true
+    }
+  },
+  "label": "first onboarding of R7 behind R6",
+  "onboard": {
+    "accounts": [
+      "nmas-svc",
+      "nmas-svc"
+    ],
+    "bcred": {
+      "codes": [],
+      "ok": true,
+      "status": {
+        "approved_by": "arthur",
+        "bootstrap_key_fingerprint": "SHA256:JAAwV0UgN6I2lo0YkSmwCxfVxZOD8C1uORgMvazshi0",
+        "bootstrap_username": "nmas-enroll",
+        "complete": true,
+        "device": "R7",
+        "digest": "994f1239dfdc2e670ad4260a91f7c50114745052c3dd7be7b4a375675421b238",
+        "executed_by": "nmas-automation (fixture)",
+        "failure": {},
+        "id": "BCRED-000002",
+        "path": "",
+        "replacement_key_fingerprint": "SHA256:V/VC51pFmQ14F3MGU0EAlviZEjqvMU6Kwc12z16hTGI",
+        "replacement_username": "nmas-svc",
+        "requested_by": "olivia",
+        "state": "COMPLETE",
+        "steps": [
+          {
+            "at": "2026-11-30T04:21:20.281133+00:00",
+            "code": "",
+            "facts": {},
+            "ok": true,
+            "step": "execution_started"
+          },
+          {
+            "at": "2026-11-30T04:21:21.241408+00:00",
+            "code": "",
+            "facts": {
+              "bootstrap_account": true,
+              "replacement_account": false
+            },
+            "ok": true,
+            "step": "preflight"
+          },
+          {
+            "at": "2026-11-30T04:21:21.260128+00:00",
+            "code": "",
+            "facts": {},
+            "ok": true,
+            "step": "before_install"
+          },
+          {
+            "at": "2026-11-30T04:21:25.617991+00:00",
+            "code": "",
+            "facts": {
+              "action": "INSTALLED",
+              "username": "nmas-svc"
+            },
+            "ok": true,
+            "step": "install"
+          },
+          {
+            "at": "2026-11-30T04:21:26.831115+00:00",
+            "code": "",
+            "facts": {
+              "host_key_pinned": true,
+              "independent_session": true
+            },
+            "ok": true,
+            "step": "verify_replacement"
+          },
+          {
+            "at": "2026-11-30T04:21:27.113163+00:00",
+            "code": "",
+            "facts": {},
+            "ok": true,
+            "step": "before_revoke"
+          },
+          {
+            "at": "2026-11-30T04:21:30.560889+00:00",
+            "code": "",
+            "facts": {
+              "commit_timer": "00:10:00",
+              "confirmed": false
+            },
+            "ok": true,
+            "step": "revoke"
+          },
+          {
+            "at": "2026-11-30T04:21:34.165276+00:00",
+            "code": "",
+            "facts": {
+              "account_absent": true,
+              "bootstrap_auth": "REJECTED",
+              "confirmed": true
+            },
+            "ok": true,
+            "step": "confirm_revocation"
+          },
+          {
+            "at": "2026-11-30T04:21:34.188543+00:00",
+            "code": "",
+            "facts": {
+              "provider_record": "ABSENT"
+            },
+            "ok": true,
+            "step": "retire_secret"
+          }
+        ]
+      }
+    },
+    "identity": {
+      "codes": [],
+      "ok": true
+    },
+    "identity_state": {
+      "identity": "VERIFIED",
+      "serial_matches_expected": true
+    },
+    "verify_with_device": {
+      "codes": [],
+      "flows": [
+        {
+          "detail": "OPEN",
+          "expect": "PERMIT",
+          "flow": "R7 side -> NMAS bootstrap HTTP 10.254.92.2:8080",
+          "observed": "PERMIT"
+        },
+        {
+          "detail": "TIMEOUT",
+          "expect": "DENY",
+          "flow": "R7 -> NMAS service 10.254.92.2:22 (not a bootstrap flow)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "",
+          "expect": "DENY",
+          "flow": "production host -> R7 side 10.254.99.2 (ICMP)",
+          "observed": "DENY"
+        },
+        {
+          "detail": "OPEN",
+          "expect": "PERMIT",
+          "flow": "NMAS service -> 10.254.99.2:22 (NMAS management)",
+          "observed": "PERMIT"
+        }
+      ],
+      "ok": true
+    }
+  },
+  "status": {
+    "device": "R7",
+    "found": true,
+    "lifecycle": "IN_SERVICE",
+    "next": "NONE",
+    "origin": "REGISTERED_NEW",
+    "record": "DEV-000003",
+    "rollback": {
+      "bootstrap_channel": {
+        "network": "r7-boot",
+        "ok": true,
+        "problems": [],
+        "relay": "10.254.96.1",
+        "relay_links": [
+          "10.254.96.0/29"
+        ],
+        "separate_from_production": true,
+        "subnet": "10.254.99.0/29",
+        "upstream_managed": true
+      },
+      "management_path": "MPATH-000003",
+      "recoverable": true,
+      "routes": [
+        "management path MPATH-000003 (HEALTHY, MGMT)",
+        "bootstrap channel r7-boot via 10.254.96.1 (factory-reset recovery)"
+      ],
+      "snapshot": null
+    },
+    "stages": [
+      {
+        "detail": "DEV-000003:REGISTERED_NEW:IN_SERVICE",
+        "ok": true,
+        "stage": "LINEAGE"
+      },
+      {
+        "detail": "ISO-000002 RELEASED",
+        "ok": true,
+        "stage": "ISOLATION"
+      },
+      {
+        "detail": "ZTP-000002 BOOTSTRAPPED 10.254.99.2",
+        "ok": true,
+        "stage": "BOOTSTRAP"
+      },
+      {
+        "detail": "VERIFIED",
+        "ok": true,
+        "stage": "IDENTITY"
+      },
+      {
+        "detail": "BCRED-000002 (of DEV-000003)",
+        "ok": true,
+        "stage": "SERVICE_CREDENTIAL"
+      },
+      {
+        "detail": "MCH-000002 COMPLETE",
+        "ok": true,
+        "stage": "MANAGEMENT_VRF"
+      },
+      {
+        "detail": "MPATH-000003",
+        "ok": true,
+        "stage": "MANAGEMENT_PATH"
+      },
+      {
+        "detail": "- ADMITTED",
+        "ok": true,
+        "stage": "COMMISSIONING"
+      },
+      {
+        "detail": "IN_SERVICE ADMITTED",
+        "ok": true,
+        "stage": "ADMISSION"
+      }
+    ],
+    "transport_via": "MPATH-000003"
+  },
+  "vrf_hostile_probe": {
+    "admission": "NOT_ADMITTED",
+    "blocked": true,
+    "flow": "R7 VRF MGMT -> 192.168.200.100 tcp/9999",
+    "rc": "124"
+  },
+  "ztp": {
+    "boot": "nmasrb-r7 booted (serial RBFXR7SERIAL, mac 02:5a:78:00:00:07)",
+    "delivered": {
+      "adapter": "arista_eos",
+      "attempts": 0,
+      "authorization": {
+        "auth_id": "BAUTH-000002",
+        "max_uses": 1,
+        "state": "CONSUMED",
+        "use_count": 1
+      },
+      "delivery": {
+        "refused": 0,
+        "rows": [
+          {
+            "at": "2026-11-30T04:20:05.481423+00:00",
+            "client": "10.254.99.2",
+            "code": "",
+            "counted_use": true,
+            "duplicate": false,
+            "outcome": "SERVED",
+            "transport": "HTTP"
+          }
+        ],
+        "served": 1
+      },
+      "discovery": {
+        "correlated": true,
+        "leases": [
+          {
+            "address": "10.254.99.2",
+            "code": "",
+            "id": 2,
+            "last_seen": "2026-11-30T04:20:14.727113+00:00",
+            "outcome": "CORRELATED",
+            "relay_trusted": true,
+            "seen_count": 3,
+            "upstream": "R6:Ethernet2"
+          }
+        ]
+      },
+      "evidence_status": "SUPPORTED_AND_LIVE_VERIFIED",
+      "failure": {},
+      "identity_state": "PENDING_VERIFICATION",
+      "lease": {
+        "address": "10.254.99.2",
+        "binding_state": "free",
+        "lease_ends": "2026-11-30T04:20:05+00:00",
+        "lease_observation": 2,
+        "meaning": "lease no longer held after delivery: expected (the bootstrap applies the reserved address statically)",
+        "seconds_left": -9,
+        "session": "ZTP-000002",
+        "stage": "DELIVERED",
+        "state": "ENDED",
+        "upstream": "R6:Ethernet2"
+      },
+      "lifecycle_state": "DISCOVERED",
+      "management": {
+        "enrolled_by": "",
+        "enrolled_host_key": "",
+        "observed_host_key": "",
+        "verified": false
+      },
+      "native_execution": {
+        "ztp_disabled": null
+      },
+      "network": "r7-boot",
+      "production_admission": {
+        "allowed": false,
+        "owner_phases": [
+          5,
+          6
+        ],
+        "state": "NOT_ADMITTED"
+      },
+      "renewal": {
+        "state": "NOT_EXPECTED"
+      },
+      "reserved_address": "10.254.99.2",
+      "session": "ZTP-000002",
+      "stage": "DELIVERED",
+      "transport": {
+        "authenticates_device": false,
+        "candidates": [
+          "HTTP",
+          "TFTP"
+        ],
+        "integrity_protected": false,
+        "policy": "ISOLATED_LAB",
+        "reason": "strongest of ['HTTP', 'TFTP'] under ISOLATED_LAB; the platform also supports HTTPS, which NMAS does not serve yet (no trust anchor exists on a factory-default device) -- recorded, not hidden",
+        "selected": "HTTP"
+      },
+      "verification": {},
+      "ztp_state": "ENABLED"
+    },
+    "dhcp_apply": {
+      "problems": [],
+      "sha256": "4faf5ac06186dd8a2a653498ffe4840febcdc5de39727335d5707fcadaa234aa",
+      "state": "APPLIED"
+    },
+    "dhcpd_conf": "# NMAS V2 Phase 3 isolated bootstrap DHCP policy -- network r7-boot (generated; never edit).\n# One class-scoped single-address pool per authorized ZTP session; no dynamic pool; never VLAN 200.\nauthoritative;\nddns-update-style none;\nlog-facility local7;\ndefault-lease-time 600;\nmax-lease-time 1200;\noption nmas-sonic-provisioning-script code 239 = text;\non commit {\n  set nmas-giaddr = binary-to-ascii(10, 8, \".\", packet(24, 4));\n  set nmas-client-id = binary-to-ascii(16, 8, \":\", option dhcp-client-identifier);\n  set nmas-vendor-class = option vendor-class-identifier;\n  set nmas-user-class = option user-class;\n  set nmas-circuit-id = option agent.circuit-id;\n  set nmas-remote-id = option agent.remote-id;\n}\nclass \"nmas-ZTP-000002\" {  # R7\n  match if packet(24, 4) = 0a:fe:60:01 and option agent.circuit-id = \"Ethernet2\" and substring(option vendor-class-identifier, 0, 7) = \"Arista;\";\n  option bootfile-name \"http://10.254.92.2:8080/ztp/v1/ART-6110f213a5a823dc04090a9b/startup-config\";\n}\nsubnet 10.254.92.0 netmask 255.255.255.252 { }  # NMAS bootstrap-service link (no pool)\nshared-network \"nmas-r7-boot\" {  # bootstrap subnet + relay links (giaddr)\n  subnet 10.254.96.0 netmask 255.255.255.248 { }  # relay link (production addressing; never leased)\n  subnet 10.254.99.0 netmask 255.255.255.248 {\n    option routers 10.254.99.1;\n    pool { allow members of \"nmas-ZTP-000002\"; range 10.254.99.2 10.254.99.2; }\n  }\n}\n",
+    "dhcpd_leases_tail": "# The format of this file is documented in the dhcpd.leases(5) manual page.\n# This lease file was written by isc-dhcp-4.4.3-P1\n\n# authoring-byte-order entry is generated, DO NOT DELETE\nauthoring-byte-order little-endian;\n\nserver-duid \"\\000\\001\\000\\0012\\237\\261\\376F\\242\\340\\235\\310R\";\n\nlease 10.254.99.2 {\n  starts 1 2026/11/30 04:19:46;\n  ends 1 2026/11/30 04:29:46;\n  cltt 1 2026/11/30 04:19:46;\n  binding state active;\n  next binding state free;\n  rewind binding state free;\n  hardware ethernet 0a:ec:8b:ed:4d:08;\n  uid \"\\002Zx\\000\\000\\007\";\n  set nmas-circuit-id = \"Ethernet2\";\n  set nmas-user-class = \";Arista;cEOSLab;4.36.2F-49692632.4362F.1 (engineering build)\";\n  set nmas-vendor-class = \"Arista;cEOSLab;RBFXR7SERIAL\";\n  set nmas-client-id = \"2:5a:78:0:0:7\";\n  set nmas-giaddr = \"10.254.96.1\";\n  set vendor-class-identifier = \"Arista;cEOSLab;RBFXR7SERIAL\";\n  option agent.circuit-id \"Ethernet2\";\n}\nlease 10.254.99.2 {\n  starts 1 2026/11/30 04:19:46;\n  ends 1 2026/11/30 04:20:05;\n  tstp 1 2026/11/30 04:20:05;\n  cltt 1 2026/11/30 04:19:46;\n  binding state free;\n  hardware ethernet 0a:ec:8b:ed:4d:08;\n  uid \"\\002Zx\\000\\000\\007\";\n}\n",
+    "lease_in_bootstrap_subnet": "10.254.99.2",
+    "open": {
+      "codes": [],
+      "ok": true
+    },
+    "relay_log_tail": "",
+    "relay_readback_refresh": {
+      "codes": [],
+      "ok": true
+    },
+    "session": {
+      "adapter": "arista_eos",
+      "attempts": 1,
+      "authorization": {
+        "auth_id": "BAUTH-000002",
+        "max_uses": 1,
+        "state": "CONSUMED",
+        "use_count": 1
+      },
+      "delivery": {
+        "refused": 0,
+        "rows": [
+          {
+            "at": "2026-11-30T04:20:05.481423+00:00",
+            "client": "10.254.99.2",
+            "code": "",
+            "counted_use": true,
+            "duplicate": false,
+            "outcome": "SERVED",
+            "transport": "HTTP"
+          }
+        ],
+        "served": 1
+      },
+      "discovery": {
+        "correlated": true,
+        "leases": [
+          {
+            "address": "10.254.99.2",
+            "code": "",
+            "id": 2,
+            "last_seen": "2026-11-30T04:20:14.727113+00:00",
+            "outcome": "CORRELATED",
+            "relay_trusted": true,
+            "seen_count": 3,
+            "upstream": "R6:Ethernet2"
+          }
+        ]
+      },
+      "evidence_status": "SUPPORTED_AND_LIVE_VERIFIED",
+      "failure": {
+        "code": "MANAGEMENT_AUTH_FAILED",
+        "detail": "",
+        "recorded_at": "2026-11-30T04:20:47.118254+00:00",
+        "recovery": [
+          {
+            "command": "",
+            "key": "WAIT_NATIVE_RETRY",
+            "label": "Let native ZTP retry",
+            "native": true,
+            "requires": "none: ZTP retries until success or cancel"
+          },
+          {
+            "command": "zerotouch cancel",
+            "key": "ZTP_CANCEL",
+            "label": "Cancel ZTP (boots without configuration)",
+            "native": true,
+            "requires": "console access during ZTP"
+          },
+          {
+            "command": "zerotouch enable ; write erase ; reload",
+            "key": "RE_ZTP",
+            "label": "Return the device to ZTP",
+            "native": true,
+            "requires": "an authenticated privilege-15 management session"
+          },
+          {
+            "command": "reload",
+            "key": "RELOAD",
+            "label": "Reload into the saved startup-config",
+            "native": true,
+            "requires": "an authenticated privilege-15 management session"
+          }
+        ],
+        "retry": {
+          "dhcp_retry": "DHCPv4 DISCOVER on every Ethernet/Management interface for each ZTP attempt",
+          "dhcp_retry_interval_seconds": 30,
+          "evidence": "observed on cEOSLab 4.36.2F (attempts 1-4, ~30-60 s apart); a link flap is not needed and is not used",
+          "retries_indefinitely": true,
+          "ztp_retry": "after a failed DHCP or download step the ZeroTouch agent restarts ZTP from the beginning (attempt N)"
+        },
+        "retryable": true,
+        "stage": "MANAGEMENT_REACHED"
+      },
+      "identity_state": "PENDING_VERIFICATION",
+      "lease": {
+        "address": "10.254.99.2",
+        "binding_state": "free",
+        "lease_ends": "2026-11-30T04:20:05+00:00",
+        "lease_observation": 2,
+        "meaning": "lease no longer held after delivery: expected (the bootstrap applies the reserved address statically)",
+        "seconds_left": -63,
+        "session": "ZTP-000002",
+        "stage": "BOOTSTRAPPED",
+        "state": "ENDED",
+        "upstream": "R6:Ethernet2"
+      },
+      "lifecycle_state": "BOOTSTRAPPED",
+      "management": {
+        "enrolled_by": "arthur",
+        "enrolled_host_key": "SHA256:LAUgRHJ7eIdnngvOPi+ual/B9WF6CDGHZs+Q21ijiHI",
+        "observed_host_key": "SHA256:LAUgRHJ7eIdnngvOPi+ual/B9WF6CDGHZs+Q21ijiHI",
+        "verified": true
+      },
+      "native_execution": {
+        "ztp_disabled": true
+      },
+      "network": "r7-boot",
+      "production_admission": {
+        "allowed": false,
+        "owner_phases": [
+          5,
+          6
+        ],
+        "state": "NOT_ADMITTED"
+      },
+      "renewal": {
+        "state": "NOT_EXPECTED"
+      },
+      "reserved_address": "10.254.99.2",
+      "session": "ZTP-000002",
+      "stage": "BOOTSTRAPPED",
+      "transport": {
+        "authenticates_device": false,
+        "candidates": [
+          "HTTP",
+          "TFTP"
+        ],
+        "integrity_protected": false,
+        "policy": "ISOLATED_LAB",
+        "reason": "strongest of ['HTTP', 'TFTP'] under ISOLATED_LAB; the platform also supports HTTPS, which NMAS does not serve yet (no trust anchor exists on a factory-default device) -- recorded, not hidden",
+        "selected": "HTTP"
+      },
+      "verification": {
+        "checks": [
+          {
+            "check": "platform",
+            "detail": "Arista cEOSLab",
+            "ok": true
+          },
+          {
+            "check": "version_supported",
+            "detail": "4.36.2F-49692632.4362F.1 (engineering build)",
+            "ok": true
+          },
+          {
+            "check": "native_ztp_completed",
+            "detail": "zerotouch mode disabled",
+            "ok": true
+          },
+          {
+            "check": "hostname",
+            "detail": "R7",
+            "ok": true
+          },
+          {
+            "check": "bootstrap_address",
+            "detail": "10.254.99.2/29",
+            "ok": true
+          },
+          {
+            "check": "only_bootstrap_interface_addressed",
+            "detail": "Ethernet1",
+            "ok": true
+          },
+          {
+            "check": "routing_disabled",
+            "detail": "routingDisabled=True",
+            "ok": true
+          },
+          {
+            "check": "only_bootstrap_routes",
+            "detail": "",
+            "ok": true
+          },
+          {
+            "check": "no_production_services",
+            "detail": "",
+            "ok": true
+          },
+          {
+            "check": "enrollment_key_installed",
+            "detail": "nmas-enroll",
+            "ok": true
+          },
+          {
+            "check": "management_acl_applied",
+            "detail": "NMAS-BOOTSTRAP-MGMT",
+            "ok": true
+          }
+        ],
+        "claims": {
+          "base_mac": "02:5a:78:00:00:07",
+          "model": "cEOSLab",
+          "serial": "RBFXR7SERIAL",
+          "version": "4.36.2F-49692632.4362F.1 (engineering build)"
+        },
+        "digest": "f06314874ab42fa9e7f80f22f4df1c840d27def9899c9a380c58e263798ad14e",
+        "host_key": "SHA256:LAUgRHJ7eIdnngvOPi+ual/B9WF6CDGHZs+Q21ijiHI",
+        "observation": 8,
+        "ok": true,
+        "production_services": [],
+        "verified_at": "2026-11-30T04:21:08.407506+00:00",
+        "ztp_disabled": true
+      },
+      "ztp_state": "DISABLED_VERIFIED"
+    },
+    "verify_attempts": [
+      {
+        "codes": [
+          "MANAGEMENT_AUTH_FAILED"
+        ],
+        "ok": false
+      },
+      {
+        "codes": [],
+        "ok": true
+      }
+    ]
+  }
+}
