@@ -430,6 +430,54 @@ class ServiceTests(Z.ZtpTestMixin, TestCase):
         self.assertEqual(self.upstream.tables[table], drifted_listing)                           # nothing was re-applied
         self.assertFalse(any(argv[:1] == ["nft"] and len(argv) == 2 and argv[1].startswith("table") for argv in self.upstream.calls[-40:]))
 
+    @staticmethod
+    def _set_lifecycle(device_id, state):
+        device = models.ManagedDevice.objects.get(pk=device_id)
+        device._lifecycle_write = True                          # pylint: disable=protected-access  # the model's one-save writer flag
+        device.lifecycle_state = state
+        device.save()
+
+    def _drifted(self, *, remove_table: bool):
+        policy = self.enforced()
+        table = self.table(policy)
+        partial = self.upstream.tables[table].replace(f'    oifname "{F.PORT}" counter drop\n', "", 1)
+        if remove_table:
+            del self.upstream.tables[table]                    # removed out of band (an emergency restore)
+        else:
+            self.upstream.tables[table] = partial
+        self.assertEqual(iso.check_drift(policy, actor=L.APPROVER, access=self.access).policy.state, St.DRIFTED)
+        return models.IsolationPolicy.objects.get(pk=policy.pk), table, partial
+
+    def test_retire_closes_a_retired_devices_drifted_policy_whose_table_is_gone_read_only(self):
+        policy, _table, _partial = self._drifted(remove_table=True)
+        self._set_lifecycle(policy.device_id, models.DeviceLifecycleState.DECOMMISSIONED)
+        tables, calls = dict(self.upstream.tables), len(self.upstream.calls)
+        result = iso.retire_absent(policy, actor=L.OPERATOR, reason="emergency restore removed the table", access=self.access)
+        self.assertTrue(result.ok, result.codes)
+        self.assertEqual((result.policy.state, result.policy.failure["code"]), (St.RELEASED, "RETIRED_ABSENT"))
+        self.assertEqual(self.upstream.tables, tables)
+        self.assertFalse(any(argv[:1] == ["nft"] and ("delete" in argv or (len(argv) == 2 and argv[1].startswith("table")))
+                             for argv in self.upstream.calls[calls:]))           # reads only: no table written or deleted
+        self.assertFalse(models.IsolationPolicy.objects.exclude(state=St.RELEASED).filter(pk=policy.pk).exists())   # the port is free
+
+    def test_retire_absent_refuses_a_live_device_a_blank_reason_and_a_table_still_present(self):
+        policy, table, partial = self._drifted(remove_table=True)
+        live = iso.retire_absent(policy, actor=L.OPERATOR, reason="r", access=self.access)
+        self.assertEqual(live.codes, ["ISOLATION_DEVICE_NOT_RETIRED"])            # the device is not retired
+        self._set_lifecycle(policy.device_id, models.DeviceLifecycleState.WITHDRAWN)
+        self.assertEqual(iso.retire_absent(policy, actor=L.OPERATOR, reason=" ", access=self.access).codes, ["ISOLATION_STATE_INVALID"])
+        self.upstream.tables[table] = partial                    # a table of the reserved name is (partly) there again
+        present = iso.retire_absent(policy, actor=L.OPERATOR, reason="r", access=self.access)
+        self.assertEqual(present.codes, ["ISOLATION_STILL_PRESENT"])
+        self.assertEqual(models.IsolationPolicy.objects.get(pk=policy.pk).state, St.DRIFTED)
+        self.assertEqual(self.upstream.tables[table], partial)                    # nothing removed either
+
+    def test_retire_absent_refuses_a_verified_policy(self):
+        policy = self.enforced()
+        policy = iso.verify(policy, actor=L.APPROVER, access=self.access, traffic=self.traffic(policy)).policy
+        self.assertEqual(policy.state, St.VERIFIED)
+        self.assertEqual(iso.retire_absent(policy, actor=L.OPERATOR, reason="r", access=self.access).codes, ["ISOLATION_STATE_INVALID"])
+
     def test_isolation_on_an_frr_upstream_release_with_failed_admission_restores_the_table(self):
         policy = self.enforced()
         verified = iso.verify(policy, actor=L.APPROVER, access=self.access, traffic=self.traffic(policy))

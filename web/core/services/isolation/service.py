@@ -690,6 +690,40 @@ def cancel(policy, *, actor: str, reason: str) -> IsolationResult:
     return IsolationResult(True, action, policy)
 
 
+def retire_absent(policy, *, actor: str, reason: str, access: Access | None = None) -> IsolationResult:
+    """Close the stale policy of a RETIRED device (DECOMMISSIONED / WITHDRAWN) whose upstream PROVABLY holds none of it.
+
+    A DRIFTED / UNCERTAIN policy keeps its upstream port reserved (``ISOLATION_ON_DEVICE``), and release needs a VERIFIED policy, so
+    a policy whose enforcement was removed out of band (an emergency restore) blocked the port forever (CHG-032: ISOLATION_EXISTS
+    for the device's successor).  A fresh read of the upstream must show every element ABSENT; nothing is ever sent to any device.
+    PRESENT or PARTIAL refuses (the governed release / removal path applies)."""
+    action = "ISO_RETIRE_ABSENT"
+    access = access or default_access(policy.upstream_platform)
+    text_reason = str(reason or "").strip()[:200]
+    if policy.state not in (St.DRIFTED, St.UNCERTAIN) or not text_reason:
+        return _refuse(policy.device, action, [blocker("ISOLATION_STATE_INVALID", state=policy.state)], actor=actor, policy=policy)
+    device_state = models.ManagedDevice.objects.get(pk=policy.device_id).lifecycle_state
+    if device_state not in models.DEVICE_LIFECYCLE_TERMINAL:
+        return _refuse(policy.device, action, [blocker("ISOLATION_DEVICE_NOT_RETIRED", state=device_state)], actor=actor, policy=policy)
+    executor, text, digest, problem = _read_upstream(policy, access)
+    if problem:
+        return _refuse(policy.device, action, [problem], actor=actor, policy=policy)
+    _close(executor)
+    presence = presence_of(policy, text)
+    if not presence or any(value != "ABSENT" for value in presence.values()):
+        return _refuse(policy.device, action, [blocker("ISOLATION_STILL_PRESENT", presence=presence)], actor=actor, policy=policy)
+    try:
+        with db_transaction.atomic():
+            policy = _save(policy, state=St.RELEASED, released_at=timezone.now(),
+                           failure={"code": "RETIRED_ABSENT", "reason": text_reason, "previous_state": policy.state,
+                                    "device_state": device_state, "upstream_digest": digest, "presence": presence, "device_changed": False})
+            _event(policy.device, action, Outcome.RECORDED, actor=actor, policy=policy,
+                   evidence={"reason": text_reason, "presence": presence, "upstream_digest": digest})
+    except _Stale:
+        return _refuse(policy.device, action, [blocker("ISOLATION_STATE_INVALID", detail="changed concurrently")], actor=actor, policy=policy)
+    return IsolationResult(True, action, policy, [], {"presence": presence, "upstream_digest": digest})
+
+
 # ------------------------------------------------------------------------------------------------------------- gates
 def _latest(policy, kind: str, *, with_device: bool | None = None, since=None):
     rows = policy.checks.filter(kind=kind)

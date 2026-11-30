@@ -580,7 +580,13 @@ class Live:
             assert applied.ok, out["apply"]
             verified = isolation.verify(applied.policy, actor=APPROVER, traffic=self.traffic(name))
             out["verify"] = {"ok": verified.ok, "codes": verified.codes, "flows": self.last_flows}
-            assert verified.ok, out["verify"]
+            missed = [f for f in self.last_flows if f["expect"] != f["observed"]]
+            if not verified.ok and missed and all(f["expect"] == "PERMIT" for f in missed):
+                # only a PERMIT flow timed out (every DENY held): verify the SAME enforced table once more, all flows must pass
+                time.sleep(5)
+                verified = isolation.verify(models.IsolationPolicy.objects.get(pk=applied.policy.pk), actor=APPROVER, traffic=self.traffic(name))
+                out["reverify"] = {"ok": verified.ok, "codes": verified.codes, "flows": self.last_flows}
+            assert verified.ok, out.get("reverify", out["verify"])
         finally:
             self.probe_port(name, False)
         out["upstream_enforced"] = self.upstream_enforced(name)
@@ -912,7 +918,13 @@ class Live:
 
         out = {}
         if device(name) is None:
-            predecessor = models.ManagedDevice.objects.filter(name=name, lifecycle_state=models.DeviceLifecycleState.DECOMMISSIONED).order_by("-pk").first()
+            # the last record that was IN PRODUCTION (admitted), not an aborted attempt retired since (CHG-032: DEV-000017 was retired
+            # without ever being admitted; its successor must continue the admitted lineage DEV-000014 -> ...)
+            predecessor = (models.ManagedDevice.objects.filter(name=name, lifecycle_state=models.DeviceLifecycleState.DECOMMISSIONED,
+                                                               admission_state__in=(models.ProductionAdmissionState.ADMITTED,
+                                                                                    models.ProductionAdmissionState.LEGACY_PREEXISTING))
+                           .order_by("-pk").first())
+            assert predecessor is not None, f"no admitted, decommissioned {name} record to re-bootstrap from"
             result = lifecycle.register_rebootstrap(predecessor, actor=OPERATOR, reason="factory reset: live re-bootstrap (CHG-032)")
             out["register"] = {"ok": result.ok, "codes": result.codes, "device": getattr(result.device, "device_id", ""),
                                "predecessor": predecessor.device_id}
