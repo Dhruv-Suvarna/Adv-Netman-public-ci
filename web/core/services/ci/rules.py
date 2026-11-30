@@ -198,7 +198,9 @@ PATH_RULES: tuple[PathRule, ...] = (
                                       "docs/evidence/v2-phase8-closure/**",
                                       # recoverable (re)bootstrap: chain status, lineage registration, management channel + its fixture
                                       "web/core/management/commands/nmas_recovery.py", "web/core/tests/live_rebootstrap_recovery_fixture.py",
-                                      "labs/rebootstrap-recovery-isolated/**", "docs/evidence/rebootstrap-recovery/**")),
+                                      "labs/rebootstrap-recovery-isolated/**", "docs/evidence/rebootstrap-recovery/**",
+                                      # its live counterpart for the real R6 / R7 (CHG-032) + the demo's SSH relay test
+                                      "web/core/tests/live_r6r7_rebootstrap.py", "web/core/tests/test_demo_ssh_proxy.py")),
     PathRule("management_vrf", (f"{_SVC}/management/vrf.py", f"{_SVC}/management/capability_evidence.py", f"{_SVC}/validation/management_vrf.py")),
     PathRule("device_management", (f"{_SVC}/management/**", "web/core/management_views.py", "web/core/management/commands/nmas_management.py",
                                    "web/core/templates/core/provisioning/management_device.html",
@@ -272,7 +274,7 @@ PATH_RULES: tuple[PathRule, ...] = (
     PathRule("tests_monitoring", ("monitoring/tests/test_*.py",)),
     PathRule("ci_engine", (f"{_SVC}/ci/**", *_svc("ci_service"), "web/core/tests/test_tier3_*.py")),
     PathRule("ci_workflow", (
-        ".github/**", "tier3.py", "scripts/ci/**",
+        ".github/**", "tier3.py", "scripts/ci/**", "scripts/release/**",
         ".gitleaks.toml", ".gitleaksignore", ".pre-commit-config.yaml",
         "PUBLIC_CI_SNAPSHOT.json",
     )),

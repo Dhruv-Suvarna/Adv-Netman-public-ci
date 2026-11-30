@@ -101,6 +101,8 @@ BLOCKERS = {
     "BOOTSTRAP_NETWORK_INVALID": ("The bootstrap network definition is unsafe or inconsistent.",
                                   "Use an isolated, non-VLAN-200 IPv4 subnet whose pool, gateway and relays are consistent."),
     "BOOTSTRAP_NETWORK_NOT_FOUND": ("The bootstrap network does not exist or is retired.", "Select an active bootstrap network."),
+    "BOOTSTRAP_NETWORK_IN_USE": ("The bootstrap network still has an open ZTP session.",
+                                 "Finish or close the network's open sessions before retiring it."),
     "BOOTSTRAP_POOL_EXHAUSTED": ("The bootstrap pool has no free address.", "Close finished sessions or widen the isolated pool."),
     "ZTP_BOOTSTRAP_PATH_NOT_READY": ("The device's bootstrap path does not qualify yet (e.g. its upstream is not commissioned and admitted).",
                                      "Complete the failing path checks first; no re-discovery window is opened before the path is usable."),
