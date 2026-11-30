@@ -17,6 +17,7 @@ from core.services.execution.executors.base import ExecutorError
 from core.services.execution.executors.frr_isolation import CAPABILITY_CANARY
 from core.services.isolation import frr
 from core.services.management import linux_ssh
+from core.services.test_governance.cases import NEGATIVE, POSITIVE, case
 
 ROOT = Path(settings.REPO_ROOT) / "deploy" / "r4-isolation-priv"
 _SPEC = importlib.util.spec_from_file_location("nmas_isolation_priv", ROOT / "nmas_isolation_priv.py")
@@ -42,6 +43,38 @@ class PolicyFileTests(SimpleTestCase):
         self.assertTrue(all(c.startswith("show ") for c in POLICY["show_commands"]))
         for command in POLICY["show_commands"]:
             self.assertEqual(linux_ssh.frr_show(command), ["vtysh", "-c", command])
+
+
+POLICY_PATH = "deploy/r4-isolation-priv/policy.json"
+
+
+def as_root(path):
+    """``os.stat`` of ``path`` as if root owned it (the installed policy is root:root 0644; the test copy is the test user's)."""
+    real = os.stat(path)
+    return mock.patch.object(W.os, "stat", return_value=os.stat_result((real.st_mode & ~0o022, 0, 0, 1, 0, 0, 0, 0, 0, 0)))
+
+
+class PolicyLoaderTests(SimpleTestCase):
+    @case(f"CFG:{POLICY_PATH}:LOAD:POSITIVE", target=POLICY_PATH, polarity=POSITIVE, condition="the tracked wrapper policy",
+          expected="the wrapper's load_policy accepts it and every isolation operation classifies under it")
+    def test_tracked_policy_loads_through_the_wrapper_loader(self):
+        path = str(ROOT / "policy.json")
+        with as_root(path):
+            policy = W.load_policy(path)
+        self.assertEqual(W.classify(["nft", rendered(CHILD)], policy)[1], "add-table")
+        self.assertEqual(W.classify(["nft", "-c", CAPABILITY_CANARY], policy)[1], "capability-check")
+
+    @case(f"CFG:{POLICY_PATH}:MALFORMED:NEGATIVE", target=POLICY_PATH, polarity=NEGATIVE,
+          condition="a truncated / incomplete / non-JSON copy of the policy", expected="load_policy refuses each")
+    def test_malformed_policy_copies_are_refused(self):
+        tracked = json.loads((ROOT / "policy.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, text in (("not JSON", "{"), ("no interfaces", json.dumps({k: v for k, v in tracked.items() if k != "interfaces"})),
+                                ("probe not text", json.dumps({**tracked, "capability_probe": 1}))):
+                path = os.path.join(tmp, "policy.json")
+                Path(path).write_text(text)
+                with self.subTest(label), as_root(path), self.assertRaises(W.Refused):
+                    W.load_policy(path)
 
 
 class TableProblemTests(SimpleTestCase):
