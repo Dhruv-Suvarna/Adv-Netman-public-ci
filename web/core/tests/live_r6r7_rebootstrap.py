@@ -924,7 +924,7 @@ class Live:
             result = execute_change(change, actor=APPROVER, confirm_mode=change.execution_mode)
             out["execution"] = {"outcome": result.outcome, "blockers": result.blockers,
                                 "failure": (result.run.report or {}).get("failure") if result.run else None}
-            assert result.run is not None and not result.blockers, out["execution"]
+            assert str(result.outcome) == "SUCCEEDED", out["execution"]
         done = sh(HERE / "r4_h5_routes.sh", "restore")
         out["r4_h5_routes"] = done.stdout.strip() or done.stderr.strip()
         assert done.returncode == 0, out["r4_h5_routes"]
