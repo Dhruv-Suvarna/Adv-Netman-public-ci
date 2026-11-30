@@ -389,6 +389,24 @@ def _poll(check, access, deadline_seconds: float):
         access.sleep(2.0)
 
 
+def eos_undeclared_children(intent: dict, text: str, subinterfaces: list[str]) -> list[str]:
+    """Subinterfaces of the port that the policy did not declare -- the declared management child is accepted only while it is
+    still the planned dot1q VLAN in the planned VRF and that VRF's members are exactly the planned ones (a new member would
+    bypass the child's egress-side filter)."""
+    child = (intent.get("elements") or {}).get("MANAGEMENT_CHILD") or {}
+    stray = []
+    for name in subinterfaces:
+        facts = eos.subinterface_facts(text, name)
+        if not child or name != child.get("interface") or facts["vlan"] != child.get("vlan") or facts["vrf"] != child.get("vrf"):
+            stray.append(name)
+    if child:
+        planned = sorted(child.get("vrf_members") or [child.get("interface"), child.get("exit")])
+        members = eos.vrf_members(text, child.get("vrf", ""))
+        if sorted(members) != planned:
+            stray.append(f"vrf {child.get('vrf')} members {members}")
+    return stray
+
+
 def config_findings(policy, text) -> dict:
     """The configuration-level checks of an enforced policy -> {kind: (ok, code, facts)}."""
     if is_frr(policy):
@@ -401,9 +419,10 @@ def config_findings(policy, text) -> dict:
     foreign = sorted(v for v in port["access_groups"].values() if v not in names)
     missing = sorted(k for k, v in found.items() if v != "PRESENT")
     read_back = (not missing and not wrong and not foreign, "ISOLATION_DRIFTED", {"missing": missing, "acl_mismatch": wrong, "foreign": foreign})
-    l2 = (port["exists"] and port["routed"] and not port["channel_group"] and not port["subinterfaces"], "ISOLATION_DRIFTED",
-          {"routed": port["routed"], "subinterfaces": port["subinterfaces"], "channel_group": port["channel_group"]})
-    denied = eos.management_denied(port["ipv4"], port["ipv6"])
+    stray = eos_undeclared_children(policy.intent, text, port["subinterfaces"])
+    l2 = (port["exists"] and port["routed"] and not port["channel_group"] and not stray, "ISOLATION_DRIFTED",
+          {"routed": port["routed"], "subinterfaces": port["subinterfaces"], "undeclared": stray, "channel_group": port["channel_group"]})
+    denied = eos.management_denied(eos.port_ipv4(port), port["ipv6"])
     exposure = eos.management_exposure(text, denied, port["vrf"])
     management = (not exposure, "ISOLATION_MGMT_PLANE_EXPOSED", {"exposed": exposure, "denied": denied})
     return {Kind.READ_BACK: read_back, Kind.L2: l2, Kind.MANAGEMENT_PLANE: management}
@@ -416,7 +435,7 @@ def routing_findings(policy, executor, text) -> tuple[bool, str, dict]:
     routing = eos.routing_facts(text, policy.upstream_interface)
     neighbors = eos.ospf_neighbors_on(executor.show("show ip ospf neighbor"), policy.upstream_interface)
     neighbors6 = eos.ospf6_neighbors_on(executor.show("show ipv6 ospf neighbor | json"), policy.upstream_interface)
-    leaked4 = eos.routes_via(executor.show("show ip route | json"), policy.upstream_interface, port["ipv4"])
+    leaked4 = eos.routes_via(executor.show("show ip route | json"), policy.upstream_interface, eos.port_ipv4(port))
     leaked6 = eos.routes_via(executor.show("show ipv6 route | json"), policy.upstream_interface, port["ipv6"])
     facts = {"ospf_active": routing["ospf"], "unsupported": routing["unsupported"], "neighbors": neighbors,
              "leaked_ipv4": leaked4, "leaked_ipv6": leaked6}

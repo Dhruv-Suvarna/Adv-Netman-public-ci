@@ -4041,6 +4041,14 @@ class BootstrapNetwork(models.Model):
     http_port = models.PositiveIntegerField(default=8080)
     tftp_port = models.PositiveIntegerField(default=69)
     trusted_relays = models.JSONField(default=list, blank=True, help_text='[{"relay_address": "...", "upstream_device": "..."}]')
+    relay_link_prefixes = models.JSONField(
+        default=list, blank=True,
+        help_text="IPv4 prefixes of the relay ports' OWN (production) addressing: a relay whose giaddr is its port's primary production "
+                  "address lists that link here.  The provider groups the link with the bootstrap subnet (ISC shared-network / Kea relay "
+                  "selection) and leases only from the bootstrap subnet: bootstrap addressing never re-uses the production link.")
+    management_vlan = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="802.1Q VLAN of the upstream's management-VRF child on the relay port (e.g. 251), if one exists.")
+    management_vrf = models.CharField(max_length=32, blank=True, default="", help_text="VRF of that management child (e.g. MGMT).")
     config_root = models.CharField(max_length=255, help_text="Isolated provider configuration directory (never /etc/dhcp).")
     lease_file = models.CharField(max_length=255, blank=True, default="")
     netbox_prefix_id = models.PositiveIntegerField(null=True, blank=True)
@@ -4885,6 +4893,101 @@ class BootstrapCredentialTransition(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("BootstrapCredentialTransition records are history and cannot be deleted.")
+
+
+class ManagementChannelState(models.TextChoices):
+    PLANNED = "PLANNED", "Planned (awaiting a second operator)"
+    APPROVED = "APPROVED", "Approved (not started)"
+    PENDING_CONFIRM = "PENDING_CONFIRM", "Applied under a device commit timer (auto-rollback unless confirmed)"
+    COMPLETE = "COMPLETE", "Applied, path HEALTHY over the channel, commit confirmed and saved"
+    ROLLED_BACK = "ROLLED_BACK", "Not confirmed: the device restored its previous configuration (proven)"
+    FAILED = "FAILED", "Refused or failed before anything was applied"
+    UNCERTAIN = "UNCERTAIN", "Outcome not proven (reconcile before anything else)"
+    CANCELLED = "CANCELLED", "Cancelled before execution"
+
+
+MANAGEMENT_CHANNEL_OPEN = frozenset({"PLANNED", "APPROVED", "PENDING_CONFIRM", "UNCERTAIN"})
+
+
+class ManagementChannel(models.Model):
+    """The governed bring-up of a freshly (re)bootstrapped device's management-VRF channel (``MCH-000001``).
+
+    It is the alternate management path that must be operational BEFORE commissioning may re-address the bootstrap interface:
+    the device-side VRF child, return route and VRF SSH service are applied over the pinned service-credential session under an
+    EOS ``commit timer`` (the device rolls back by itself unless NMAS confirms); NMAS then registers the ROUTED_VRF
+    ``ManagementPath`` (planner registers, approver approves -- the channel's own two operators), probes it over the channel,
+    and only a HEALTHY probe confirms the commit.  References and public data only."""
+
+    _IMMUTABLE = ("device_id", "transition_id", "attachment_id", "nmas_attachment_id", "vrf", "parent_interface", "vlan", "address",
+                  "gateway", "nmas_sources", "via_device", "binding_digest", "requested_by")
+
+    device = models.ForeignKey(ManagedDevice, on_delete=models.PROTECT, related_name="management_channels", editable=False)
+    transition = models.ForeignKey(BootstrapCredentialTransition, on_delete=models.PROTECT, related_name="management_channels", editable=False)
+    attachment = models.ForeignKey(DeviceAttachment, on_delete=models.PROTECT, related_name="management_channels", editable=False)
+    nmas_attachment = models.ForeignKey(NmasManagementAttachment, on_delete=models.PROTECT, related_name="management_channels", editable=False)
+    via_device = models.CharField(max_length=64, editable=False)
+    vrf = models.CharField(max_length=32, editable=False)
+    parent_interface = models.CharField(max_length=64, editable=False)
+    vlan = models.PositiveSmallIntegerField(editable=False)
+    address = models.CharField(max_length=43, editable=False, help_text="Device-side VRF address with prefix length.")
+    gateway = models.GenericIPAddressField(protocol="IPv4", editable=False, help_text="Upstream-side VRF address (return next hop).")
+    nmas_sources = models.JSONField(default=list, editable=False, help_text="NMAS source addresses allowed to the VRF SSH service.")
+    lines = models.JSONField(default=list, blank=True, help_text="The exact device-side configuration lines (no secrets).")
+    session_name = models.CharField(max_length=64, blank=True, default="")
+    path = models.ForeignKey(ManagementPath, null=True, blank=True, on_delete=models.PROTECT, related_name="channels")
+    state = models.CharField(max_length=16, choices=ManagementChannelState.choices, default=ManagementChannelState.PLANNED)
+    binding_digest = models.CharField(max_length=64, editable=False)
+    steps = models.JSONField(default=list, blank=True)
+    failure = models.JSONField(default=dict, blank=True)
+    requested_by = models.CharField(max_length=150, editable=False)
+    approved_by = models.CharField(max_length=150, blank=True, default="")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    executed_by = models.CharField(max_length=150, blank=True, default="")
+    reason = models.CharField(max_length=200, blank=True, default="")
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["device"], condition=Q(state__in=tuple(sorted(MANAGEMENT_CHANNEL_OPEN))),
+                                    name="unique_open_management_channel"),
+            models.CheckConstraint(condition=Q(approved_by="") | ~Q(approved_by=F("requested_by")), name="management_channel_approver_differs"),
+            models.CheckConstraint(condition=~Q(state__in=("APPROVED", "PENDING_CONFIRM", "COMPLETE")) | ~Q(approved_by=""),
+                                   name="executed_management_channel_is_approved"),
+        ]
+
+    def __str__(self):
+        return f"{self.channel_id}: {self.device.name} ({self.state})"
+
+    @property
+    def channel_id(self) -> str:
+        return f"MCH-{self.pk:06d}" if self.pk else "MCH-NEW"
+
+    @property
+    def is_open(self) -> bool:
+        return self.state in MANAGEMENT_CHANNEL_OPEN
+
+    def save(self, *args, **kwargs):
+        if self.state not in ManagementChannelState.values or not _HEX64.fullmatch(self.binding_digest or ""):
+            raise ValueError("Invalid ManagementChannel.")
+        if not MGMT_VRF_NAME_RE.fullmatch(self.vrf or "") or not INTERFACE_RE.fullmatch(self.parent_interface or ""):
+            raise ValueError("Invalid ManagementChannel VRF / interface.")
+        if self.pk:
+            persisted = type(self).objects.filter(pk=self.pk).values("state", *self._IMMUTABLE).first()
+            if persisted is not None:
+                if persisted["state"] not in MANAGEMENT_CHANNEL_OPEN:
+                    raise ValueError("A closed management channel is immutable history.")
+                for name in self._IMMUTABLE:
+                    if persisted[name] != getattr(self, name):
+                        raise ValueError(f"ManagementChannel.{name.removesuffix('_id')} is immutable after creation.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("ManagementChannel records are history and cannot be deleted.")
 
 
 # =============================================================================

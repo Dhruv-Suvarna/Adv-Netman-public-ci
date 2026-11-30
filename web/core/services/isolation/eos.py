@@ -52,7 +52,42 @@ def acl_names(device_id: str) -> dict:
         raise RenderError("ISOLATION_DEVICE_INELIGIBLE", "malformed device id")
     base = f"{ACL_PREFIX}{device_id}"
     return {"in4": f"{base}-V4", "in6": f"{base}-V6", "out4": f"{base}-V4-OUT", "out6": f"{base}-V6-OUT",
-            "mgmt4": f"{base}-MGMT4", "mgmt6": f"{base}-MGMT6", "cp4": f"{base}-CP4", "cp6": f"{base}-CP6"}
+            "mgmt4": f"{base}-MGMT4", "mgmt6": f"{base}-MGMT6", "cp4": f"{base}-CP4", "cp6": f"{base}-CP6",
+            "child4": f"{base}-C4", "child4out": f"{base}-C4-OUT", "child4exit": f"{base}-C4-X"}
+
+
+def child_entries(sources: list[str]) -> tuple[list[str], list[str]]:
+    """The management-VRF child of the bootstrap port (e.g. ``Ethernet2.251`` in VRF MGMT) while the device is untrusted:
+    (ingress from the device, egress towards it) -- NMAS's own SSH sessions only, in the same form as the port's IPv4 ACL."""
+    hosts = [str(ipaddress.IPv4Address(s)) for s in sources]
+    ingress = [f"{10 * (i + 1)} permit tcp any eq ssh host {h}" for i, h in enumerate(hosts)]
+    egress = [f"{10 * (i + 1)} permit tcp host {h} any eq ssh" for i, h in enumerate(hosts)]
+    return [*ingress, f"{DENY_SEQUENCE} deny ip any any"], [*egress, f"{DENY_SEQUENCE} deny ip any any"]
+
+
+def parent_child_entries(sources: list[str], subnets: list[str]) -> tuple[list[str], list[str]]:
+    """The management child's NMAS SSH, admitted by the PARENT port's IPv4 ACLs too: on cEOS 4.36.2F the parent's ACLs also
+    filter its subinterfaces' traffic (live: the parent's egress deny dropped NMAS's SYN to R7 on Ethernet2.251).  Scoped to the
+    child's own subnet(s).  -> (ingress entries, egress entries), numbered 900+ (before the deny)."""
+    hosts = [str(ipaddress.IPv4Address(s)) for s in sources]
+    pairs = [(h, str(ipaddress.ip_interface(n).network)) for h in hosts for n in subnets]
+    ingress = [f"{900 + i} permit tcp {net} eq ssh host {h}" for i, (h, net) in enumerate(pairs)]
+    egress = [f"{900 + i} permit tcp host {h} {net} eq ssh" for i, (h, net) in enumerate(pairs)]
+    return ingress, egress
+
+
+def exit_parent_entries(sources: list[str], subnets: list[str]) -> list[str]:
+    """The egress ACL of the exit's PARENT port (R6 Ethernet1 for the child Ethernet2.251): the device's NMAS-SSH replies from
+    its child subnet, nothing else from that subnet, and everything else unchanged.
+
+    Live (cEOS 4.36.2F): an egress ACL on a SUBINTERFACE is accepted and reported "Active" but not enforced -- an untrusted R7
+    reached NMAS on tcp/9999 through R6's Ethernet1.251 egress deny.  The parent port's egress ACL IS applied to its
+    subinterfaces' traffic, so the filter is attached there too.  Production traffic on the parent matches only the final permit."""
+    hosts = [str(ipaddress.IPv4Address(s)) for s in sources]
+    nets = [str(ipaddress.ip_interface(n).network) for n in subnets]
+    permits = [f"{10 * (i + 1)} permit tcp {net} eq ssh host {h}" for i, (net, h) in enumerate((n, h) for n in nets for h in hosts)]
+    denies = [f"{500 + i} deny ip {net} any" for i, net in enumerate(nets)]
+    return [*permits, *denies, f"{DENY_SEQUENCE} permit ip any any"]
 
 
 def _port(value: int) -> str:
@@ -182,12 +217,12 @@ def control_plane_closed(text: str, denied: dict) -> bool:
     return True
 
 
-def management_denied(port_ipv4: list[str], port_ipv6: list[str]) -> dict:
+def management_denied(ipv4: list[str], ipv6: list[str]) -> dict:
     """The source prefixes the upstream's SSH service must refuse while the port is untrusted (per family).
 
     IPv6 includes fe80::/10: the device reaches the upstream over link-local whenever IPv6 is on (observed)."""
-    v4 = sorted({str(ipaddress.ip_interface(a).network) for a in port_ipv4})
-    v6 = sorted({str(ipaddress.ip_interface(a).network) for a in port_ipv6})
+    v4 = sorted({str(ipaddress.ip_interface(a).network) for a in ipv4})
+    v6 = sorted({str(ipaddress.ip_interface(a).network) for a in ipv6})
     return {"v4": v4, "v6": [*v6, "fe80::/10"] if v6 else []}
 
 
@@ -260,6 +295,25 @@ def render_apply(intent: dict) -> list[dict]:
                 attach_mgmt.append(_child(f"attach-cp-{tag}", "system control-plane", f"{keyword} access-group {control[tag]['acl']} in",
                                           f"upstream control plane closed to the bootstrap side ({tag.upper()})"))
     ops.extend(attach_mgmt)
+    child = intent["elements"].get("MANAGEMENT_CHILD")
+    if child:
+        if not _INTERFACE.fullmatch(child["interface"] or ""):
+            raise RenderError("INTERFACE_INVALID", child["interface"])
+        ops.append(_acl("acl-child-v4", "v4", child["acl"], child["entries"], f"IPv4 isolation ACL of {child['interface']} (from the device)"))
+        ops.append(_acl("acl-child-v4-out", "v4", child["out_acl"], child["out_entries"], f"IPv4 isolation ACL of {child['interface']} (towards the device)"))
+        child_header = f"interface {child['interface']}"
+        # cEOS (4.36.2F) has no ingress ACL on a subinterface ("Unavailable command (not supported on this hardware platform)"):
+        # what the device sends is filtered where it LEAVES the management VRF -- the VRF's only other member (the upstream's
+        # own uplink child), outbound.  Traffic the upstream originates itself is not subject to an EOS egress ACL.
+        ops.append(_child("attach-child-v4", f"interface {child['exit']}", f"ip access-group {child['acl']} out",
+                          f"management child {child['interface']}: NMAS SSH only (from the device, filtered on {child['exit']} outbound)"))
+        if child.get("exit_parent"):
+            ops.append(_acl("acl-child-v4-exit", "v4", child["exit_acl"], child["exit_entries"],
+                            f"IPv4 filter of {child['interface']}'s subnet where it leaves through {child['exit_parent']}"))
+            ops.append(_child("attach-child-v4-exit", f"interface {child['exit_parent']}", f"ip access-group {child['exit_acl']} out",
+                              f"management child {child['interface']}: its subnet limited to NMAS SSH on {child['exit_parent']} outbound"))
+        ops.append(_child("attach-child-v4-out", child_header, f"ip access-group {child['out_acl']} out",
+                          f"management child {child['interface']}: NMAS SSH only (outbound)"))
     header = f"interface {interface}"
     for key, keyword, acl, direction in (("attach-v4", "ip", v4["acl"], "in"), ("attach-v6", "ipv6", v6["acl"], "in"),
                                          ("attach-v4-out", "ip", v4["out_acl"], "out"),
@@ -278,7 +332,8 @@ def render_apply(intent: dict) -> list[dict]:
     return ops
 
 
-RELEASE_ORDER = ("attach-v4", "attach-v6", "attach-v4-out", "attach-v6-out", "ospf-passive-", "ospf6-passive-", "attach-cp-v4", "attach-cp-v6", "attach-mgmt-v4",
+RELEASE_ORDER = ("attach-v4", "attach-v6", "attach-v4-out", "attach-v6-out", "attach-child-v4", "attach-child-v4-out",
+                 "attach-child-v4-exit", "acl-child-v4", "acl-child-v4-out", "acl-child-v4-exit", "ospf-passive-", "ospf6-passive-", "attach-cp-v4", "attach-cp-v6", "attach-mgmt-v4",
                  "attach-mgmt-v6", "acl-v4", "acl-v6", "acl-v4-out", "acl-v6-out", "acl-mgmt-v4", "acl-mgmt-v6", "acl-cp-v4", "acl-cp-v6")
 
 
@@ -341,7 +396,7 @@ def interface_facts(text: str, interface: str) -> dict:
     header = f"interface {interface}"
     blocks = _blocks(text)
     found = next((children for name, children in blocks if name == header), None)
-    facts = {"exists": found is not None, "routed": False, "ipv4": [], "ipv6": [], "access_groups": {}, "helpers": [], "vrf": "",
+    facts = {"exists": found is not None, "routed": False, "ipv4": [], "ipv4_secondary": [], "ipv6": [], "access_groups": {}, "helpers": [], "vrf": "",
              "channel_group": False, "shutdown": False, "isis": False, "ospfv3": False, "ospfv3_process": "", "ospf_area": "", "subinterfaces": []}
     facts["subinterfaces"] = sorted(name.split(" ", 1)[1] for name, _ in blocks if name.startswith(f"{header}."))
     if found is None:
@@ -351,6 +406,8 @@ def interface_facts(text: str, interface: str) -> dict:
             facts["routed"] = True
         elif line.startswith("ip address ") and not line.endswith(" secondary"):
             facts["ipv4"].append(line.split()[2])
+        elif line.startswith("ip address ") and line.endswith(" secondary"):
+            facts["ipv4_secondary"].append(line.split()[2])
         elif line.startswith("ipv6 address ") and "link-local" not in line:
             facts["ipv6"].append(line.split()[2])
         elif re.fullmatch(r"(ip|ipv6) access-group \S+ (in|out)", line):
@@ -376,6 +433,36 @@ def interface_facts(text: str, interface: str) -> dict:
     if not any(line == "no switchport" for line in _children(found)) and not interface.lower().startswith(("ethernet", "port-channel")):
         facts["routed"] = True          # SVIs / loopbacks are layer 3 by nature (bootstrap ports are physical: see validation)
     return facts
+
+
+def port_ipv4(port: dict) -> list[str]:
+    """Every IPv4 address of the port, primaries then secondaries (a secondary -- e.g. a bootstrap gateway on a relay link -- is
+    as reachable from the device, as routed and as advertised as the primary)."""
+    return list(port.get("ipv4") or []) + list(port.get("ipv4_secondary") or [])
+
+
+def subinterface_facts(text: str, name: str) -> dict:
+    """{vlan, vrf, ipv4, out_acl} of one (sub)interface block (``encapsulation dot1q vlan N`` / ``vrf X`` / its address / its
+    IPv4 egress ACL)."""
+    found = next((children for header, children in _blocks(text) if header == f"interface {name}"), None) or []
+    facts = {"vlan": None, "vrf": "", "ipv4": [], "out_acl": ""}
+    for line in _children(found):
+        match = re.fullmatch(r"encapsulation dot1q vlan (\d+)", line)
+        if match:
+            facts["vlan"] = int(match.group(1))
+        elif line.startswith("vrf "):
+            facts["vrf"] = line.split()[1]
+        elif line.startswith("ip address "):
+            facts["ipv4"].append(line.split()[2])
+        elif re.fullmatch(r"ip access-group \S+ out", line):
+            facts["out_acl"] = line.split()[2]
+    return facts
+
+
+def vrf_members(text: str, vrf: str) -> list[str]:
+    """Every interface whose block places it in ``vrf`` (``vrf X`` directly under ``interface ...``)."""
+    return sorted(header.split(" ", 1)[1] for header, children in _blocks(text)
+                  if header.startswith("interface ") and f"vrf {vrf}" in _children(children))
 
 
 def _covers(network_text: str, addresses: list[str]) -> bool:
@@ -406,7 +493,7 @@ def routing_facts(text: str, interface: str) -> dict:
             if (vrf or "") != (port["vrf"] or ""):
                 continue
             covered = bool(port["ospf_area"]) or any(
-                line.startswith("network ") and _covers(line.split()[1], port["ipv4"]) for line in lines)
+                line.startswith("network ") and _covers(line.split()[1], port_ipv4(port)) for line in lines)
             if not covered:
                 continue
             default_passive = "passive-interface default" in lines
@@ -420,7 +507,7 @@ def routing_facts(text: str, interface: str) -> dict:
             else:
                 facts["ospf"].append({"process": process, "vrf": vrf})
         elif header == "router rip" or header.startswith("router rip "):
-            if "shutdown" not in lines and any(line.startswith("network ") and _covers(line.split()[1], port["ipv4"]) for line in lines):
+            if "shutdown" not in lines and any(line.startswith("network ") and _covers(line.split()[1], port_ipv4(port)) for line in lines):
                 facts["unsupported"].append({"protocol": "RIP", "reason": "no verified passive-interface on this platform"})
         elif header.startswith("router isis ") and port["isis"]:
             facts["unsupported"].append({"protocol": "IS-IS", "reason": "IS-IS enabled on the port"})
@@ -432,7 +519,7 @@ def routing_facts(text: str, interface: str) -> dict:
                         neighbor = ipaddress.ip_address(parts[1])
                     except ValueError:
                         continue
-                    if any(neighbor in ipaddress.ip_interface(a).network for a in port["ipv4"] + port["ipv6"]):
+                    if any(neighbor in ipaddress.ip_interface(a).network for a in port_ipv4(port) + port["ipv6"]):
                         facts["unsupported"].append({"protocol": "BGP", "reason": "a BGP neighbour on the port subnet"})
                         break
         elif header.startswith("ipv6 router ospf ") and len(words) in (4, 6) and (len(words) == 4 or words[4] == "vrf") \

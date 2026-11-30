@@ -1,0 +1,1721 @@
+{
+  "channels": [
+    {
+      "device": "DEV-000002",
+      "id": "MCH-000001",
+      "state": "COMPLETE"
+    },
+    {
+      "device": "DEV-000003",
+      "id": "MCH-000002",
+      "state": "COMPLETE"
+    },
+    {
+      "device": "DEV-000004",
+      "id": "MCH-000003",
+      "state": "ROLLED_BACK"
+    },
+    {
+      "device": "DEV-000004",
+      "id": "MCH-000004",
+      "state": "ROLLED_BACK"
+    },
+    {
+      "device": "DEV-000004",
+      "id": "MCH-000005",
+      "state": "COMPLETE"
+    },
+    {
+      "device": "DEV-000005",
+      "id": "MCH-000006",
+      "state": "COMPLETE"
+    }
+  ],
+  "devices": {
+    "DEV-000001": {
+      "admission": "LEGACY_PREEXISTING",
+      "events": [
+        [
+          "ADOPT",
+          "ADVANCED"
+        ],
+        [
+          "MGMT_PATH_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MGMT_ACTIVATE",
+          "RECORDED"
+        ]
+      ],
+      "lifecycle": "IN_SERVICE",
+      "name": "R4",
+      "origin": "LEGACY_ADOPTION",
+      "predecessor": null
+    },
+    "DEV-000002": {
+      "admission": "ADMITTED",
+      "events": [
+        [
+          "REGISTER",
+          "ADVANCED"
+        ],
+        [
+          "ATTACHMENT_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "ATTACHMENT_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_REQUIRE",
+          "RECORDED"
+        ],
+        [
+          "ISO_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "ISO_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPLY",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_REQUEST",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ZTP_SESSION_OPEN",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "DISCOVER",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DISCOVERY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_STATE",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_CONSUME",
+          "RECORDED"
+        ],
+        [
+          "ZTP_ARTIFACT_DELIVERED",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_CONTACT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_HOST_KEY_ENROLL",
+          "RECORDED"
+        ],
+        [
+          "ZTP_FAILURE",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_VERIFY",
+          "REFUSED"
+        ],
+        [
+          "ZTP_FAILURE",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "ISOLATE",
+          "ADVANCED"
+        ],
+        [
+          "VERIFY_IDENTITY",
+          "ADVANCED"
+        ],
+        [
+          "BCRED_PLAN",
+          "RECORDED"
+        ],
+        [
+          "BCRED_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_COMPLETE",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "MCH_PLAN",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "MCH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPLY",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PATH",
+          "RECORDED"
+        ],
+        [
+          "MGMT_LOST",
+          "RECORDED"
+        ],
+        [
+          "MGMT_RECOVERED",
+          "RECORDED"
+        ],
+        [
+          "MCH_PROBE",
+          "RECORDED"
+        ],
+        [
+          "MCH_CONFIRM",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "COM_ABORT",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_READY",
+          "ADVANCED"
+        ],
+        [
+          "COM_READINESS",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION",
+          "ADVANCED"
+        ],
+        [
+          "COM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_DRIFT",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ADM_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ADM_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_COMPLETE",
+          "ADVANCED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_REQUEST_RECORD",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_EVALUATE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_REQUEST",
+          "ADVANCED"
+        ],
+        [
+          "MGMT_DEACTIVATE",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REVOKE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION",
+          "ADVANCED"
+        ],
+        [
+          "ATTACHMENT_REVOKE",
+          "RECORDED"
+        ],
+        [
+          "REBOOTSTRAP",
+          "RECORDED"
+        ]
+      ],
+      "lifecycle": "DECOMMISSIONED",
+      "name": "R6",
+      "origin": "REGISTERED_NEW",
+      "predecessor": null
+    },
+    "DEV-000003": {
+      "admission": "ADMITTED",
+      "events": [
+        [
+          "REGISTER",
+          "ADVANCED"
+        ],
+        [
+          "ATTACHMENT_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "ATTACHMENT_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_REQUIRE",
+          "RECORDED"
+        ],
+        [
+          "ISO_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "ISO_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPLY",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_REQUEST",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ZTP_SESSION_OPEN",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "DISCOVER",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DISCOVERY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_STATE",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_CONSUME",
+          "RECORDED"
+        ],
+        [
+          "ZTP_ARTIFACT_DELIVERED",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_CONTACT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_HOST_KEY_ENROLL",
+          "RECORDED"
+        ],
+        [
+          "ZTP_FAILURE",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "ISOLATE",
+          "ADVANCED"
+        ],
+        [
+          "VERIFY_IDENTITY",
+          "ADVANCED"
+        ],
+        [
+          "BCRED_PLAN",
+          "RECORDED"
+        ],
+        [
+          "BCRED_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_COMPLETE",
+          "RECORDED"
+        ],
+        [
+          "COM_DEPENDENCY_ADD",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "MCH_PLAN",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "MCH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPLY",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PATH",
+          "RECORDED"
+        ],
+        [
+          "MGMT_LOST",
+          "RECORDED"
+        ],
+        [
+          "MGMT_RECOVERED",
+          "RECORDED"
+        ],
+        [
+          "MCH_PROBE",
+          "RECORDED"
+        ],
+        [
+          "MCH_CONFIRM",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "COM_ABORT",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_READY",
+          "ADVANCED"
+        ],
+        [
+          "COM_READINESS",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION",
+          "ADVANCED"
+        ],
+        [
+          "COM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_DRIFT",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ADM_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ADM_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_COMPLETE",
+          "ADVANCED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_REQUEST_RECORD",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_EVALUATE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION_REQUEST",
+          "ADVANCED"
+        ],
+        [
+          "MGMT_DEACTIVATE",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REVOKE",
+          "RECORDED"
+        ],
+        [
+          "DECOMMISSION",
+          "ADVANCED"
+        ],
+        [
+          "ATTACHMENT_REVOKE",
+          "RECORDED"
+        ],
+        [
+          "REBOOTSTRAP",
+          "RECORDED"
+        ]
+      ],
+      "lifecycle": "DECOMMISSIONED",
+      "name": "R7",
+      "origin": "REGISTERED_NEW",
+      "predecessor": null
+    },
+    "DEV-000004": {
+      "admission": "ADMITTED",
+      "events": [
+        [
+          "REGISTER",
+          "ADVANCED"
+        ],
+        [
+          "ATTACHMENT_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "ATTACHMENT_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_REQUIRE",
+          "RECORDED"
+        ],
+        [
+          "ISO_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "ISO_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPLY",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_REQUEST",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ZTP_SESSION_OPEN",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "DISCOVER",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DISCOVERY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_STATE",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_CONSUME",
+          "RECORDED"
+        ],
+        [
+          "ZTP_ARTIFACT_DELIVERED",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_CONTACT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_HOST_KEY_ENROLL",
+          "RECORDED"
+        ],
+        [
+          "ZTP_FAILURE",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "ISOLATE",
+          "ADVANCED"
+        ],
+        [
+          "VERIFY_IDENTITY",
+          "ADVANCED"
+        ],
+        [
+          "BCRED_PLAN",
+          "RECORDED"
+        ],
+        [
+          "BCRED_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_COMPLETE",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "MCH_PLAN",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "MCH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPLY",
+          "RECORDED"
+        ],
+        [
+          "MCH_RECONCILE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PLAN",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "MCH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPLY",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PATH",
+          "RECORDED"
+        ],
+        [
+          "MGMT_LOST",
+          "RECORDED"
+        ],
+        [
+          "MCH_PROBE",
+          "REFUSED"
+        ],
+        [
+          "MGMT_PATH_REVOKE",
+          "RECORDED"
+        ],
+        [
+          "MCH_ROLLBACK",
+          "RECORDED"
+        ],
+        [
+          "MCH_PLAN",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "MCH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPLY",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PATH",
+          "RECORDED"
+        ],
+        [
+          "MGMT_RECOVERED",
+          "RECORDED"
+        ],
+        [
+          "MCH_PROBE",
+          "RECORDED"
+        ],
+        [
+          "MCH_CONFIRM",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "COM_ABORT",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_READY",
+          "ADVANCED"
+        ],
+        [
+          "COM_READINESS",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION",
+          "ADVANCED"
+        ],
+        [
+          "COM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_DRIFT",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ADM_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ADM_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_COMPLETE",
+          "ADVANCED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ]
+      ],
+      "lifecycle": "IN_SERVICE",
+      "name": "R6",
+      "origin": "REGISTERED_NEW",
+      "predecessor": "DEV-000002"
+    },
+    "DEV-000005": {
+      "admission": "ADMITTED",
+      "events": [
+        [
+          "REGISTER",
+          "ADVANCED"
+        ],
+        [
+          "ATTACHMENT_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "ATTACHMENT_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_REQUIRE",
+          "RECORDED"
+        ],
+        [
+          "ISO_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "ISO_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ISO_APPLY",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_REQUEST",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ZTP_SESSION_OPEN",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DHCP_POLICY",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "DISCOVER",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_DISCOVERY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_STATE",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP_AUTH_CONSUME",
+          "RECORDED"
+        ],
+        [
+          "ZTP_ARTIFACT_DELIVERED",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_CONTACT",
+          "RECORDED"
+        ],
+        [
+          "ZTP_HOST_KEY_ENROLL",
+          "RECORDED"
+        ],
+        [
+          "ZTP_FAILURE",
+          "RECORDED"
+        ],
+        [
+          "OBSERVE_IDENTITY",
+          "RECORDED"
+        ],
+        [
+          "ZTP_MANAGEMENT_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "BOOTSTRAP",
+          "ADVANCED"
+        ],
+        [
+          "OBSERVE_ATTACHMENT",
+          "RECORDED"
+        ],
+        [
+          "ISO_VERIFY",
+          "RECORDED"
+        ],
+        [
+          "ISOLATE",
+          "ADVANCED"
+        ],
+        [
+          "VERIFY_IDENTITY",
+          "ADVANCED"
+        ],
+        [
+          "BCRED_PLAN",
+          "RECORDED"
+        ],
+        [
+          "BCRED_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_STEP",
+          "RECORDED"
+        ],
+        [
+          "BCRED_COMPLETE",
+          "RECORDED"
+        ],
+        [
+          "COM_DEPENDENCY_ADD",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "MCH_PLAN",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPROVE",
+          "REFUSED"
+        ],
+        [
+          "MCH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_APPLY",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_REGISTER",
+          "RECORDED"
+        ],
+        [
+          "MGMT_PATH_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PATH",
+          "RECORDED"
+        ],
+        [
+          "MGMT_ACTIVATE",
+          "RECORDED"
+        ],
+        [
+          "MCH_PROBE",
+          "RECORDED"
+        ],
+        [
+          "MCH_CONFIRM",
+          "RECORDED"
+        ],
+        [
+          "COM_READINESS",
+          "REFUSED"
+        ],
+        [
+          "COM_ABORT",
+          "RECORDED"
+        ],
+        [
+          "COM_OPEN",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_READY",
+          "ADVANCED"
+        ],
+        [
+          "COM_READINESS",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION",
+          "ADVANCED"
+        ],
+        [
+          "COM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_DRIFT",
+          "RECORDED"
+        ],
+        [
+          "COM_CONFIGURE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ADM_PLAN",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ADM_PRECHECK",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_APPROVE",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ],
+        [
+          "ISO_RELEASE",
+          "RECORDED"
+        ],
+        [
+          "COMMISSION_COMPLETE",
+          "ADVANCED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "OUTBOX_RECORD",
+          "RECORDED"
+        ],
+        [
+          "ADM_EXECUTE",
+          "RECORDED"
+        ]
+      ],
+      "lifecycle": "IN_SERVICE",
+      "name": "R7",
+      "origin": "REGISTERED_NEW",
+      "predecessor": "DEV-000003"
+    }
+  },
+  "evidence": [
+    "00-prepare.json",
+    "10-onboard-r6.json",
+    "20-onboard-r7.json",
+    "30-decommission-r7.json",
+    "31-decommission-r6.json",
+    "40-factory-reset.json",
+    "50-rebootstrap-r6.json",
+    "60-rebootstrap-r7.json"
+  ],
+  "paths": [
+    {
+      "approval": "APPROVED",
+      "device": "DEV-000001",
+      "health": "HEALTHY",
+      "id": "MPATH-000001",
+      "type": "ROUTED_VRF"
+    },
+    {
+      "approval": "REVOKED",
+      "device": "DEV-000002",
+      "health": "HEALTHY",
+      "id": "MPATH-000002",
+      "type": "ROUTED_VRF"
+    },
+    {
+      "approval": "REVOKED",
+      "device": "DEV-000003",
+      "health": "HEALTHY",
+      "id": "MPATH-000003",
+      "type": "ROUTED_VRF"
+    },
+    {
+      "approval": "REVOKED",
+      "device": "DEV-000004",
+      "health": "FAILED",
+      "id": "MPATH-000004",
+      "type": "ROUTED_VRF"
+    },
+    {
+      "approval": "APPROVED",
+      "device": "DEV-000004",
+      "health": "HEALTHY",
+      "id": "MPATH-000005",
+      "type": "ROUTED_VRF"
+    },
+    {
+      "approval": "APPROVED",
+      "device": "DEV-000005",
+      "health": "HEALTHY",
+      "id": "MPATH-000006",
+      "type": "ROUTED_VRF"
+    }
+  ],
+  "recovery": {
+    "R6": {
+      "device": "R6",
+      "found": true,
+      "lifecycle": "IN_SERVICE",
+      "next": "NONE",
+      "origin": "REGISTERED_NEW",
+      "record": "DEV-000004",
+      "rollback": {
+        "bootstrap_channel": {
+          "network": "r6-boot",
+          "ok": true,
+          "problems": [],
+          "relay": "10.254.90.1",
+          "relay_links": [
+            "10.254.90.0/29"
+          ],
+          "separate_from_production": true,
+          "subnet": "10.254.98.0/29",
+          "upstream_managed": true
+        },
+        "management_path": "MPATH-000005",
+        "recoverable": true,
+        "routes": [
+          "management path MPATH-000005 (HEALTHY, MGMT)",
+          "bootstrap channel r6-boot via 10.254.90.1 (factory-reset recovery)",
+          "configuration snapshot 4 (DECOMMISSION_RESULT) of DEV-000002"
+        ],
+        "snapshot": 4
+      },
+      "stages": [
+        {
+          "detail": "DEV-000004:REGISTERED_NEW:IN_SERVICE <- DEV-000002:REGISTERED_NEW:DECOMMISSIONED",
+          "ok": true,
+          "stage": "LINEAGE"
+        },
+        {
+          "detail": "ISO-000003 RELEASED",
+          "ok": true,
+          "stage": "ISOLATION"
+        },
+        {
+          "detail": "ZTP-000003 BOOTSTRAPPED 10.254.98.2",
+          "ok": true,
+          "stage": "BOOTSTRAP"
+        },
+        {
+          "detail": "VERIFIED",
+          "ok": true,
+          "stage": "IDENTITY"
+        },
+        {
+          "detail": "BCRED-000003 (of DEV-000004)",
+          "ok": true,
+          "stage": "SERVICE_CREDENTIAL"
+        },
+        {
+          "detail": "MCH-000005 COMPLETE",
+          "ok": true,
+          "stage": "MANAGEMENT_VRF"
+        },
+        {
+          "detail": "MPATH-000005",
+          "ok": true,
+          "stage": "MANAGEMENT_PATH"
+        },
+        {
+          "detail": "- ADMITTED",
+          "ok": true,
+          "stage": "COMMISSIONING"
+        },
+        {
+          "detail": "IN_SERVICE ADMITTED",
+          "ok": true,
+          "stage": "ADMISSION"
+        }
+      ],
+      "transport_via": "MPATH-000005"
+    },
+    "R7": {
+      "device": "R7",
+      "found": true,
+      "lifecycle": "IN_SERVICE",
+      "next": "NONE",
+      "origin": "REGISTERED_NEW",
+      "record": "DEV-000005",
+      "rollback": {
+        "bootstrap_channel": {
+          "network": "r7-boot",
+          "ok": true,
+          "problems": [],
+          "relay": "10.254.96.1",
+          "relay_links": [
+            "10.254.96.0/29"
+          ],
+          "separate_from_production": true,
+          "subnet": "10.254.99.0/29",
+          "upstream_managed": true
+        },
+        "management_path": "MPATH-000006",
+        "recoverable": true,
+        "routes": [
+          "management path MPATH-000006 (HEALTHY, MGMT)",
+          "bootstrap channel r7-boot via 10.254.96.1 (factory-reset recovery)",
+          "configuration snapshot 2 (DECOMMISSION_RESULT) of DEV-000003"
+        ],
+        "snapshot": 2
+      },
+      "stages": [
+        {
+          "detail": "DEV-000005:REGISTERED_NEW:IN_SERVICE <- DEV-000003:REGISTERED_NEW:DECOMMISSIONED",
+          "ok": true,
+          "stage": "LINEAGE"
+        },
+        {
+          "detail": "ISO-000004 RELEASED",
+          "ok": true,
+          "stage": "ISOLATION"
+        },
+        {
+          "detail": "ZTP-000004 BOOTSTRAPPED 10.254.99.2",
+          "ok": true,
+          "stage": "BOOTSTRAP"
+        },
+        {
+          "detail": "VERIFIED",
+          "ok": true,
+          "stage": "IDENTITY"
+        },
+        {
+          "detail": "BCRED-000004 (of DEV-000005)",
+          "ok": true,
+          "stage": "SERVICE_CREDENTIAL"
+        },
+        {
+          "detail": "MCH-000006 COMPLETE",
+          "ok": true,
+          "stage": "MANAGEMENT_VRF"
+        },
+        {
+          "detail": "MPATH-000006",
+          "ok": true,
+          "stage": "MANAGEMENT_PATH"
+        },
+        {
+          "detail": "- ADMITTED",
+          "ok": true,
+          "stage": "COMMISSIONING"
+        },
+        {
+          "detail": "IN_SERVICE ADMITTED",
+          "ok": true,
+          "stage": "ADMISSION"
+        }
+      ],
+      "transport_via": "MPATH-000006"
+    }
+  }
+}

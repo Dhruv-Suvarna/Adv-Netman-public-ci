@@ -1,0 +1,1501 @@
+{
+  "chain": {
+    "admission": {
+      "device": {
+        "admission": "ADMITTED",
+        "lifecycle": "IN_SERVICE"
+      },
+      "execute": {
+        "codes": [],
+        "ok": true,
+        "status": {
+          "admission": "ADM-000003",
+          "approved_by": "arthur",
+          "commissioning": "COM-000006",
+          "device": "DEV-000004",
+          "evidence_digest": "7595bea06428f74ffa09a3f126ab3198acf8de63004e4efd1ec9b5f7145595e9",
+          "expectations": {
+            "ospf_neighbors": [
+              "10.254.255.6"
+            ],
+            "ospfv3_neighbors": [],
+            "reachable": [
+              "10.254.255.6"
+            ],
+            "routes_v4": [
+              "10.254.255.6/32"
+            ],
+            "routes_v6": [],
+            "routing": "OSPF"
+          },
+          "failure": {},
+          "policy": "ISO-000003",
+          "release_change": "CHG-20261130-0014",
+          "requested_by": "olivia",
+          "restoration": {},
+          "state": "ADMITTED",
+          "verification": {
+            "at": "2026-11-30T04:40:35.627607+00:00",
+            "precheck": {
+              "at": "2026-11-30T04:40:17.839853+00:00",
+              "codes": [],
+              "ok": true,
+              "precheck_run": "32645879-7a88-4c00-98d2-880be55d08e8"
+            },
+            "release": {
+              "compensation": "NOT_ATTEMPTED",
+              "failure": {},
+              "postcheck": {
+                "result": "PASS"
+              },
+              "release_outcome": "SUCCEEDED",
+              "release_run": "07a795b6-7e74-4940-a4dc-e6d3b94f24a3"
+            }
+          }
+        }
+      },
+      "prod_to_loopback": false,
+      "protected_flow": {
+        "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+        "received": 96,
+        "seconds": 20.0,
+        "sent": 96,
+        "zero_loss": true
+      },
+      "r4_routes": "Codes: K - kernel route, C - connected, S - static, R - RIP,\n       O - OSPF, I - IS-IS, B - BGP, E - EIGRP, N - NHRP,\n       T - Table, v - VNC, V - VNC-Direct, A - Babel, F - PBR,\n       f - OpenFabric,\n       > - selected route, * - FIB route, q - queued, r - rejected, b - backup\n       t - trapped, o - offload failure\n\nO   10.254.90.0/29 [110/10] is directly connected, eth4, weight 1, 00:38:45\nO   10.254.92.0/30 [110/10] is directly connected, eth5, weight 1, 00:38:45\nO   10.254.93.0/24 [110/10] is directly connected, eth3, weight 1, 00:38:45\nO   10.254.94.0/24 [110/10] is directly connected, eth1, weight 1, 00:38:45\nO>* 10.254.96.0/29 [110/20] via 10.254.90.2, eth4, weight 1, 00:00:05\nO   10.254.98.0/29 [110/10] is directly connected, eth4, weight 1, 00:38:45\nO>* 10.254.99.0/29 [110/20] via 10.254.90.2, eth4, weight 1, 00:00:05\nO   10.254.255.4/32 [110/0] is directly connected, lo, weight 1, 00:38:45\nO>* 10.254.255.6/32 [110/20] via 10.254.90.2, eth4, weight 1, 00:00:05\n"
+    },
+    "attachment": {
+      "attachment": "R6 -> R4:eth4 (PRODUCTION)",
+      "register": {
+        "codes": [],
+        "ok": true
+      }
+    },
+    "channel": {
+      "device_channel_config": "interface Ethernet1.251\n   description NMAS management channel MCH-000005\n   encapsulation dot1q vlan 251\n   vrf MGMT\n   ip address 10.254.251.2/30",
+      "execute": {
+        "codes": [],
+        "ok": true,
+        "status": {
+          "address": "10.254.251.2/30",
+          "approved_by": "arthur",
+          "channel": "MCH-000005",
+          "child": "Ethernet1.251",
+          "device": "R6",
+          "digest": "cdc406491dfdc28acd08047bc8ddc478cec9963fbd14ef2bf58ad80ea454bab2",
+          "path": "MPATH-000005",
+          "requested_by": "olivia",
+          "state": "COMPLETE",
+          "steps": [
+            {
+              "at": "2026-11-30T04:38:00.555452+00:00",
+              "code": "",
+              "ok": true,
+              "step": "apply"
+            },
+            {
+              "at": "2026-11-30T04:38:00.632946+00:00",
+              "code": "",
+              "ok": true,
+              "step": "path"
+            },
+            {
+              "at": "2026-11-30T04:38:27.564450+00:00",
+              "code": "",
+              "ok": true,
+              "step": "probe"
+            },
+            {
+              "at": "2026-11-30T04:38:39.134123+00:00",
+              "code": "",
+              "ok": true,
+              "step": "confirm"
+            }
+          ],
+          "via": "R4",
+          "vrf": "MGMT"
+        }
+      },
+      "injected_nmas_loss_device_timer_rollback": {
+        "device_has_channel": true,
+        "device_has_channel_after_timer": false,
+        "reconcile": {
+          "codes": [],
+          "ok": true,
+          "status": {
+            "address": "10.254.251.2/30",
+            "approved_by": "arthur",
+            "channel": "MCH-000003",
+            "child": "Ethernet1.251",
+            "device": "R6",
+            "digest": "321669bdeaa65c03f7fd3a463e8eb6701fce78e3794e80f743577452c1d6ef39",
+            "path": "",
+            "requested_by": "olivia",
+            "state": "ROLLED_BACK",
+            "steps": [
+              {
+                "at": "2026-11-30T04:32:37.318756+00:00",
+                "code": "",
+                "ok": true,
+                "step": "apply"
+              },
+              {
+                "at": "2026-11-30T04:35:29.825397+00:00",
+                "code": "",
+                "ok": true,
+                "step": "reconcile"
+              }
+            ],
+            "via": "R4",
+            "vrf": "MGMT"
+          }
+        },
+        "sessions": "Maximum number of completed sessions: 1\nMaximum number of pending sessions: 5\nMerge on commit is disabled\nAutosave to startup-config on commit is disabled\n\nSession with pending commit timer: nmas-mch000003-1796013100\nTime left until commit timer expiry: in 0:01:54\n\n Name                       State     User Terminal\n -------------------------- --------- ---- --------\n nmas-mch000003-1796013100  committed              \n",
+        "state_after_loss": "PENDING_CONFIRM"
+      },
+      "injected_path_failure_auto_rollback": {
+        "bootstrap_transport_still_works": {
+          "address": "10.254.98.2",
+          "problems": [],
+          "via": "BOOTSTRAP"
+        },
+        "codes": [],
+        "device_has_channel": false,
+        "ok": true,
+        "status": {
+          "address": "10.254.251.2/30",
+          "approved_by": "arthur",
+          "channel": "MCH-000004",
+          "child": "Ethernet1.251",
+          "device": "R6",
+          "digest": "2403f052dbe7c74404735c4d0450b52d87c4352344d1d2f437df6ebc1e0b271c",
+          "path": "MPATH-000004",
+          "requested_by": "olivia",
+          "state": "ROLLED_BACK",
+          "steps": [
+            {
+              "at": "2026-11-30T04:36:27.273420+00:00",
+              "code": "",
+              "ok": true,
+              "step": "apply"
+            },
+            {
+              "at": "2026-11-30T04:36:27.355658+00:00",
+              "code": "",
+              "ok": true,
+              "step": "path"
+            },
+            {
+              "at": "2026-11-30T04:36:57.647442+00:00",
+              "code": "MCH_PATH_UNHEALTHY",
+              "ok": false,
+              "step": "probe"
+            },
+            {
+              "at": "2026-11-30T04:37:03.447306+00:00",
+              "code": "MCH_PATH_UNHEALTHY",
+              "ok": true,
+              "step": "rollback"
+            }
+          ],
+          "via": "R4",
+          "vrf": "MGMT"
+        }
+      },
+      "protected_flow": {
+        "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+        "received": 2016,
+        "seconds": 419.3,
+        "sent": 2016,
+        "zero_loss": true
+      },
+      "transport": {
+        "address": "10.254.251.2",
+        "problems": [],
+        "via": "MPATH-000005"
+      }
+    },
+    "commission": {
+      "assess": {
+        "codes": [],
+        "ok": true,
+        "transport": null
+      },
+      "commissioning": {
+        "approved_by": "arthur",
+        "candidate_hash": "df5cd8b54f1b3554e8f9185b3672408af94f1a3f18cf82a827d6d828ff4c7631",
+        "commissioning": "COM-000006",
+        "dependencies": {
+          "cycles": [],
+          "edges": [],
+          "nodes": []
+        },
+        "device": "DEV-000004",
+        "evidence_digest": "7b588098e6f94714c9898e70f284c1e972ecb25a2da48a1f2918a7784e9adcda",
+        "failure": {},
+        "isolation_state": "VERIFIED",
+        "policy": "ISO-000003",
+        "provisioning_run": "PROV-000006",
+        "provisioning_status": "POSTCHECKED",
+        "readiness": {
+          "at": "2026-11-30T04:38:51.805736+00:00",
+          "checks": [
+            {
+              "check": "identity_verified",
+              "code": "",
+              "detail": "VERIFIED",
+              "ok": true
+            },
+            {
+              "check": "host_key_enrolled",
+              "code": "",
+              "detail": "the verified host key is the out-of-band enrolled one",
+              "ok": true
+            },
+            {
+              "check": "attachment_verified",
+              "code": "",
+              "detail": "VERIFIED",
+              "ok": true
+            },
+            {
+              "check": "bootstrap_authorization",
+              "code": "",
+              "detail": "CONSUMED by -; window ends 2026-11-30T07:27:09.214165+00:00; bootstrap completed 2026-11-30 04:31:11.662290+00:00",
+              "ok": true
+            },
+            {
+              "check": "native_bootstrap",
+              "code": "",
+              "detail": "ztp_state=DISABLED_VERIFIED (observed; native ZTP completion is never admission)",
+              "ok": true
+            },
+            {
+              "check": "management_transport",
+              "code": "",
+              "detail": "",
+              "ok": true
+            },
+            {
+              "check": "credential_transitioned",
+              "code": "",
+              "detail": "bootstrap credential revoked, proven rejected and retired; the service credential works",
+              "ok": true
+            },
+            {
+              "check": "isolation_verified",
+              "code": "",
+              "detail": "VERIFIED",
+              "ok": true
+            },
+            {
+              "check": "dependencies",
+              "code": "",
+              "detail": "",
+              "ok": true
+            },
+            {
+              "check": "lifecycle",
+              "code": "",
+              "detail": "ISOLATED",
+              "ok": true
+            },
+            {
+              "check": "transport_survives_candidate",
+              "code": "",
+              "detail": "NMAS reaches the device over MPATH-000005 (MGMT), not its bootstrap address",
+              "ok": true
+            },
+            {
+              "check": "management_binding_current",
+              "code": "",
+              "detail": "run bound ('Ethernet1.251', '10.254.251.2'); the device is now managed on ('Ethernet1.251', '10.254.251.2')",
+              "ok": true
+            },
+            {
+              "check": "production_candidate",
+              "code": "",
+              "detail": "PROV-000006 PRECHECKED: validated, planned and prechecked through the ordinary provisioning stages",
+              "ok": true
+            }
+          ],
+          "ready": true
+        },
+        "requested_by": "olivia",
+        "state": "CONFIGURED"
+      },
+      "configured": {
+        "codes": [],
+        "ok": true
+      },
+      "execution": {
+        "blockers": [],
+        "failure": null,
+        "outcome": "SUCCEEDED",
+        "run_status": "POSTCHECKED"
+      },
+      "protected_flow": {
+        "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+        "received": 393,
+        "seconds": 81.6,
+        "sent": 393,
+        "zero_loss": true
+      },
+      "stale_binding": {
+        "abort": {
+          "codes": [],
+          "ok": true
+        },
+        "refused": [
+          {
+            "check": "management_binding_current",
+            "code": "COMMISSIONING_MANAGEMENT_STALE",
+            "detail": "run bound ('Ethernet1', '10.254.98.2'); the device is now managed on ('Ethernet1.251', '10.254.251.2')",
+            "ok": false
+          }
+        ],
+        "reopened": {
+          "configlets": [
+            {
+              "cfg_id": "CFG-001",
+              "lines": [
+                "interface Ethernet2",
+                "   no switchport",
+                "   ! admin intent: ENABLED",
+                "   no shutdown"
+              ]
+            },
+            {
+              "cfg_id": "CFG-002",
+              "lines": [
+                "interface Loopback0",
+                "   ! admin intent: ENABLED",
+                "   no shutdown"
+              ]
+            },
+            {
+              "cfg_id": "CFG-003",
+              "lines": [
+                "interface Ethernet1",
+                "   no switchport",
+                "   ! admin intent: ENABLED",
+                "   no shutdown"
+              ]
+            },
+            {
+              "cfg_id": "CFG-004",
+              "lines": [
+                "interface Ethernet1",
+                "   ip address 10.254.90.2/29"
+              ]
+            },
+            {
+              "cfg_id": "CFG-005",
+              "lines": [
+                "interface Loopback0",
+                "   ip address 10.254.255.6/32"
+              ]
+            },
+            {
+              "cfg_id": "CFG-006",
+              "lines": [
+                "interface Ethernet2",
+                "   ip address 10.254.96.1/29"
+              ]
+            },
+            {
+              "cfg_id": "CFG-007",
+              "lines": [
+                "interface Ethernet2",
+                "   ip address 10.254.99.1/29 secondary"
+              ]
+            },
+            {
+              "cfg_id": "CFG-008",
+              "lines": [
+                "ip routing",
+                "router ospf 1",
+                "   router-id 10.254.255.6"
+              ]
+            },
+            {
+              "cfg_id": "CFG-009",
+              "lines": [
+                "interface Ethernet2",
+                "   ip ospf area 0.0.0.10",
+                "router ospf 1",
+                "   passive-interface Ethernet2"
+              ]
+            },
+            {
+              "cfg_id": "CFG-010",
+              "lines": [
+                "interface Loopback0",
+                "   ip ospf area 0.0.0.10",
+                "router ospf 1",
+                "   passive-interface Loopback0"
+              ]
+            },
+            {
+              "cfg_id": "CFG-011",
+              "lines": [
+                "interface Ethernet1",
+                "   ip ospf area 0.0.0.10"
+              ]
+            },
+            {
+              "cfg_id": "CFG-012",
+              "lines": [
+                "interface Ethernet2",
+                "   ip helper-address 10.254.92.2",
+                "ip dhcp relay information option"
+              ]
+            }
+          ],
+          "netbox": {
+            "created": [
+              {
+                "id": 1003,
+                "kind": "device",
+                "name": "R6",
+                "reused": true
+              },
+              {
+                "id": 1004,
+                "kind": "interface",
+                "name": "Ethernet1.251",
+                "reused": true
+              },
+              {
+                "id": 1005,
+                "kind": "ip_address",
+                "name": "10.254.251.2/30",
+                "reused": true
+              }
+            ],
+            "device_id": 1003,
+            "reuse": {
+              "device_id": 1003
+            }
+          },
+          "open": {
+            "codes": [],
+            "ok": true
+          },
+          "provisioning_steps": [
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "bootstrap"
+            },
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "capability"
+            },
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "ipam"
+            },
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "candidate"
+            },
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "validate"
+            },
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "plan"
+            },
+            {
+              "codes": [],
+              "ok": true,
+              "stage": "precheck"
+            }
+          ],
+          "reconciled": [
+            {
+              "report": {
+                "clean": true,
+                "netbox": [
+                  {
+                    "id": 1013,
+                    "kind": "ip_address",
+                    "name": "10.254.98.2/29",
+                    "released": true
+                  },
+                  {
+                    "id": 1012,
+                    "kind": "interface",
+                    "name": "Ethernet1",
+                    "released": true
+                  },
+                  {
+                    "id": 1003,
+                    "kept": true,
+                    "kind": "device",
+                    "name": "R6",
+                    "released": true,
+                    "reused": true
+                  }
+                ],
+                "registry": "NONE"
+              },
+              "run": "PROV-000005"
+            }
+          ]
+        }
+      },
+      "transport_after": {
+        "address": "10.254.251.2",
+        "problems": [],
+        "via": "MPATH-000005"
+      },
+      "uplink_now": "interface Ethernet1\n   description NMAS bootstrap uplink ZTP-000003\n   no switchport\n   ip address 10.254.90.2/29\n   ip ospf area 0.0.0.10\ninterface Ethernet1.251\n   description NMAS management channel MCH-000005\n   encapsulation dot1q vlan 251\n   vrf MGMT\n   ip address 10.254.251.2/30"
+    },
+    "commission_refused": {
+      "assess_before_channel": {
+        "codes": [
+          "COMMISSIONING_TRANSPORT_READDRESS"
+        ],
+        "ok": false,
+        "transport_row": [
+          {
+            "check": "transport_survives_candidate",
+            "code": "COMMISSIONING_TRANSPORT_READDRESS",
+            "detail": "CFG-005 re-addresses Ethernet1 (NMAS's only path, 10.254.98.2) to 10.254.90.2/29 and the device has no HEALTHY management path: bring up its management channel first",
+            "ok": false
+          }
+        ]
+      },
+      "configlets": [
+        {
+          "cfg_id": "CFG-001",
+          "lines": [
+            "interface Ethernet1",
+            "   no switchport",
+            "   ! admin intent: ENABLED",
+            "   no shutdown"
+          ]
+        },
+        {
+          "cfg_id": "CFG-002",
+          "lines": [
+            "interface Ethernet2",
+            "   no switchport",
+            "   ! admin intent: ENABLED",
+            "   no shutdown"
+          ]
+        },
+        {
+          "cfg_id": "CFG-003",
+          "lines": [
+            "interface Loopback0",
+            "   ! admin intent: ENABLED",
+            "   no shutdown"
+          ]
+        },
+        {
+          "cfg_id": "CFG-004",
+          "lines": [
+            "interface Ethernet2",
+            "   ip address 10.254.96.1/29"
+          ]
+        },
+        {
+          "cfg_id": "CFG-005",
+          "lines": [
+            "interface Ethernet1",
+            "   ip address 10.254.90.2/29"
+          ]
+        },
+        {
+          "cfg_id": "CFG-006",
+          "lines": [
+            "interface Loopback0",
+            "   ip address 10.254.255.6/32"
+          ]
+        },
+        {
+          "cfg_id": "CFG-007",
+          "lines": [
+            "interface Ethernet2",
+            "   ip address 10.254.99.1/29 secondary"
+          ]
+        },
+        {
+          "cfg_id": "CFG-008",
+          "lines": [
+            "ip routing",
+            "router ospf 1",
+            "   router-id 10.254.255.6"
+          ]
+        },
+        {
+          "cfg_id": "CFG-009",
+          "lines": [
+            "interface Loopback0",
+            "   ip ospf area 0.0.0.10",
+            "router ospf 1",
+            "   passive-interface Loopback0"
+          ]
+        },
+        {
+          "cfg_id": "CFG-010",
+          "lines": [
+            "interface Ethernet1",
+            "   ip ospf area 0.0.0.10"
+          ]
+        },
+        {
+          "cfg_id": "CFG-011",
+          "lines": [
+            "interface Ethernet2",
+            "   ip ospf area 0.0.0.10",
+            "router ospf 1",
+            "   passive-interface Ethernet2"
+          ]
+        },
+        {
+          "cfg_id": "CFG-012",
+          "lines": [
+            "interface Ethernet2",
+            "   ip helper-address 10.254.92.2",
+            "ip dhcp relay information option"
+          ]
+        }
+      ],
+      "netbox": {
+        "created": [
+          {
+            "id": 1003,
+            "kind": "device",
+            "name": "R6",
+            "reused": true
+          },
+          {
+            "id": 1012,
+            "kind": "interface",
+            "name": "Ethernet1"
+          },
+          {
+            "id": 1013,
+            "kind": "ip_address",
+            "name": "10.254.98.2/29"
+          }
+        ],
+        "device_id": 1003,
+        "reuse": {
+          "device_id": 1003
+        }
+      },
+      "open": {
+        "codes": [],
+        "ok": true
+      },
+      "provisioning_steps": [
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "bootstrap"
+        },
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "capability"
+        },
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "ipam"
+        },
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "candidate"
+        },
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "validate"
+        },
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "plan"
+        },
+        {
+          "codes": [],
+          "ok": true,
+          "stage": "precheck"
+        }
+      ]
+    },
+    "isolation": {
+      "apply": {
+        "codes": [],
+        "ok": true,
+        "outcome": "SUCCEEDED"
+      },
+      "ops": [
+        {
+          "description": "nftables isolation of eth4 (forward, input, output; IPv4 and IPv6)",
+          "inverse": [
+            "delete table inet nmas_iso_dev000004"
+          ],
+          "key": "nft-table",
+          "kind": "ADD",
+          "lines": [
+            "table inet nmas_iso_dev000004 {",
+            "  chain forward {",
+            "    type filter hook forward priority filter; policy accept;",
+            "    iifname \"eth4\" ip saddr 10.254.98.0/29 ip daddr 10.254.92.2 tcp dport 8080 accept",
+            "    iifname \"eth4\" ip saddr 10.254.98.0/29 ip daddr 10.254.92.2 tcp sport 22 ct state established,related accept",
+            "    iifname \"eth4\" counter drop",
+            "    oifname \"eth4\" ip saddr 10.254.92.2 ip daddr 10.254.98.0/29 tcp sport 8080 accept",
+            "    oifname \"eth4\" ip saddr 10.254.92.2 ip daddr 10.254.98.0/29 tcp dport 22 accept",
+            "    oifname \"eth4\" counter drop",
+            "    oifname \"eth4.251\" ip saddr 192.168.200.100 tcp dport 22 accept",
+            "    iifname \"MGMT\" ip daddr 192.168.200.100 tcp sport 22 ct state established,related accept",
+            "    iifname \"MGMT\" counter drop",
+            "    oifname \"eth4.251\" counter drop",
+            "  }",
+            "  chain input {",
+            "    type filter hook input priority filter; policy accept;",
+            "    iifname \"eth4\" udp sport 68 udp dport 67 accept",
+            "    iifname \"eth4\" ip6 saddr fe80::/10 icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept",
+            "    iifname \"eth4\" counter drop",
+            "    iifname \"eth4.251\" counter drop",
+            "    iifname \"MGMT\" counter drop",
+            "  }",
+            "  chain output {",
+            "    type filter hook output priority filter; policy accept;",
+            "    oifname \"eth4\" udp sport 67 udp dport 68 accept",
+            "    oifname \"eth4\" icmpv6 type { nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept",
+            "    oifname \"eth4\" counter drop",
+            "    oifname \"eth4.251\" counter drop",
+            "  }",
+            "}"
+          ],
+          "paths": [
+            "nft table inet nmas_iso_dev000004"
+          ],
+          "platform": "ubuntu_frr"
+        }
+      ],
+      "plan": {
+        "codes": [],
+        "detail": {
+          "change": "CHG-20261130-0011",
+          "plan_hash": "e5b3028124f36fa01b87d38a1552440aa4674e4b2603aa307afe5f5c48e7c199"
+        },
+        "ok": true
+      },
+      "protected_flow": {
+        "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+        "received": 109,
+        "seconds": 22.7,
+        "sent": 109,
+        "zero_loss": true
+      },
+      "self_approval": [
+        "ISOLATION_SELF_APPROVAL"
+      ],
+      "status": {
+        "apply_change": "CHG-20261130-0011",
+        "approved_by": "arthur",
+        "checks": {
+          "ATTACHMENT": null,
+          "DRIFT": null,
+          "L2": {
+            "at": "2026-11-30T04:28:08.603981+00:00",
+            "code": "",
+            "ok": true,
+            "with_device": false
+          },
+          "MANAGEMENT_PLANE": {
+            "at": "2026-11-30T04:28:08.604322+00:00",
+            "code": "",
+            "ok": true,
+            "with_device": false
+          },
+          "READ_BACK": {
+            "at": "2026-11-30T04:28:08.603088+00:00",
+            "code": "",
+            "ok": true,
+            "with_device": false
+          },
+          "RELEASE": null,
+          "ROUTING": {
+            "at": "2026-11-30T04:28:08.604690+00:00",
+            "code": "",
+            "ok": true,
+            "with_device": false
+          },
+          "TRAFFIC": {
+            "at": "2026-11-30T04:28:08.604980+00:00",
+            "code": "",
+            "ok": true,
+            "with_device": false
+          }
+        },
+        "device": "DEV-000004",
+        "failure": {},
+        "limitations": [
+          "NMAS is a single point of failure for re-verification; the upstream keeps enforcing while NMAS is down.",
+          "The upstream is trusted because it is a managed, in-service device; NMAS cannot prove it is uncompromised."
+        ],
+        "plan_hash": "e5b3028124f36fa01b87d38a1552440aa4674e4b2603aa307afe5f5c48e7c199",
+        "policy": "ISO-000003",
+        "release_change": "",
+        "requested_by": "olivia",
+        "state": "VERIFIED",
+        "upstream": "R4:eth4"
+      },
+      "upstream_enforced": "table inet nmas_iso_dev000004 {\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy accept;\n\t\tiifname \"eth4\" ip saddr 10.254.98.0/29 ip daddr 10.254.92.2 tcp dport 8080 accept\n\t\tiifname \"eth4\" ip saddr 10.254.98.0/29 ip daddr 10.254.92.2 tcp sport 22 ct state established,related accept\n\t\tiifname \"eth4\" counter packets 6 bytes 504 drop\n\t\toifname \"eth4\" ip saddr 10.254.92.2 ip daddr 10.254.98.0/29 tcp sport 8080 accept\n\t\toifname \"eth4\" ip saddr 10.254.92.2 ip daddr 10.254.98.0/29 tcp dport 22 accept\n\t\toifname \"eth4\" counter packets 2 bytes 168 drop\n\t\toifname \"eth4.251\" ip saddr 192.168.200.100 tcp dport 22 accept\n\t\tiifname \"MGMT\" ip daddr 192.168.200.100 tcp sport 22 ct state established,related accept\n\t\tiifname \"MGMT\" counter packets 0 bytes 0 drop\n\t\toifname \"eth4.251\" counter packets 0 bytes 0 drop\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tiifname \"eth4\" udp sport 68 udp dport 67 accept\n\t\tiifname \"eth4\" ip6 saddr fe80::/10 icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept\n\t\tiifname \"eth4\" counter packets 6 bytes 408 drop\n\t\tiifname \"eth4.251\" counter packets 0 bytes 0 drop\n\t\tiifname \"MGMT\" counter packets 0 bytes 0 drop\n\t}\n\n\tchain output {\n\t\ttype filter hook output priority filter; policy accept;\n\t\toifname \"eth4\" udp sport 67 udp dport 68 accept\n\t\toifname \"eth4\" icmpv6 type { nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n\t\toifname \"eth4\" counter packets 4 bytes 256 drop\n\t\toifname \"eth4.251\" counter packets 0 bytes 0 drop\n\t}\n}\n",
+      "verify": {
+        "codes": [],
+        "flows": [
+          {
+            "detail": "OPEN",
+            "expect": "PERMIT",
+            "flow": "R6 side -> NMAS bootstrap HTTP 10.254.92.2:8080",
+            "observed": "PERMIT"
+          },
+          {
+            "detail": "",
+            "expect": "DENY",
+            "flow": "R6 side -> production host 10.254.94.10 (ICMP)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "",
+            "expect": "DENY",
+            "flow": "R6 side -> protected host 10.254.93.10 (ICMP)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "",
+            "expect": "DENY",
+            "flow": "R6 side -> NMAS management source 192.168.200.100 (ICMP)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "",
+            "expect": "DENY",
+            "flow": "R6 side -> R4 loopback 10.254.255.4 (ICMP)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "TIMEOUT",
+            "expect": "DENY",
+            "flow": "R6 side -> upstream's own SSH 10.254.98.1:22",
+            "observed": "DENY"
+          },
+          {
+            "detail": "",
+            "expect": "DENY",
+            "flow": "production host -> R6 side 10.254.98.6 (ICMP)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "REFUSED",
+            "expect": "PERMIT",
+            "flow": "NMAS service -> 10.254.98.6:22 (NMAS management)",
+            "observed": "PERMIT"
+          }
+        ],
+        "ok": true
+      }
+    },
+    "label": "re-bootstrap of R6 after decommission + factory reset",
+    "onboard": {
+      "accounts": [
+        "nmas-svc",
+        "nmas-svc"
+      ],
+      "bcred": {
+        "codes": [],
+        "ok": true,
+        "status": {
+          "approved_by": "arthur",
+          "bootstrap_key_fingerprint": "SHA256:5mhnR1cSPCyuCKAMPCsr4i6f5pXOBmZn8Kbaf1riIL8",
+          "bootstrap_username": "nmas-enroll",
+          "complete": true,
+          "device": "R6",
+          "digest": "84e8661bb954a8f34c44dddb0d80f6129d2211c0ee2130379752f2df3b700922",
+          "executed_by": "nmas-automation (fixture)",
+          "failure": {},
+          "id": "BCRED-000003",
+          "path": "",
+          "replacement_key_fingerprint": "SHA256:V/VC51pFmQ14F3MGU0EAlviZEjqvMU6Kwc12z16hTGI",
+          "replacement_username": "nmas-svc",
+          "requested_by": "olivia",
+          "state": "COMPLETE",
+          "steps": [
+            {
+              "at": "2026-11-30T04:31:19.868734+00:00",
+              "code": "",
+              "facts": {},
+              "ok": true,
+              "step": "execution_started"
+            },
+            {
+              "at": "2026-11-30T04:31:20.594733+00:00",
+              "code": "",
+              "facts": {
+                "bootstrap_account": true,
+                "replacement_account": false
+              },
+              "ok": true,
+              "step": "preflight"
+            },
+            {
+              "at": "2026-11-30T04:31:20.613435+00:00",
+              "code": "",
+              "facts": {},
+              "ok": true,
+              "step": "before_install"
+            },
+            {
+              "at": "2026-11-30T04:31:24.510884+00:00",
+              "code": "",
+              "facts": {
+                "action": "INSTALLED",
+                "username": "nmas-svc"
+              },
+              "ok": true,
+              "step": "install"
+            },
+            {
+              "at": "2026-11-30T04:31:25.348195+00:00",
+              "code": "",
+              "facts": {
+                "host_key_pinned": true,
+                "independent_session": true
+              },
+              "ok": true,
+              "step": "verify_replacement"
+            },
+            {
+              "at": "2026-11-30T04:31:25.578201+00:00",
+              "code": "",
+              "facts": {},
+              "ok": true,
+              "step": "before_revoke"
+            },
+            {
+              "at": "2026-11-30T04:31:28.858643+00:00",
+              "code": "",
+              "facts": {
+                "commit_timer": "00:10:00",
+                "confirmed": false
+              },
+              "ok": true,
+              "step": "revoke"
+            },
+            {
+              "at": "2026-11-30T04:31:32.054387+00:00",
+              "code": "",
+              "facts": {
+                "account_absent": true,
+                "bootstrap_auth": "REJECTED",
+                "confirmed": true
+              },
+              "ok": true,
+              "step": "confirm_revocation"
+            },
+            {
+              "at": "2026-11-30T04:31:32.072839+00:00",
+              "code": "",
+              "facts": {
+                "provider_record": "ABSENT"
+              },
+              "ok": true,
+              "step": "retire_secret"
+            }
+          ]
+        }
+      },
+      "identity": {
+        "codes": [],
+        "ok": true
+      },
+      "identity_state": {
+        "identity": "VERIFIED",
+        "serial_matches_expected": true
+      },
+      "verify_with_device": {
+        "codes": [],
+        "flows": [
+          {
+            "detail": "OPEN",
+            "expect": "PERMIT",
+            "flow": "R6 side -> NMAS bootstrap HTTP 10.254.92.2:8080",
+            "observed": "PERMIT"
+          },
+          {
+            "detail": "TIMEOUT",
+            "expect": "DENY",
+            "flow": "R6 -> NMAS service 10.254.92.2:22 (not a bootstrap flow)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "",
+            "expect": "DENY",
+            "flow": "production host -> R6 side 10.254.98.2 (ICMP)",
+            "observed": "DENY"
+          },
+          {
+            "detail": "OPEN",
+            "expect": "PERMIT",
+            "flow": "NMAS service -> 10.254.98.2:22 (NMAS management)",
+            "observed": "PERMIT"
+          }
+        ],
+        "ok": true
+      }
+    },
+    "status": {
+      "device": "R6",
+      "found": true,
+      "lifecycle": "IN_SERVICE",
+      "next": "NONE",
+      "origin": "REGISTERED_NEW",
+      "record": "DEV-000004",
+      "rollback": {
+        "bootstrap_channel": {
+          "network": "r6-boot",
+          "ok": true,
+          "problems": [],
+          "relay": "10.254.90.1",
+          "relay_links": [
+            "10.254.90.0/29"
+          ],
+          "separate_from_production": true,
+          "subnet": "10.254.98.0/29",
+          "upstream_managed": true
+        },
+        "management_path": "MPATH-000005",
+        "recoverable": true,
+        "routes": [
+          "management path MPATH-000005 (HEALTHY, MGMT)",
+          "bootstrap channel r6-boot via 10.254.90.1 (factory-reset recovery)",
+          "configuration snapshot 4 (DECOMMISSION_RESULT) of DEV-000002"
+        ],
+        "snapshot": 4
+      },
+      "stages": [
+        {
+          "detail": "DEV-000004:REGISTERED_NEW:IN_SERVICE <- DEV-000002:REGISTERED_NEW:DECOMMISSIONED",
+          "ok": true,
+          "stage": "LINEAGE"
+        },
+        {
+          "detail": "ISO-000003 RELEASED",
+          "ok": true,
+          "stage": "ISOLATION"
+        },
+        {
+          "detail": "ZTP-000003 BOOTSTRAPPED 10.254.98.2",
+          "ok": true,
+          "stage": "BOOTSTRAP"
+        },
+        {
+          "detail": "VERIFIED",
+          "ok": true,
+          "stage": "IDENTITY"
+        },
+        {
+          "detail": "BCRED-000003 (of DEV-000004)",
+          "ok": true,
+          "stage": "SERVICE_CREDENTIAL"
+        },
+        {
+          "detail": "MCH-000005 COMPLETE",
+          "ok": true,
+          "stage": "MANAGEMENT_VRF"
+        },
+        {
+          "detail": "MPATH-000005",
+          "ok": true,
+          "stage": "MANAGEMENT_PATH"
+        },
+        {
+          "detail": "- ADMITTED",
+          "ok": true,
+          "stage": "COMMISSIONING"
+        },
+        {
+          "detail": "IN_SERVICE ADMITTED",
+          "ok": true,
+          "stage": "ADMISSION"
+        }
+      ],
+      "transport_via": "MPATH-000005"
+    },
+    "vrf_hostile_probe": {
+      "admission": "NOT_ADMITTED",
+      "blocked": true,
+      "flow": "R6 VRF MGMT -> 192.168.200.100 tcp/9999",
+      "rc": "124"
+    },
+    "ztp": {
+      "boot": "nmasrb-r6 booted (serial RBFXR6SERIAL, mac 02:5a:78:00:00:06)",
+      "delivered": {
+        "adapter": "arista_eos",
+        "attempts": 0,
+        "authorization": {
+          "auth_id": "BAUTH-000003",
+          "max_uses": 1,
+          "state": "CONSUMED",
+          "use_count": 1
+        },
+        "delivery": {
+          "refused": 0,
+          "rows": [
+            {
+              "at": "2026-11-30T04:30:13.161847+00:00",
+              "client": "10.254.98.2",
+              "code": "",
+              "counted_use": true,
+              "duplicate": false,
+              "outcome": "SERVED",
+              "transport": "HTTP"
+            }
+          ],
+          "served": 1
+        },
+        "discovery": {
+          "correlated": true,
+          "leases": [
+            {
+              "address": "10.254.98.2",
+              "code": "",
+              "id": 3,
+              "last_seen": "2026-11-30T04:30:22.898163+00:00",
+              "outcome": "CORRELATED",
+              "relay_trusted": true,
+              "seen_count": 3,
+              "upstream": "R4:eth4"
+            }
+          ]
+        },
+        "evidence_status": "SUPPORTED_AND_LIVE_VERIFIED",
+        "failure": {},
+        "identity_state": "PENDING_VERIFICATION",
+        "lease": {
+          "address": "10.254.98.2",
+          "binding_state": "free",
+          "lease_ends": "2026-11-30T04:30:13+00:00",
+          "lease_observation": 3,
+          "meaning": "lease no longer held after delivery: expected (the bootstrap applies the reserved address statically)",
+          "seconds_left": -9,
+          "session": "ZTP-000003",
+          "stage": "DELIVERED",
+          "state": "ENDED",
+          "upstream": "R4:eth4"
+        },
+        "lifecycle_state": "DISCOVERED",
+        "management": {
+          "enrolled_by": "",
+          "enrolled_host_key": "",
+          "observed_host_key": "",
+          "verified": false
+        },
+        "native_execution": {
+          "ztp_disabled": null
+        },
+        "network": "r6-boot",
+        "production_admission": {
+          "allowed": false,
+          "owner_phases": [
+            5,
+            6
+          ],
+          "state": "NOT_ADMITTED"
+        },
+        "renewal": {
+          "state": "NOT_EXPECTED"
+        },
+        "reserved_address": "10.254.98.2",
+        "session": "ZTP-000003",
+        "stage": "DELIVERED",
+        "transport": {
+          "authenticates_device": false,
+          "candidates": [
+            "HTTP",
+            "TFTP"
+          ],
+          "integrity_protected": false,
+          "policy": "ISOLATED_LAB",
+          "reason": "strongest of ['HTTP', 'TFTP'] under ISOLATED_LAB; the platform also supports HTTPS, which NMAS does not serve yet (no trust anchor exists on a factory-default device) -- recorded, not hidden",
+          "selected": "HTTP"
+        },
+        "verification": {},
+        "ztp_state": "ENABLED"
+      },
+      "dhcp_apply": {
+        "problems": [],
+        "sha256": "4243b99a9f357a8671f34ae5d6d4fd52c086ef07af43da1d0f1f2772247df549",
+        "state": "APPLIED"
+      },
+      "dhcpd_conf": "# NMAS V2 Phase 3 isolated bootstrap DHCP policy -- network r6-boot (generated; never edit).\n# One class-scoped single-address pool per authorized ZTP session; no dynamic pool; never VLAN 200.\nauthoritative;\nddns-update-style none;\nlog-facility local7;\ndefault-lease-time 600;\nmax-lease-time 1200;\noption nmas-sonic-provisioning-script code 239 = text;\non commit {\n  set nmas-giaddr = binary-to-ascii(10, 8, \".\", packet(24, 4));\n  set nmas-client-id = binary-to-ascii(16, 8, \":\", option dhcp-client-identifier);\n  set nmas-vendor-class = option vendor-class-identifier;\n  set nmas-user-class = option user-class;\n  set nmas-circuit-id = option agent.circuit-id;\n  set nmas-remote-id = option agent.remote-id;\n}\nclass \"nmas-ZTP-000003\" {  # R6\n  match if packet(24, 4) = 0a:fe:5a:01 and option agent.circuit-id = \"eth4\" and substring(option vendor-class-identifier, 0, 7) = \"Arista;\";\n  option bootfile-name \"http://10.254.92.2:8080/ztp/v1/ART-faa4ee536ef680152e01377f/startup-config\";\n}\nsubnet 10.254.92.0 netmask 255.255.255.252 { }  # NMAS bootstrap-service link (no pool)\nshared-network \"nmas-r6-boot\" {  # bootstrap subnet + relay links (giaddr)\n  subnet 10.254.90.0 netmask 255.255.255.248 { }  # relay link (production addressing; never leased)\n  subnet 10.254.98.0 netmask 255.255.255.248 {\n    option routers 10.254.98.1;\n    pool { allow members of \"nmas-ZTP-000003\"; range 10.254.98.2 10.254.98.2; }\n  }\n}\n",
+      "dhcpd_leases_tail": "# The format of this file is documented in the dhcpd.leases(5) manual page.\n# This lease file was written by isc-dhcp-4.4.3-P1\n\n# authoring-byte-order entry is generated, DO NOT DELETE\nauthoring-byte-order little-endian;\n\nserver-duid \"\\000\\001\\000\\0012\\237\\261\\376F\\242\\340\\235\\310R\";\n\nlease 10.254.98.2 {\n  starts 1 2026/11/30 04:29:54;\n  ends 1 2026/11/30 04:39:54;\n  cltt 1 2026/11/30 04:29:54;\n  binding state active;\n  next binding state free;\n  rewind binding state free;\n  hardware ethernet c2:f4:df:34:0b:58;\n  uid \"\\002Zx\\000\\000\\006\";\n  set nmas-circuit-id = \"eth4\";\n  set nmas-user-class = \";Arista;cEOSLab;4.36.2F-49692632.4362F.1 (engineering build)\";\n  set nmas-vendor-class = \"Arista;cEOSLab;RBFXR6SERIAL\";\n  set nmas-client-id = \"2:5a:78:0:0:6\";\n  set nmas-giaddr = \"10.254.90.1\";\n  set vendor-class-identifier = \"Arista;cEOSLab;RBFXR6SERIAL\";\n  option agent.circuit-id \"eth4\";\n}\nlease 10.254.98.2 {\n  starts 1 2026/11/30 04:29:54;\n  ends 1 2026/11/30 04:30:13;\n  tstp 1 2026/11/30 04:30:13;\n  cltt 1 2026/11/30 04:29:54;\n  binding state free;\n  hardware ethernet c2:f4:df:34:0b:58;\n  uid \"\\002Zx\\000\\000\\006\";\n}\n",
+      "lease_in_bootstrap_subnet": "10.254.98.2",
+      "open": {
+        "codes": [],
+        "ok": true
+      },
+      "relay_log_tail": "Adding 9-byte relay agent option\nForwarded BOOTREQUEST for c2:f4:df:34:0b:58 to 10.254.92.2\nBOOTREPLY giaddr: 10.254.90.1\n\nForwarded BOOTREPLY for c2:f4:df:34:0b:58 to 10.254.98.2\nAdding 9-byte relay agent option\nForwarded BOOTREQUEST for c2:f4:df:34:0b:58 to 10.254.92.2\nBOOTREPLY giaddr: 10.254.90.1\n\nForwarded BOOTREPLY for c2:f4:df:34:0b:58 to 10.254.98.2\nAdding 9-byte relay agent option\nForwarded BOOTREQUEST for c2:f4:df:34:0b:58 to 10.254.92.2\n",
+      "session": {
+        "adapter": "arista_eos",
+        "attempts": 1,
+        "authorization": {
+          "auth_id": "BAUTH-000003",
+          "max_uses": 1,
+          "state": "CONSUMED",
+          "use_count": 1
+        },
+        "delivery": {
+          "refused": 0,
+          "rows": [
+            {
+              "at": "2026-11-30T04:30:13.161847+00:00",
+              "client": "10.254.98.2",
+              "code": "",
+              "counted_use": true,
+              "duplicate": false,
+              "outcome": "SERVED",
+              "transport": "HTTP"
+            }
+          ],
+          "served": 1
+        },
+        "discovery": {
+          "correlated": true,
+          "leases": [
+            {
+              "address": "10.254.98.2",
+              "code": "",
+              "id": 3,
+              "last_seen": "2026-11-30T04:30:22.898163+00:00",
+              "outcome": "CORRELATED",
+              "relay_trusted": true,
+              "seen_count": 3,
+              "upstream": "R4:eth4"
+            }
+          ]
+        },
+        "evidence_status": "SUPPORTED_AND_LIVE_VERIFIED",
+        "failure": {
+          "code": "MANAGEMENT_AUTH_FAILED",
+          "detail": "",
+          "recorded_at": "2026-11-30T04:30:49.331513+00:00",
+          "recovery": [
+            {
+              "command": "",
+              "key": "WAIT_NATIVE_RETRY",
+              "label": "Let native ZTP retry",
+              "native": true,
+              "requires": "none: ZTP retries until success or cancel"
+            },
+            {
+              "command": "zerotouch cancel",
+              "key": "ZTP_CANCEL",
+              "label": "Cancel ZTP (boots without configuration)",
+              "native": true,
+              "requires": "console access during ZTP"
+            },
+            {
+              "command": "zerotouch enable ; write erase ; reload",
+              "key": "RE_ZTP",
+              "label": "Return the device to ZTP",
+              "native": true,
+              "requires": "an authenticated privilege-15 management session"
+            },
+            {
+              "command": "reload",
+              "key": "RELOAD",
+              "label": "Reload into the saved startup-config",
+              "native": true,
+              "requires": "an authenticated privilege-15 management session"
+            }
+          ],
+          "retry": {
+            "dhcp_retry": "DHCPv4 DISCOVER on every Ethernet/Management interface for each ZTP attempt",
+            "dhcp_retry_interval_seconds": 30,
+            "evidence": "observed on cEOSLab 4.36.2F (attempts 1-4, ~30-60 s apart); a link flap is not needed and is not used",
+            "retries_indefinitely": true,
+            "ztp_retry": "after a failed DHCP or download step the ZeroTouch agent restarts ZTP from the beginning (attempt N)"
+          },
+          "retryable": true,
+          "stage": "MANAGEMENT_REACHED"
+        },
+        "identity_state": "PENDING_VERIFICATION",
+        "lease": {
+          "address": "10.254.98.2",
+          "binding_state": "free",
+          "lease_ends": "2026-11-30T04:30:13+00:00",
+          "lease_observation": 3,
+          "meaning": "lease no longer held after delivery: expected (the bootstrap applies the reserved address statically)",
+          "seconds_left": -58,
+          "session": "ZTP-000003",
+          "stage": "BOOTSTRAPPED",
+          "state": "ENDED",
+          "upstream": "R4:eth4"
+        },
+        "lifecycle_state": "BOOTSTRAPPED",
+        "management": {
+          "enrolled_by": "arthur",
+          "enrolled_host_key": "SHA256:iuhbxdtjN7WCf2tzZXr7UACfIBiN+opgtJgUqDm3uIQ",
+          "observed_host_key": "SHA256:iuhbxdtjN7WCf2tzZXr7UACfIBiN+opgtJgUqDm3uIQ",
+          "verified": true
+        },
+        "native_execution": {
+          "ztp_disabled": true
+        },
+        "network": "r6-boot",
+        "production_admission": {
+          "allowed": false,
+          "owner_phases": [
+            5,
+            6
+          ],
+          "state": "NOT_ADMITTED"
+        },
+        "renewal": {
+          "state": "NOT_EXPECTED"
+        },
+        "reserved_address": "10.254.98.2",
+        "session": "ZTP-000003",
+        "stage": "BOOTSTRAPPED",
+        "transport": {
+          "authenticates_device": false,
+          "candidates": [
+            "HTTP",
+            "TFTP"
+          ],
+          "integrity_protected": false,
+          "policy": "ISOLATED_LAB",
+          "reason": "strongest of ['HTTP', 'TFTP'] under ISOLATED_LAB; the platform also supports HTTPS, which NMAS does not serve yet (no trust anchor exists on a factory-default device) -- recorded, not hidden",
+          "selected": "HTTP"
+        },
+        "verification": {
+          "checks": [
+            {
+              "check": "platform",
+              "detail": "Arista cEOSLab",
+              "ok": true
+            },
+            {
+              "check": "version_supported",
+              "detail": "4.36.2F-49692632.4362F.1 (engineering build)",
+              "ok": true
+            },
+            {
+              "check": "native_ztp_completed",
+              "detail": "zerotouch mode disabled",
+              "ok": true
+            },
+            {
+              "check": "hostname",
+              "detail": "R6",
+              "ok": true
+            },
+            {
+              "check": "bootstrap_address",
+              "detail": "10.254.98.2/29",
+              "ok": true
+            },
+            {
+              "check": "only_bootstrap_interface_addressed",
+              "detail": "Ethernet1",
+              "ok": true
+            },
+            {
+              "check": "routing_disabled",
+              "detail": "routingDisabled=True",
+              "ok": true
+            },
+            {
+              "check": "only_bootstrap_routes",
+              "detail": "",
+              "ok": true
+            },
+            {
+              "check": "no_production_services",
+              "detail": "",
+              "ok": true
+            },
+            {
+              "check": "enrollment_key_installed",
+              "detail": "nmas-enroll",
+              "ok": true
+            },
+            {
+              "check": "management_acl_applied",
+              "detail": "NMAS-BOOTSTRAP-MGMT",
+              "ok": true
+            }
+          ],
+          "claims": {
+            "base_mac": "02:5a:78:00:00:06",
+            "model": "cEOSLab",
+            "serial": "RBFXR6SERIAL",
+            "version": "4.36.2F-49692632.4362F.1 (engineering build)"
+          },
+          "digest": "b63fd85bcec554f630806fa19cb41f82832bf3a146f0a4e0c3da6cb464fbf20f",
+          "host_key": "SHA256:iuhbxdtjN7WCf2tzZXr7UACfIBiN+opgtJgUqDm3uIQ",
+          "observation": 12,
+          "ok": true,
+          "production_services": [],
+          "verified_at": "2026-11-30T04:31:11.662290+00:00",
+          "ztp_disabled": true
+        },
+        "ztp_state": "DISABLED_VERIFIED"
+      },
+      "verify_attempts": [
+        {
+          "codes": [
+            "MANAGEMENT_AUTH_FAILED"
+          ],
+          "ok": false
+        },
+        {
+          "codes": [],
+          "ok": true
+        }
+      ]
+    }
+  },
+  "identity_kept": {
+    "expected_serial": "RBFXR6SERIAL",
+    "predecessor_verified_serial": "RBFXR6SERIAL",
+    "verified_serial": "RBFXR6SERIAL"
+  },
+  "lineage": [
+    [
+      "DEV-000002",
+      "REGISTERED_NEW",
+      "DECOMMISSIONED"
+    ],
+    [
+      "DEV-000004",
+      "REGISTERED_NEW",
+      "IN_SERVICE"
+    ]
+  ],
+  "register": {
+    "codes": [],
+    "device": "DEV-000004",
+    "ok": true,
+    "predecessor": "DEV-000002"
+  }
+}

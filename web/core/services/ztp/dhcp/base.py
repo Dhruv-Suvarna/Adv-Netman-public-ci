@@ -52,10 +52,14 @@ class BootstrapPolicy:
     service_prefix: str
     reservations: tuple = ()
     lease_seconds: int = 600
+    relay_links: tuple = ()          # the relay ports' own (production) subnets: grouped with ``subnet``, never leased from
 
     def as_dict(self) -> dict:
-        return {"network": self.network, "subnet": self.subnet, "gateway": self.gateway, "service_prefix": self.service_prefix,
-                "lease_seconds": self.lease_seconds, "reservations": [r.__dict__ for r in self.reservations]}
+        found = {"network": self.network, "subnet": self.subnet, "gateway": self.gateway, "service_prefix": self.service_prefix,
+                 "lease_seconds": self.lease_seconds, "reservations": [r.__dict__ for r in self.reservations]}
+        if self.relay_links:         # only when declared: an existing policy keeps its earlier digest
+            found["relay_links"] = list(self.relay_links)
+        return found
 
 
 @dataclass
