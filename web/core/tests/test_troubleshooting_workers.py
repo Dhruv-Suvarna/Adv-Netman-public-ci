@@ -42,8 +42,10 @@ class _ServerFixture:
         ), handler)
         self.thread = threading.Thread(target=self.server.serve, kwargs={"stop": lambda: self.stop}, daemon=True)
         self.thread.start()
-        for _ in range(100):
-            if (root / "worker.sock").exists():
+        # wait until the server LISTENS: bind() creates the socket file before listen(), and a connect in between is refused
+        # (the flaky ConnectionRefusedError); ``serve`` publishes ``_socket`` only after ``_prepare_socket`` has listened
+        for _ in range(500):
+            if self.server._socket is not None:  # pylint: disable=protected-access  # the server's own readiness signal
                 break
             time.sleep(0.01)
         self.root = root
