@@ -139,6 +139,24 @@ def in_ns(container: str, *argv, timeout=30) -> subprocess.CompletedProcess:
     return sh("sudo", "-n", "nsenter", "-t", pid_of(container), "-n", *argv, timeout=timeout)
 
 
+def wait_configuration_validation(change, *, timeout: int = 1500) -> dict:
+    """Wait (bounded) while the GitHub Configuration Validation for ``change`` is QUEUED/IN_PROGRESS.  Only waits: the result is the
+    gate's own (``configuration_validation.gate`` refreshes from GitHub); execution still enforces it.  CHG-032 retry 3: a reopened
+    commissioning executed while its validation run was still running and was refused."""
+    from core.services.configuration_validation import service as cv
+
+    started, polls = time.monotonic(), 0
+    while True:
+        verdict = cv.gate(change)
+        polls += 1
+        pending = verdict is not None and verdict["status"] in (models.ConfigurationValidationStatus.QUEUED,
+                                                                 models.ConfigurationValidationStatus.IN_PROGRESS)
+        if not pending or time.monotonic() - started > timeout:
+            return {"status": "PASS" if verdict is None else str(verdict["status"]), "waited_s": int(time.monotonic() - started),
+                    "polls": polls, "run_url": (verdict or {}).get("run_url", "")}
+        time.sleep(20)
+
+
 def tcp_state(runner, address: str, port: int) -> str:
     done = runner("timeout", "4", "bash", "-c", f"exec 3<>/dev/tcp/{address}/{port}")
     if done.returncode == 0:
@@ -885,6 +903,7 @@ class Live:
             assert approved.ok, approved.codes
         run.refresh_from_db()
         if run.status == models.ProvisioningStatus.APPROVED:
+            out["configuration_validation"] = wait_configuration_validation(run.change)
             result = execute_change(run.change, actor=APPROVER, confirm_mode=run.change.execution_mode)
             run.refresh_from_db()
             out["execution"] = {"outcome": result.outcome, "blockers": result.blockers, "run_status": run.status,
@@ -997,6 +1016,7 @@ class Live:
             out["plan"] = {"plan": getattr(plan, "plan_id", ""), "configlets": [c.rendered_config.splitlines() for c in plan.configlets.order_by("sequence")]}
             checked = health_service.run_change_precheck(change, actor=OPERATOR)
             out["precheck"] = getattr(checked.run, "status", "")
+            out["configuration_validation"] = wait_configuration_validation(change)
             result = execute_change(change, actor=APPROVER, confirm_mode=change.execution_mode)
             out["execution"] = {"outcome": result.outcome, "blockers": result.blockers,
                                 "failure": (result.run.report or {}).get("failure") if result.run else None}
