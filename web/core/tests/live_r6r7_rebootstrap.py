@@ -557,9 +557,12 @@ class Live:
         """The bootstrap HTTP service the isolation's PERMIT flow is verified against.  Without a listener the flow can only fail
         (CHG-032 retry 3: aborts stop the production serve, the legacy one was stopped by an earlier `serve`).  It serves only the
         sessions of THIS network, and none exists before step_ztp opens one under its authorization."""
-        done = sh(TRANSPORT, "serve", network(name).name, CHG / f"ztp-serve-{name.lower()}.log")
+        net = network(name)
+        routed = sh(TRANSPORT, "route", net.ipv4_prefix)           # replies from the service to the bootstrap subnet (R7: never present)
+        assert routed.returncode == 0, routed.stdout + routed.stderr
+        done = sh(TRANSPORT, "serve", net.name, CHG / f"ztp-serve-{name.lower()}.log")
         assert done.returncode == 0, done.stdout + done.stderr
-        return done.stdout.strip()
+        return routed.stdout.strip() + "; " + done.stdout.strip()
 
     def step_isolate(self, name):
         from core.services.isolation import service as isolation
