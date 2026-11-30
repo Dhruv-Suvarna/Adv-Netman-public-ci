@@ -224,6 +224,24 @@ def resolve_capabilities(run, *, actor: str) -> StageResult:
 
 
 # --- 4. NetBox / IPAM planning + reservation -----------------------------------------------------------------------------------
+def lineage_netbox_device(run):
+    """The NetBox device id of the DECOMMISSIONED predecessor(s) of the device this run commissions (a re-bootstrap), or None."""
+    record = models.CommissioningRecord.objects.filter(provisioning_run=run).select_related("device").first()
+    predecessor, seen = (record.device.predecessor if record is not None else None), set()
+    while predecessor is not None and predecessor.pk not in seen:
+        seen.add(predecessor.pk)
+        if predecessor.lifecycle_state != models.DeviceLifecycleState.DECOMMISSIONED:
+            return None
+        for row in predecessor.commissioning_records.exclude(provisioning_run=None).select_related("provisioning_run").order_by("-id"):
+            found = (row.provisioning_run.netbox or {}).get("device_id")
+            if str(found or "").isdigit():
+                return int(found)
+        if predecessor.netbox_device_id:
+            return int(predecessor.netbox_device_id)
+        predecessor = predecessor.predecessor
+    return None
+
+
 def plan_ipam(run, *, actor: str, gateway=None) -> StageResult:
     stage = "IPAM"
     blockers = _entry(run, stage)
@@ -231,7 +249,7 @@ def plan_ipam(run, *, actor: str, gateway=None) -> StageResult:
         return _refuse(run, stage, blockers, actor=actor)
     gateway = gateway or _gateway()
     others = set(models.ProvisionedDevice.objects.exclude(state=models.ProvisionedDeviceState.RETIRED).values_list("name", flat=True))
-    document, blockers = ipam.plan(run, gateway, registry_names=others)
+    document, blockers = ipam.plan(run, gateway, registry_names=others, reuse_device_id=lineage_netbox_device(run))
     if blockers:
         return _refuse(run, stage, blockers, actor=actor, evidence={"plan": document})
     try:
@@ -653,6 +671,20 @@ def start_probation(run, *, actor: str) -> StageResult:
         "probation_bundle": bundle.bundle_id, "soak_id": soak.soak_id, "started_at": soak.started_at.isoformat(),
         "required_end_at": soak.required_end_at.isoformat(), "duration_seconds": soak.duration_seconds,
     }, fields=("probation_bundle", "soak_run", "finished_at"))
+
+
+def close_for_rebootstrap(run, *, actor: str, successor: str) -> None:
+    """End the synchronized run of a DECOMMISSIONED device whose factory-reset hardware is re-registered (``successor``).
+
+    Unlike ``decommission`` nothing is released: the successor reuses the NetBox device by id and the run's history stays.  The
+    run only stops holding the name (a live run blocks the successor's own provisioning run by constraint)."""
+    if run.is_terminal or run.status not in (S.POSTCHECKED, S.NSOT_SYNCED):
+        return
+    previous = run.status
+    run.status, run.finished_at = S.DECOMMISSIONED, timezone.now()
+    run.result = {**(run.result or {}), "decommission": {"rebootstrap_successor": successor, "netbox": "KEPT (reused by id)"}}
+    run.save(update_fields=["status", "finished_at", "result", "updated_at"])
+    _event(run, "DECOMMISSION", E.RECONCILED, previous, actor=actor, evidence={"rebootstrap_successor": successor})
 
 
 # --- decommission (cleanup of a provisioned device) ----------------------------------------------------------------------------

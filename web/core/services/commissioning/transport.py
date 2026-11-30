@@ -118,14 +118,33 @@ def problems(device, *, purpose: str = "READ") -> list[str]:
     return found
 
 
+def management_path(device, transition=None):
+    """The device's own approved, HEALTHY management path that authenticates with the SAME service credential and pins the SAME
+    host key as the credential transition (None when there is none).  Once a management channel (``management.channel``) made
+    one HEALTHY, the device is reached over it instead of the bootstrap address its ZTP session leased -- so commissioning can
+    re-address the bootstrap interface without cutting NMAS off."""
+    transition = transition or credential_transition(device)
+    if device is None or transition is None:
+        return None
+    return (models.ManagementPath.objects.filter(device=device, approval_state=models.ManagementApproval.APPROVED,
+                                                 health_state=models.ManagementPathHealth.HEALTHY,
+                                                 device_credential_id=transition.replacement_credential_id,
+                                                 expected_host_key=transition.ztp_session.enrolled_host_key)
+            .order_by("-is_active", "preference_class", "id").first())
+
+
 def endpoint(device) -> dict:
-    """{address, port, host_key, username, credential} -- references and public data only."""
+    """{address, port, host_key, username, credential, via} -- references and public data only."""
     from ..management import bootstrap_credentials
 
     transition = credential_transition(device)
     address, port, host_key = bootstrap_credentials.target(transition)
+    via = "BOOTSTRAP"
+    path = management_path(device, transition)
+    if path is not None:
+        address, port, via = path.endpoint_address, path.port, path.path_id
     return {"address": address, "port": int(port), "host_key": host_key, "username": transition.replacement_username,
-            "credential": transition.replacement_credential, "transition": transition.transition_id}
+            "credential": transition.replacement_credential, "transition": transition.transition_id, "via": via}
 
 
 def live_target(device_name: str, *, purpose: str = "READ") -> dict | None:
@@ -142,7 +161,7 @@ def live_target(device_name: str, *, purpose: str = "READ") -> dict | None:
         return None
     auth = {"username": found["username"], "password": "", "ssh_auth": {"use_keys": True, "pkey": key, "allow_agent": False}}
     return {"device_name": device_name, "purpose": purpose, "platform": "ceos", "address": found["address"], "port": found["port"],
-            "pinned_host_key": found["host_key"], "management": {"source": SOURCE, "transition": found["transition"], "port": found["port"]},
+            "pinned_host_key": found["host_key"], "management": {"source": SOURCE, "transition": found["transition"], "port": found["port"], "via": found["via"]},
             "username": found["username"], "password": "", "password_candidates": ("",), "ssh_auth": auth["ssh_auth"],
             "auth_candidates": (auth,), "credential_ref": "", "ssh_key_ref": "", "access_profiles": ()}
 
@@ -236,6 +255,11 @@ def prober(target: dict):
         return Probe(exists=True, running=True, error="NO_MANAGEMENT_PLANE")
     adapter = adapters.for_platform(device.platform)
     findings = adapter.production_findings(text) if adapter is not None else ["no adapter"]
+    # the device's own COMPLETE management channel (an approved, verified MCH) is not production configuration: exactly its
+    # rendered lines are excused -- nothing else, and nothing of a channel that is not COMPLETE
+    channel = models.ManagementChannel.objects.filter(device=device, state=models.ManagementChannelState.COMPLETE).first()
+    governed = {line.strip()[:80] for line in (channel.lines or [])} if channel is not None else set()
+    findings = [line for line in findings if line not in governed]
     return Probe(exists=True, running=True, answers=True, configured=bool(findings),
                  facts={"config_lines": len(text.splitlines()), "production_findings": findings[:10]})
 

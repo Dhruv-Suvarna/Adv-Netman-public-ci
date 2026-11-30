@@ -108,7 +108,16 @@ def fold(network, row: dict, *, now=None):
     if str(row.get("binding_state") or "").lower() in INACTIVE_STATES and not row.get("relay_address"):
         return _end_of_binding(network, row, now), None
     key = idempotency_key(network, row)
-    existing = models.DhcpLeaseObservation.objects.filter(idempotency_key=key).first()
+    existing = models.DhcpLeaseObservation.objects.select_related("session").filter(idempotency_key=key).first()
+    if existing is not None and existing.session is not None and existing.session.stage not in models.ZTP_SESSION_OPEN:
+        # the same hardware bootstrapping again (factory reset / re-bootstrap): its binding repeats, field for field, one folded
+        # for an earlier, now closed session.  When ANOTHER session is open on that port the binding belongs to it: folded
+        # afresh under a key scoped to that session (relay trust, forgery, authorization and identity are all decided again).
+        upstream = _trusted_upstream(network, row)
+        current = _session_for_port(network, upstream, str(row.get("circuit_id") or "")[:64]) if upstream else None
+        if current is not None and current.pk != existing.session_id:
+            key = hashlib.sha256(f"{key}|{current.session_id}".encode()).hexdigest()
+            existing = models.DhcpLeaseObservation.objects.filter(idempotency_key=key).first()
     if existing is not None:
         existing.last_seen, existing.seen_count = now, existing.seen_count + 1
         existing.binding_state = row.get("binding_state", "")[:16]

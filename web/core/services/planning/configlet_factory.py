@@ -191,7 +191,8 @@ def _address(ctx, node):
             "selected_prefix": fact.get("selected_prefix"), "algorithm": fact.get("algorithm"),
             "reserved": False, "recheck_required": True,
         }
-    facts = {"interface": iface.get("name"), "address": address.get("cidr"), "family": _family(address.get("cidr"))}
+    facts = {"interface": iface.get("name"), "address": address.get("cidr"), "family": _family(address.get("cidr")),
+             **({"role": "SECONDARY"} if address.get("role") == "SECONDARY" else {})}
     return [_spec(ctx, node, "address", lines, derived=derived, facts=facts, capability_feature=f"interface.{iface.get('kind')}")]
 
 

@@ -68,7 +68,8 @@ def _inventory_addresses() -> list:
 
 
 def network_problems(*, name, ipv4_prefix, gateway, pool_start, pool_end, service_prefix, service_address, vlan=None,
-                     trusted_relays=(), config_root="", http_port=8080, tftp_port=69, check_upstreams=True) -> list[dict]:
+                     trusted_relays=(), config_root="", http_port=8080, tftp_port=69, check_upstreams=True,
+                     relay_link_prefixes=(), management_vlan=None, management_vrf="") -> list[dict]:
     """Every reason the definition is unsafe or inconsistent ([] when it is a valid isolated bootstrap network)."""
     def bad(reason, **details):
         return blocker("BOOTSTRAP_NETWORK_INVALID", reason=reason, **details)
@@ -91,6 +92,9 @@ def network_problems(*, name, ipv4_prefix, gateway, pool_start, pool_end, servic
             problems.append(bad("overlaps a protected management / lab prefix", prefix=str(protected)))
     if subnet.overlaps(service):
         problems.append(bad("the service link must be separate from the bootstrap subnet"))
+    links, link_problems = relay_links_of(relay_link_prefixes, subnet=subnet, service=service)
+    problems += [bad(reason) for reason in link_problems]
+    problems += [bad(reason) for reason in management_child_problems(management_vlan, management_vrf)]
     for address in _inventory_addresses():
         if address is None:
             problems.append(bad("the tracked inventory could not be read to prove the subnet is unused"))
@@ -121,16 +125,75 @@ def network_problems(*, name, ipv4_prefix, gateway, pool_start, pool_end, servic
             except ValueError:
                 problems.append(bad("a relay address is invalid"))
                 continue
-            if relay_ip not in subnet or relay_ip in seen:
-                problems.append(bad("relay addresses are distinct hosts of the bootstrap subnet"))
+            if relay_ip in seen or not (relay_ip in subnet or any(relay_ip in link for link in links)):
+                problems.append(bad("relay addresses are distinct hosts of the bootstrap subnet or of a declared relay link"))
+            elif relay_ip not in subnet and any(relay_ip in (link.network_address, link.broadcast_address) for link in links):
+                problems.append(bad("a relay link address must be a host address"))
             seen.add(relay_ip)
             if check_upstreams:
                 problems += attachment_service.upstream_problems(str(name), str(relay["upstream_device"]))
+    for link in links:
+        if not any(ipaddress.IPv4Address(str(r.get("relay_address"))) in link for r in trusted_relays or ()
+                   if isinstance(r, dict) and _is_ipv4(r.get("relay_address"))):
+            problems.append(bad("every declared relay link carries a listed trusted relay", link=str(link)))
     try:
         safe_root(config_root)
     except ProviderError as exc:
         problems.append(blocker(exc.code))
     return problems
+
+
+MAX_RELAY_LINKS = 4
+
+
+def _is_ipv4(value) -> bool:
+    try:
+        ipaddress.IPv4Address(str(value))
+    except ValueError:
+        return False
+    return True
+
+
+def relay_links_of(prefixes, *, subnet=None, service=None) -> tuple[list, list[str]]:
+    """-> (IPv4Network list, reasons).  A relay link is the relay port's OWN (production) subnet that its giaddr comes from: it
+    is grouped with the bootstrap subnet by the provider and is NEVER leased from, so it must be disjoint from the bootstrap
+    subnet, the service link and every protected prefix."""
+    links, reasons = [], []
+    if prefixes in (None, ""):
+        return links, reasons
+    if not isinstance(prefixes, (list, tuple)) or len(prefixes) > MAX_RELAY_LINKS:
+        return [], [f"relay_link_prefixes is a list of at most {MAX_RELAY_LINKS} IPv4 prefixes"]
+    for text in prefixes:
+        try:
+            link = ipaddress.IPv4Network(str(text), strict=True)
+        except ValueError:
+            reasons.append("a relay link prefix is not a valid IPv4 prefix")
+            continue
+        if link.prefixlen > 30 or link.prefixlen < 16:
+            reasons.append("a relay link prefix must be /16 to /30")
+        if subnet is not None and link.overlaps(subnet):
+            reasons.append("a relay link must be separate from the bootstrap subnet (bootstrap addressing never re-uses production)")
+        if service is not None and link.overlaps(service):
+            reasons.append("a relay link must be separate from the service link")
+        if any(link.overlaps(p) for p in protected_prefixes() if p.version == 4):
+            reasons.append("a relay link overlaps a protected management / lab prefix")
+        if link in links:
+            reasons.append("relay link prefixes are distinct")
+        links.append(link)
+    return links, reasons
+
+
+def management_child_problems(vlan, vrf) -> list[str]:
+    """The upstream's management-VRF child on the relay port is declared by BOTH its VLAN and its VRF, or by neither."""
+    if vlan in (None, "") and not vrf:
+        return []
+    if vlan in (None, "") or not vrf:
+        return ["a management child names both management_vlan and management_vrf"]
+    if not str(vlan).isdigit() or not 2 <= int(vlan) <= 4094 or int(vlan) == MANAGEMENT_VLAN:
+        return ["management_vlan must be 2-4094 and never VLAN 200"]
+    if not models.MGMT_VRF_NAME_RE.fullmatch(str(vrf)) or str(vrf).lower() in ("default", "global"):
+        return ["management_vrf must be a named, non-default VRF"]
+    return []
 
 
 def create_network(*, actor: str, **fields) -> tuple[object | None, list[dict]]:
@@ -143,7 +206,8 @@ def create_network(*, actor: str, **fields) -> tuple[object | None, list[dict]]:
     if fields.get("provider", "ISC_DHCP") not in models.DhcpProviderKind.values:
         return None, [blocker("DHCP_PROVIDER_UNSUPPORTED")]
     problems = network_problems(name=name, **{k: fields.get(k) for k in (
-        "ipv4_prefix", "gateway", "pool_start", "pool_end", "service_prefix", "service_address", "vlan", "trusted_relays", "config_root")},
+        "ipv4_prefix", "gateway", "pool_start", "pool_end", "service_prefix", "service_address", "vlan", "trusted_relays", "config_root",
+        "relay_link_prefixes", "management_vlan", "management_vrf")},
         http_port=fields.get("http_port", 8080), tftp_port=fields.get("tftp_port", 69))
     if models.BootstrapNetwork.objects.filter(name=name).exists():
         problems.append(blocker("NAME_COLLISION", holders=["BOOTSTRAP_NETWORK"]))
@@ -158,9 +222,13 @@ def create_network(*, actor: str, **fields) -> tuple[object | None, list[dict]]:
         vlan=int(vlan) if str(vlan or "").isdigit() else None, service_address=fields["service_address"],
         service_prefix=str(ipaddress.IPv4Network(fields["service_prefix"])), http_port=int(fields.get("http_port", 8080)),
         tftp_port=int(fields.get("tftp_port", 69)), trusted_relays=list(fields["trusted_relays"]), config_root=fields["config_root"],
-        lease_file=str(fields.get("lease_file") or ""), netbox_prefix_id=fields.get("netbox_prefix_id"), created_by=actor[:150])
+        lease_file=str(fields.get("lease_file") or ""), netbox_prefix_id=fields.get("netbox_prefix_id"), created_by=actor[:150],
+        relay_link_prefixes=[str(ipaddress.IPv4Network(p)) for p in fields.get("relay_link_prefixes") or ()],
+        management_vlan=int(fields["management_vlan"]) if str(fields.get("management_vlan") or "").isdigit() else None,
+        management_vrf=str(fields.get("management_vrf") or ""))
     events.audit("BOOTSTRAP_NETWORK_CREATE", Outcome.RECORDED, actor=actor, object_id=row.name, summary=f"bootstrap network {row.name} recorded",
-                 metadata={"prefix": row.ipv4_prefix, "provider": row.provider, "relays": len(row.trusted_relays)})
+                 metadata={"prefix": row.ipv4_prefix, "provider": row.provider, "relays": len(row.trusted_relays),
+                           "relay_links": row.relay_link_prefixes, "management_child": [row.management_vlan, row.management_vrf]})
     return row, []
 
 
@@ -170,7 +238,9 @@ def stored_network_problems(network) -> list[dict]:
     return network_problems(name=network.name, ipv4_prefix=network.ipv4_prefix, gateway=network.gateway, pool_start=network.pool_start,
                             pool_end=network.pool_end, service_prefix=network.service_prefix, service_address=network.service_address,
                             vlan=network.vlan, trusted_relays=network.trusted_relays, config_root=network.config_root,
-                            http_port=network.http_port, tftp_port=network.tftp_port, check_upstreams=False)
+                            http_port=network.http_port, tftp_port=network.tftp_port, check_upstreams=False,
+                            relay_link_prefixes=network.relay_link_prefixes, management_vlan=network.management_vlan,
+                            management_vrf=network.management_vrf)
 
 
 def relay_for(network, upstream_device: str) -> str:
@@ -224,7 +294,8 @@ def build_policy(network, *, now=None) -> dhcp.BootstrapPolicy:
         params = adapter.select_discovery_parameters(artifact_url(network, artifact), session.transport, network.service_address)
         reservations.append(dhcp.Reservation(session.session_id, session.device.name, session.reserved_address, relay,
                                              attachment.upstream_interface, params.vendor_class_prefix, tuple(params.options)))
-    return dhcp.BootstrapPolicy(network.name, network.ipv4_prefix, network.gateway, network.service_prefix, tuple(reservations))
+    return dhcp.BootstrapPolicy(network.name, network.ipv4_prefix, network.gateway, network.service_prefix, tuple(reservations),
+                                relay_links=tuple(network.relay_link_prefixes or ()))
 
 
 def _record_application(network, provider, result, *, actor, sessions, code=""):

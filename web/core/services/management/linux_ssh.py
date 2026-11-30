@@ -9,9 +9,12 @@ transport requires, and checks before any credential is offered:
 * a pinned host key (``ssh_host_key``: ``SHA256:<base64>`` in the device's inventory entry) -- an unknown or different
   key refuses the session (no trust-on-first-use, no system ``known_hosts``);
 * key-only authentication from the provider (no agent, no key files, no password);
-* the legacy management source only: this WRITE-capable executor transport never follows a registered management path.
-  Ubuntu/FRR paths (``paths.VERIFIED_PLATFORMS``) are read-only: they reach the device's restricted diagnostic broker
-  account, never ``nmas-automation``; a device with a path is therefore refused here rather than reached by another route.
+* the inventory's declared management address only, and never a path's credential.  Ubuntu/FRR paths
+  (``paths.VERIFIED_PLATFORMS``) are read-only: they reach the device's restricted diagnostic broker account, never
+  ``nmas-automation``.  A device whose management resolves to a registered path is reached here ONLY when that selected path
+  is approved, HEALTHY and ends at exactly the inventory's declared address (the route the path verifies is the route this
+  session takes; the session still authenticates as the inventory account with the inventory pin).  Any other path state --
+  pending, failed, blocked, another endpoint -- refuses (fail closed); nothing is ever reached "by another route".
 
 Commands are argv lists.  Each token is quoted with ``shlex.quote`` (the remote login shell sees exactly one word per
 token; a multi-line nftables ruleset stays one single-quoted word -- newlines are literal inside single quotes).  A token
@@ -97,14 +100,42 @@ def target(device_name: str, *, purpose: str = "WRITE") -> dict:
     from . import resolve
 
     meta = nsot_live.get_live_target_metadata(device_name, purpose=purpose)
-    if meta is None or meta.get("platform") != "linux" or (meta.get("management") or {}).get("source") != resolve.LEGACY:
+    if meta is None or meta.get("platform") != "linux":
         raise ExecutorError("NOT_CONFIGURED")
     entry = ((nsot_live._load_inventory() or {}).get("network_devices") or {}).get(device_name) or {}   # pylint: disable=protected-access
-    pin = str(entry.get("ssh_host_key") or "")
-    if not meta.get("username") or not meta.get("ssh_key_ref") or not _FINGERPRINT.fullmatch(pin):
+    management = meta.get("management") or {}
+    if management.get("source") == resolve.LEGACY:
+        account = {"username": meta.get("username"), "ssh_key_ref": meta.get("ssh_key_ref"), "address": meta.get("address")}
+    elif _verified_route(device_name, management, entry):
+        # the verified route, the inventory's own account and key reference (never the path's credential)
+        account = {"username": entry.get("username"), "ssh_key_ref": entry.get("ssh_key_ref"),
+                   "address": str((entry.get("monitoring") or {}).get("address") or "")}
+    else:
         raise ExecutorError("NOT_CONFIGURED")
-    return {"address": meta["address"], "username": meta["username"], "ssh_key_ref": meta["ssh_key_ref"], "host_key": pin,
+    pin = str(entry.get("ssh_host_key") or "")
+    if not account["username"] or not account["ssh_key_ref"] or not account["address"] or not _FINGERPRINT.fullmatch(pin):
+        raise ExecutorError("NOT_CONFIGURED")
+    return {"address": account["address"], "username": account["username"], "ssh_key_ref": account["ssh_key_ref"], "host_key": pin,
             "port": int(entry.get("ssh_port") or 22)}
+
+
+def _verified_route(device_name: str, management: dict, entry: dict) -> bool:
+    """The resolved management is a registered path: is it the approved, HEALTHY path that ends at the inventory's declared
+    address?  (Only the route is shared; the path's own credential is never used here.)"""
+    from ... import models
+    from . import resolve
+
+    declared = str(((entry.get("monitoring") or {}).get("address")) or "")
+    if management.get("source") != resolve.PATH or not declared or str(management.get("address") or "") != declared:
+        return False
+    return models.ManagementPath.objects.filter(pk=_path_pk(management.get("path_id")), device__name=device_name, endpoint_address=declared,
+                                                approval_state=models.ManagementApproval.APPROVED,
+                                                health_state=models.ManagementPathHealth.HEALTHY).exists()
+
+
+def _path_pk(path_id) -> int:
+    match = re.fullmatch(r"MPATH-(\d{6})", str(path_id or ""))
+    return int(match.group(1)) if match else -1
 
 
 def connect(device_name: str, *, timeout: float, purpose: str = "WRITE") -> LinuxSession:
