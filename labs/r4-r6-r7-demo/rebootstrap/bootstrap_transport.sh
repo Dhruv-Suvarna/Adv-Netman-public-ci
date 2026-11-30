@@ -6,8 +6,12 @@
 #
 #   bootstrap_transport.sh up      <address> <proxy-port> <bootstrap-prefix>
 #                                  service-namespace route to the bootstrap subnet via R4 (10.254.92.1), host nft DNAT (table
-#                                  ip nmas_demo_mgmt, uid 1001 only), proxy in the service namespace
-#   bootstrap_transport.sh down    <address> <proxy-port>   the DNAT rule and the proxy (the subnet route stays: the network's)
+#                                  ip nmas_demo_mgmt, uid 1001 only), proxy in the service namespace, and (when the host has none)
+#                                  a host /32 route to <address> via R4's management address with source $NMAS: the DNAT happens
+#                                  after source selection, and the proxy accepts only $NMAS (without it the host's default route
+#                                  picks another source and the SYN is never answered)
+#   bootstrap_transport.sh down    <address> <proxy-port>   the DNAT rule, the proxy and the /32 route `up` added (the subnet route
+#                                                           stays: the network's; a pre-existing host route is never removed)
 #   bootstrap_transport.sh serve   <network> <logfile>      PRODUCTION `nmas_ztp serve` on the service address (stops the legacy
 #                                                           demo-checkout serve on the same port first; it serves no prod session)
 #   bootstrap_transport.sh unserve                          stop the production serve started by `serve`
@@ -18,6 +22,7 @@ PROXY=$HERE/../ssh_proxy.py
 SERVICE=10.254.92.2
 NMAS=192.168.200.100
 R4_SVC=10.254.92.1
+R4_MGMT=192.168.200.4
 PROD=/home/student/Scripts/clab_dualstack_lab-deploy/web
 STATE=/home/student/Scripts/nmas-demo-release/monitoring/runtime/r4-r6-r7-demo/rebootstrap
 mkdir -p "$STATE"
@@ -42,6 +47,11 @@ EOF
       sleep 1
     fi
     [ -n "$(proxy_pids "$port" "$addr")" ] || { echo "proxy did not start" >&2; exit 4; }
+    if [ -z "$(ip route show exact "$addr/32")" ]; then
+      sudo -n ip route replace "$addr/32" via "$R4_MGMT" dev nmas-mgmt src "$NMAS"
+      touch "$STATE/route-$addr.added"
+    fi
+    ip route get "$addr" | grep "src $NMAS " >/dev/null || { echo "host route to $addr does not use source $NMAS" >&2; exit 4; }
     echo "transport up: $addr:22 -> $SERVICE:$port -> $addr:22";;
   down)
     addr=${2:?address}; port=${3:?port}
@@ -49,6 +59,10 @@ EOF
     for handle in $(sudo -n nft -a list chain ip nmas_demo_mgmt output 2>/dev/null | awk -v a="$addr" '$0 ~ "ip daddr "a" tcp dport 22 " {print $NF}'); do
       sudo -n nft delete rule ip nmas_demo_mgmt output handle "$handle"
     done
+    if [ -f "$STATE/route-$addr.added" ]; then
+      sudo -n ip route del "$addr/32" via "$R4_MGMT" dev nmas-mgmt 2>/dev/null || true
+      rm -f "$STATE/route-$addr.added"
+    fi
     echo "transport down: $addr";;
   serve)
     network=${2:?network}; log=${3:?logfile}
