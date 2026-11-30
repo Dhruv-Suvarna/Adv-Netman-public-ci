@@ -1,0 +1,4 @@
+# NMAS FRR trusted isolation (deploy/r4-isolation-priv): the automation account may run ONLY the root-owned wrapper, which itself
+# allows only NMAS's fixed isolation operations (nft / vtysh are NOT granted directly).
+Defaults!/usr/local/sbin/nmas-isolation-priv env_reset, !setenv
+nmas-automation ALL=(root) NOPASSWD: /usr/local/sbin/nmas-isolation-priv

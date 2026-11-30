@@ -192,6 +192,8 @@ PATH_RULES: tuple[PathRule, ...] = (
                                       "docs/evidence/v2-phase7-9/phase8/**",
                                       # V2 Phase 9: Ubuntu/FRR trusted-upstream isolation (nftables) and its live proof
                                       "web/core/tests/live_frr_isolation_fixture.py", "labs/frr-isolation-isolated/**",
+                                      # the production R4 privilege wrapper (only NMAS's fixed nft / vtysh isolation operations)
+                                      "deploy/r4-isolation-priv/**", "web/core/tests/test_r4_isolation_priv.py",
                                       "docs/evidence/v2-phase9-closure/frr-isolation/**",
                                       # V2 Phase 8 closure: disposable-NetBox reconciliation and path-aware telemetry live proofs
                                       "web/core/tests/live_netbox_reconcile_fixture.py", "web/core/tests/live_dynamic_telemetry_fixture.py",
