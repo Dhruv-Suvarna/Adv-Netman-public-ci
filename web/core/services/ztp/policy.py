@@ -232,6 +232,28 @@ def create_network(*, actor: str, **fields) -> tuple[object | None, list[dict]]:
     return row, []
 
 
+def retire_network(network, *, actor: str, reason: str = "") -> tuple[object | None, list[dict]]:
+    """Retire a bootstrap network (NMAS database only): it is no longer selectable for new sessions or DHCP application
+    (``stored_network_problems``).  Networks are never edited in place -- a corrected definition is a new network -- so this
+    is how a superseded definition leaves service.  Refused while any of its ZTP sessions is open (their binding, lease and
+    artifacts depend on it).  -> (network, blockers)."""
+    if network is None or network.state != models.BootstrapNetworkState.ACTIVE:
+        return None, [blocker("BOOTSTRAP_NETWORK_NOT_FOUND")]
+    with transaction.atomic():
+        locked = models.BootstrapNetwork.objects.select_for_update().get(pk=network.pk)
+        sessions = sorted(s.session_id for s in models.ZtpSession.objects.filter(network=locked) if s.is_open)
+        if locked.state != models.BootstrapNetworkState.ACTIVE or sessions:
+            problems = [blocker("BOOTSTRAP_NETWORK_IN_USE", sessions=sessions)] if sessions else [blocker("BOOTSTRAP_NETWORK_NOT_FOUND")]
+            events.audit("BOOTSTRAP_NETWORK_RETIRE", Outcome.REFUSED, actor=actor, object_id=locked.name,
+                         summary=f"bootstrap network {locked.name} not retired", metadata={"codes": [p["code"] for p in problems]})
+            return None, problems
+        locked.state = models.BootstrapNetworkState.RETIRED
+        locked.save(update_fields=["state", "updated_at"])
+        events.audit("BOOTSTRAP_NETWORK_RETIRE", Outcome.RECORDED, actor=actor, object_id=locked.name,
+                     summary=f"bootstrap network {locked.name} retired", metadata={"reason": str(reason)[:500], "prefix": locked.ipv4_prefix})
+    return locked, []
+
+
 def stored_network_problems(network) -> list[dict]:
     if network is None or network.state != models.BootstrapNetworkState.ACTIVE:
         return [blocker("BOOTSTRAP_NETWORK_NOT_FOUND")]

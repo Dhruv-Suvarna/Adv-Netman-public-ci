@@ -3,7 +3,10 @@
     nmas_ztp adapters                                              READ-ONLY: every native adapter's capability / evidence
     nmas_ztp network-create --name N --prefix P --gateway G --pool-start A --pool-end B --service-prefix S --service-address X
                             --relay RELAY_IP=UPSTREAM [--relay ...] --config-root DIR [--lease-file F] [--provider ISC_DHCP|KEA] --actor U
-                            (DIR must lie under the NMAS_ZTP_PROVIDER_ROOTS setting)
+                            [--relay-link PRODUCTION_PREFIX ...] [--management-vlan V --management-vrf VRF]
+                            (DIR must lie under the NMAS_ZTP_PROVIDER_ROOTS setting; a relay link is the relay port's production
+                            link -- its giaddr -- kept separate from the bootstrap subnet)
+    nmas_ztp network-retire --network N --reason TEXT --actor U    a superseded definition leaves service (no open session)
     nmas_ztp session-open --device DEV-x --auth BAUTH-x --network N --actor U
     nmas_ztp dhcp-validate | dhcp-apply | dhcp-rollback --network N --actor U      isolated provider only
     nmas_ztp ingest --network N [--follow SECONDS]                 the provider's own lease database -> observations
@@ -34,7 +37,7 @@ from ...services.devices import authorization, lifecycle
 from ...services.identity.policy import Action, permission_name
 from ...services.ztp import adapters, artifacts, discovery, lease, policy, servers, workflow
 
-PERMISSION = {"network-create": Action.APPROVE, "session-open": Action.EDIT, "dhcp-validate": Action.VALIDATE, "dhcp-apply": Action.EXECUTE,
+PERMISSION = {"network-create": Action.APPROVE, "network-retire": Action.APPROVE, "session-open": Action.EDIT, "dhcp-validate": Action.VALIDATE, "dhcp-apply": Action.EXECUTE,
               "dhcp-rollback": Action.EXECUTE, "contact": Action.VALIDATE, "enroll-host-key": Action.APPROVE, "verify": Action.EXECUTE,
               "expect-renewal": Action.VALIDATE}
 
@@ -53,6 +56,12 @@ class Command(BaseCommand):
         net.add_argument("--provider", default="ISC_DHCP", choices=models.DhcpProviderKind.values)
         net.add_argument("--http-port", type=int, default=8080)
         net.add_argument("--vlan", default="")
+        net.add_argument("--relay-link", action="append", default=[], help="the relay port's production IPv4 link (giaddr)")
+        net.add_argument("--management-vlan", default="")
+        net.add_argument("--management-vrf", default="")
+        retire = sub.add_parser("network-retire")
+        retire.add_argument("--network", required=True)
+        retire.add_argument("--reason", required=True)
         opened = sub.add_parser("session-open")
         opened.add_argument("--device", required=True)
         opened.add_argument("--auth", required=True)
@@ -121,10 +130,16 @@ class Command(BaseCommand):
                 actor=actor, name=options["name"], ipv4_prefix=options["prefix"], gateway=options["gateway"], pool_start=options["pool_start"],
                 pool_end=options["pool_end"], service_prefix=options["service_prefix"], service_address=options["service_address"],
                 trusted_relays=relays, config_root=options["config_root"], lease_file=options["lease_file"], provider=options["provider"],
-                http_port=options["http_port"], vlan=options["vlan"] or None)
+                http_port=options["http_port"], vlan=options["vlan"] or None, relay_link_prefixes=options["relay_link"],
+                management_vlan=options["management_vlan"] or None, management_vrf=options["management_vrf"])
             if problems:
                 raise CommandError(f"refused: {json.dumps(problems)}")
             return self.stdout.write(f"bootstrap network {row.name} recorded")
+        if action == "network-retire":
+            row, problems = policy.retire_network(self._network(options["network"]), actor=actor, reason=options["reason"])
+            if problems:
+                raise CommandError(f"refused: {json.dumps(problems)}")
+            return self.stdout.write(f"bootstrap network {row.name} retired")
         if action == "session-open":
             device = lifecycle.get_device(options["device"])
             if device is None:
