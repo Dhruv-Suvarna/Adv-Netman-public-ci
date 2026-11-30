@@ -534,6 +534,15 @@ class Live:
             return r4("nft list ruleset | grep -A200 'table inet nmas_iso' | head -120")
         return scrub(cli("R6", "show running-config section access-list")) if device("R6") else ""
 
+    @staticmethod
+    def ensure_serve(name):
+        """The bootstrap HTTP service the isolation's PERMIT flow is verified against.  Without a listener the flow can only fail
+        (CHG-032 retry 3: aborts stop the production serve, the legacy one was stopped by an earlier `serve`).  It serves only the
+        sessions of THIS network, and none exists before step_ztp opens one under its authorization."""
+        done = sh(TRANSPORT, "serve", network(name).name, CHG / f"ztp-serve-{name.lower()}.log")
+        assert done.returncode == 0, done.stdout + done.stderr
+        return done.stdout.strip()
+
     def step_isolate(self, name):
         from core.services.isolation import service as isolation
 
@@ -548,6 +557,7 @@ class Live:
         if policy.state == models.IsolationState.VERIFIED:
             return {"resumed": isolation.status(policy)}
         assert sh("docker", "inspect", "-f", "{{.State.Running}}", spec["container"]).stdout.strip() == "false", "device must be stopped"
+        out["serve"] = self.ensure_serve(name)
         self.probe_port(name, True)
         if policy.state == models.IsolationState.ENFORCED:
             # applied, but its traffic verification did not pass (a transient probe timeout): verify the SAME enforced table
