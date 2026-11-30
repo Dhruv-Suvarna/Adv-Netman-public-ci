@@ -375,3 +375,70 @@ class RunbookExecutionGuardTests(SimpleTestCase):
             with self.subTest(module=name):
                 self.assertFalse([n for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "doc"])
                 self.assertNotIn("docs/troubleshooting/runbooks", (RUNBOOKS.parent / name).read_text())
+
+
+class LibraryUnitTests(ApprovalHarness):
+    """Direct cases for the small library/runner symbols (POS and NEG each)."""
+
+    def ctx(self, **kw):
+        from datetime import timedelta  # noqa: PLC0415
+
+        facts = {"now": T0, "executions": (), "authoritative_intent": "admin_up", "observed_admin_state": "down", "observed_at": T0,
+                 "maintenance_active": False, "conflicting_change": False, "management_path_healthy": True,
+                 "protected_flows_healthy": True, "rollback_ready": True, "observed_oper_state": "down"}
+        stale = kw.pop("stale", False)
+        if stale:
+            facts["observed_at"] = T0 - timedelta(minutes=30)
+        return gov.RecoveryContext(**{**facts, **kw})
+
+    def authority(self, policy=None):
+        from core.tests.test_troubleshooting_recovery_execution import policy as policy_raw  # noqa: PLC0415
+
+        pol = recovery._policy(policy_raw()) if policy else None  # pylint: disable=protected-access
+        return recovery._Authority(mode=gov.AUTOMATED_RECOVERY if pol else gov.HUMAN_APPROVAL,  # pylint: disable=protected-access
+                                   actor_name=f"nmas-script:{SCRIPT.id}", stage="approval RPL-x", raw={}, evidence_age=300,
+                                   policy=pol, approved_by="" if pol else "approver")
+
+    def test_remediation_catalog_returns_the_registered_script_metadata(self):
+        from core.services.troubleshooting import ai_runtime as air  # noqa: PLC0415
+
+        self.assertEqual(air.remediation_catalog(), [{"id": SCRIPT.id, "version": SCRIPT.version, "title": SCRIPT.title,
+                                                       "operation_kind": "interface_enable", "findings": ["F-admin-state"],
+                                                       "categories": ["ADMIN_STATE_MISMATCH"]}])
+
+    def test_authority_gate_passes_current_facts_and_label_names_the_authorizer(self):
+        human = self.authority()
+        self.assertEqual((human.gate(OP, self.ctx(), "HIGH")["authorized"], human.label()), (True, "human approval by approver"))
+        standing = self.authority(policy=True)
+        self.assertTrue(standing.label().startswith("standing policy ARP-TEST-001 (owner authorization OWNER-TEST)"))
+
+    def test_authority_gate_refuses_stale_evidence_or_maintenance(self):
+        out = self.authority().gate(OP, self.ctx(stale=True), "HIGH")
+        self.assertEqual((out["authorized"], "EVIDENCE_STALE" in out["reasons"]), (False, True))
+        self.assertFalse(self.authority(policy=True).gate(OP, self.ctx(maintenance_active=True), "HIGH")["authorized"])
+
+    def test_approved_and_unprepared_queues_are_empty_with_no_eligible_plan(self):
+        self.no_policy()
+        self.assertEqual((recovery.approved_plans(), recovery.unprepared_plans(policy_file=self.policy_file)), ([], []))
+        plan = self.scripted_plan()
+        models.TsRemediationPlan.objects.filter(pk=plan.pk).update(status="BLOCKED")
+        self.assertEqual((recovery.approved_plans(), recovery.unprepared_plans(policy_file=self.policy_file)), ([], []))
+
+    def test_manual_disposition_accepts_a_known_kind_with_a_reason(self):
+        entry = base.Manual(base.NOT_SCRIPTED, "a reason long enough to review")
+        self.assertEqual((entry.kind, entry.reason), (base.NOT_SCRIPTED, "a reason long enough to review"))
+
+    def test_script_derivation_exception_returns_its_code_and_detail(self):
+        exc = base.ScriptRefused("SCOPE_VIOLATION", "broader delta")
+        self.assertEqual((exc.code, exc.detail, str(exc), str(base.ScriptRefused("NOOP"))),
+                         ("SCOPE_VIOLATION", "broader delta", "SCOPE_VIOLATION: broader delta", "NOOP"))
+
+    def test_script_derive_refuses_an_interface_that_is_not_shut(self):
+        from core.services.config_workbench import snapshots  # noqa: PLC0415
+        from core.tests.test_config_workflows import fetch_factory  # noqa: PLC0415
+
+        healthy = self.eos.text.replace("   shutdown\n", "", 1)
+        snap, _ = snapshots.capture_snapshot(DEVICE, actor="operator", session_factory=fetch_factory(healthy))
+        with self.assertRaises(base.ScriptRefused) as cm:
+            SCRIPT.derive(snap, {"device": DEVICE, "interface": IFACE})
+        self.assertEqual(cm.exception.code, "NOOP")
