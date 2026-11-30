@@ -36,6 +36,9 @@ PRIVILEGED = frozenset({"nft", "vtysh"})
 # ``vtysh`` as an frrvty member -- it never uses (and holds no) sudo, so no prefix is added for it.
 BROKER_USERNAME = "nmas-diag"
 _FINGERPRINT = re.compile(r"^SHA256:[A-Za-z0-9+/]{43}$")
+# A device may grant the account ONE root-owned wrapper instead of nft / vtysh themselves (production R4: the wrapper allows only
+# NMAS's fixed isolation operations).  Declared per device in the inventory (``privilege_wrapper``); a fixed system path only.
+_WRAPPER = re.compile(r"^/usr/local/sbin/[a-z0-9][a-z0-9-]{0,62}$")
 _TOKEN = re.compile(r"^[^\x00]*$")
 _SHOW = re.compile(r"^show [A-Za-z0-9 ._:/-]+$")
 
@@ -50,20 +53,26 @@ def frr_show(command: str) -> list[str]:
     return ["vtysh", "-c", command]
 
 
-def command_line(argv, username: str) -> str:
-    """The exact remote command for ``argv``: shell-quoted tokens, ``sudo -n --`` for the privileged programs."""
+def command_line(argv, username: str, privilege_wrapper: str = "") -> str:
+    """The exact remote command for ``argv``: shell-quoted tokens, ``sudo -n --`` for the privileged programs (through the device's
+    declared ``privilege_wrapper`` when it has one)."""
     if not argv or not all(isinstance(token, str) and _TOKEN.fullmatch(token) for token in argv):
         raise ExecutorError("UNSUPPORTED")
-    prefix = ["sudo", "-n", "--"] if username not in ("root", BROKER_USERNAME) and argv[0] in PRIVILEGED else []
+    if privilege_wrapper and not _WRAPPER.fullmatch(privilege_wrapper):
+        raise ExecutorError("NOT_CONFIGURED")
+    prefix = []
+    if username not in ("root", BROKER_USERNAME) and argv[0] in PRIVILEGED:
+        prefix = ["sudo", "-n", "--", privilege_wrapper] if privilege_wrapper else ["sudo", "-n", "--"]
     return shlex.join([*prefix, *argv])
 
 
 class LinuxSession:
     """One open SSH connection; ``run(argv, timeout) -> (exit status, stdout)``."""
 
-    def __init__(self, client, username: str, host_key: str = ""):
+    def __init__(self, client, username: str, host_key: str = "", privilege_wrapper: str = ""):
         self._client = client
         self.username = username
+        self.privilege_wrapper = privilege_wrapper
         # Provenance: the fingerprint the peer actually presented, set only by ``connect_found`` after it matched the pin.
         # Sessions built any other way carry no host-key evidence (never invented).
         self.host_key = host_key
@@ -73,7 +82,7 @@ class LinuxSession:
         return bool(self.host_key)
 
     def run(self, argv, timeout: float) -> tuple[int, str]:
-        command = command_line(argv, self.username)
+        command = command_line(argv, self.username, self.privilege_wrapper)
         import paramiko
 
         try:
@@ -115,8 +124,11 @@ def target(device_name: str, *, purpose: str = "WRITE") -> dict:
     pin = str(entry.get("ssh_host_key") or "")
     if not account["username"] or not account["ssh_key_ref"] or not account["address"] or not _FINGERPRINT.fullmatch(pin):
         raise ExecutorError("NOT_CONFIGURED")
+    wrapper = str(entry.get("privilege_wrapper") or "")
+    if wrapper and not _WRAPPER.fullmatch(wrapper):
+        raise ExecutorError("NOT_CONFIGURED")
     return {"address": account["address"], "username": account["username"], "ssh_key_ref": account["ssh_key_ref"], "host_key": pin,
-            "port": int(entry.get("ssh_port") or 22)}
+            "port": int(entry.get("ssh_port") or 22), "privilege_wrapper": wrapper}
 
 
 def _verified_route(device_name: str, management: dict, entry: dict) -> bool:
@@ -186,4 +198,4 @@ def connect_found(found: dict, *, timeout: float, observe_host_key: bool = True)
     except (paramiko.SSHException, OSError, EOFError) as exc:          # includes HOST_KEY_MISMATCH
         client.close()
         raise ExecutorError("CONNECTION_FAILED") from exc
-    return LinuxSession(client, found["username"], host_key=presented)
+    return LinuxSession(client, found["username"], host_key=presented, privilege_wrapper=found.get("privilege_wrapper", ""))
