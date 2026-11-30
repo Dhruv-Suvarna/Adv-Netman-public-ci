@@ -262,6 +262,8 @@ BLOCKERS = {
     "ISOLATION_NOT_ENFORCED": ("The isolation policy is not enforced on the upstream.", "Apply and verify the policy first."),
     "ISOLATION_NOT_VERIFIED": ("The isolation policy is not verified.", "Verify enforcement (read-back, routing, management plane and traffic)."),
     "ISOLATION_DRIFTED": ("The upstream no longer holds the enforced isolation policy.", "Investigate the drift; re-apply through a new governed Change."),
+    "ISOLATION_DEVICE_NOT_RETIRED": ("The policy's device is not decommissioned or withdrawn.", "Only a retired device's stale policy may be closed this way; release a live policy through production admission."),
+    "ISOLATION_STILL_PRESENT": ("The upstream still holds (part of) the policy.", "Nothing was changed. Release or remove the policy on the upstream through a governed Change, then retire the record again."),
     "ISOLATION_UNCERTAIN": ("The isolation state of the upstream is uncertain.", "Reconcile by reading the upstream before anything else."),
     "ISOLATION_TRAFFIC_UNVERIFIED": ("No traffic evidence proves enforcement at the upstream port.",
                                      "Run the verification with a traffic probe source; read-back alone never verifies isolation."),
