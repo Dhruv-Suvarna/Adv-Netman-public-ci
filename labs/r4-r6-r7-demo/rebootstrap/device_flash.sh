@@ -48,14 +48,14 @@ case "$1" in
     sudo -n tar -C "$FLASH" -cpf "$out" .
     sudo -n chown "$(id -u):$(id -g)" "$out"; chmod 0600 "$out"
     tar -C "$stage" -rpf "$out" ./nmas-recovery-running-config; rm -rf "$stage"
-    tar -tf "$out" | grep -qx './startup-config' || { echo "REFUSED: archive has no startup-config" >&2; exit 3; }
+    tar -tf "$out" | grep -x './startup-config' >/dev/null || { echo "REFUSED: archive has no startup-config" >&2; exit 3; }
     echo "$upper archived $(sha256sum "$out" | cut -c1-16) entries=$(tar -tf "$out" | wc -l)";;
   wipe) wipe; echo "$upper wiped (identity kept: ceos-config); container stopped";;
   start) docker start "$CONTAINER" >/dev/null; echo "$upper started";;
   stop) docker stop -t 20 "$CONTAINER" >/dev/null; echo "$upper stopped";;
   restore)
     archive=${3:?archive path}
-    tar -tf "$archive" | grep -qx './startup-config' || { echo "REFUSED: not a flash archive with a startup-config" >&2; exit 3; }
+    tar -tf "$archive" | grep -x './startup-config' >/dev/null || { echo "REFUSED: not a flash archive with a startup-config" >&2; exit 3; }
     wipe
     sudo -n tar -C "$FLASH" -xpf "$archive"
     if [ -f "$FLASH/nmas-recovery-running-config" ]; then

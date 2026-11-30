@@ -34,7 +34,7 @@ table ip nmas_demo_mgmt {
   chain output { type nat hook output priority dstnat; policy accept; }
 }
 EOF
-    sudo -n nft list chain ip nmas_demo_mgmt output | grep -q "ip daddr $addr tcp dport 22 " || \
+    sudo -n nft list chain ip nmas_demo_mgmt output | grep "ip daddr $addr tcp dport 22 " >/dev/null || \
       sudo -n nft add rule ip nmas_demo_mgmt output ip daddr "$addr" tcp dport 22 meta skuid 1001 dnat to "$SERVICE:$port"
     if [ -z "$(proxy_pids "$port" "$addr")" ]; then
       sudo -n nsenter -t "$SVC" -n --setuid 1001 --setgid 1001 env HOME=/home/student setsid nohup /usr/bin/python3 "$PROXY" \
@@ -60,7 +60,7 @@ EOF
     sleep 2
     sudo -n bash -c 'set -a; . /etc/nmas/nmas-web.env; set +a; cd "$1"; exec setsid nohup nsenter -t "$2" -n --setuid 1001 --setgid 1001 env HOME=/home/student /home/student/Scripts/.venv/bin/python manage.py nmas_ztp serve --network "$3" --no-tftp > "$4" 2>&1 < /dev/null &' _ "$PROD" "$SVC" "$network" "$log"
     sleep 4
-    sudo -n nsenter -t "$SVC" -n ss -ltnpH "src $SERVICE:8080" | grep -q python || { echo "serve did not start (see $log)" >&2; exit 4; }
+    sudo -n nsenter -t "$SVC" -n ss -ltnpH "src $SERVICE:8080" | grep python >/dev/null || { echo "serve did not start (see $log)" >&2; exit 4; }
     echo "production serve for $network on $SERVICE:8080";;
   unserve)
     for pid in $(pgrep -f "manage.py nmas_ztp serve --network" || true); do
