@@ -1,0 +1,15 @@
+{
+ "interfaces": [
+  "eth4",
+  "eth4.251",
+  "MGMT"
+ ],
+ "show_commands": [
+  "show running-config",
+  "show ip ospf neighbor json",
+  "show ipv6 ospf6 neighbor json",
+  "show version"
+ ],
+ "capability_probe": "table inet nmas_iso_capability_probe {\n  chain forward {\n    type filter hook forward priority filter; policy accept;\n    iifname \"lo\" counter drop\n  }\n  chain input {\n    type filter hook input priority filter; policy accept;\n    iifname \"lo\" udp dport 67 accept\n  }\n  chain output {\n    type filter hook output priority filter; policy accept;\n    oifname \"lo\" icmpv6 type { nd-router-advert } accept\n  }\n}",
+ "log": "/var/log/nmas-isolation-priv.log"
+}
