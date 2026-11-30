@@ -1,0 +1,70 @@
+{
+  "device_lifecycle": "ISOLATED",
+  "execution": {
+    "outcome": "POSTCHECK_FAILED_ROLLED_BACK",
+    "summary": {
+      "applied": 12,
+      "compensated": 12,
+      "compensation": "SUCCEEDED",
+      "devices": 1,
+      "failed": 0,
+      "outcome": "POSTCHECK_FAILED_ROLLED_BACK",
+      "postcheck": "FAIL",
+      "unapplied": 0
+    }
+  },
+  "record": "COM-000003",
+  "run": {
+    "failure": {
+      "blockers": [],
+      "code": "POSTCHECK_NOT_PASSING",
+      "device_digest_after": "6cc2e763f94e07f47009dd925b1c9f0ec5ebe10e0e01a71033a889ce3e2e025f",
+      "device_restored": true,
+      "execution_run_id": "b2f31fd6-4d48-48a9-b380-ba16485a9101",
+      "message": "The postcheck did not confirm the intended state.",
+      "outcome": "POSTCHECK_FAILED_ROLLED_BACK",
+      "reconciliation": {
+        "clean": true,
+        "netbox": [
+          {
+            "id": 1002,
+            "kind": "ip_address",
+            "name": "10.254.251.2/30",
+            "released": true
+          },
+          {
+            "id": 1001,
+            "kind": "interface",
+            "name": "Ethernet1.251",
+            "released": true
+          },
+          {
+            "id": 1000,
+            "kind": "device",
+            "name": "R6",
+            "released": true
+          }
+        ],
+        "registry": "RETIRED"
+      },
+      "stage": "PROVISION"
+    },
+    "status": "ROLLED_BACK"
+  },
+  "running_after": "\n> show running-config\n! Command: show running-config at line 1\n! device: R6 (cEOSLab, EOS-4.36.2F-49692632.4362F.1 (engineering build))\n!\nno aaa root\n!\n!\nno service interface inactive port-id allocation disabled\n!\nservice routing protocols model multi-agent\n!\nhostname R6\n!\nspanning-tree mode mstp\n!\nsystem l1\n   unsupported speed action error\n   unsupported error-correction action error\n!\nvrf instance MGMT\n   description NMAS management VRF\n!\naaa authorization exec default local\n!\ninterface Ethernet1\n   description NMAS bootstrap uplink ZTP-000001\n   no switchport\n   ip address 10.254.98.2/29\n!\ninterface Ethernet1.251\n   description NMAS management channel MCH-000001\n   encapsulation dot1q vlan 251\n   vrf MGMT\n   ip address 10.254.251.2/30\n!\ninterface Ethernet2\n   no switchport\n!\ninterface Ethernet2.251\n   description NMAS management transit MCH-000001\n   encapsulation dot1q vlan 251\n   vrf MGMT\n   ip address 10.254.251.5/30\n!\nip access-list NMAS-BOOTSTRAP-MGMT\n   10 permit tcp host 10.254.92.2 any eq ssh\n!\nip access-list NMAS-MGMT-VRF\n   10 permit tcp host 192.168.200.100 any eq ssh\n!\nno ip routing\nip routing vrf MGMT\n!\nip route 10.254.92.0/30 10.254.98.1\nip route vrf MGMT 192.168.200.100/32 10.254.251.1\n!\nmanagement ssh\n   ip access-group NMAS-MGMT-VRF vrf MGMT in\n   ip access-group NMAS-BOOTSTRAP-MGMT in\n   !\n   vrf MGMT\n      no shutdown\n!\nend",
+  "steps": [
+    {
+      "codes": [
+        "COMMISSIONING_CONFIG_NOT_APPLIED"
+      ],
+      "detail": {},
+      "ok": false,
+      "state": "ABORTED"
+    }
+  ],
+  "transport": {
+    "address": "10.254.251.2",
+    "problems": [],
+    "via": "MPATH-000002"
+  }
+}

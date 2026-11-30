@@ -46,6 +46,21 @@ def map_dependencies(graph: dict, specs: list, node_to_key: dict, *, skipped_nod
         if spec.parent_key:
             add(spec.key, spec.parent_key, "REQUIRES", "address-family activation requires the neighbor definition")
 
+    # an IPv4 SECONDARY address needs its interface's primary first: a secondary sent to an interface without a primary does
+    # not survive on cEOS (found in the recoverable re-bootstrap fixture: secondary first, then primary -> only the primary
+    # was configured and the postcheck failed)
+    def address(spec):          # -> (device, interface, secondary) of an IPv4 address Configlet, else None
+        facts = getattr(spec, "facts", None) or {}
+        if getattr(spec, "object_type", "") != "address" or facts.get("family") != 4:
+            return None
+        return spec.device, facts.get("interface"), facts.get("role") == "SECONDARY"
+
+    primaries = {found[:2]: spec.key for spec in specs if (found := address(spec)) and not found[2]}
+    for spec in specs:
+        found = address(spec)
+        if found and found[2] and found[:2] in primaries:
+            add(spec.key, primaries[found[:2]], "REQUIRES", "a secondary address requires the interface's primary address")
+
     return {
         pair: {"edge_types": sorted(entry["edge_types"]), "reasons": sorted(entry["reasons"])}
         for pair, entry in sorted(edges.items())

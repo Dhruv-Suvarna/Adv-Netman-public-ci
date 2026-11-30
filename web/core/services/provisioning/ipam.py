@@ -102,21 +102,28 @@ def vlan_policy_blockers(parsed: dict, *, disposable: bool) -> list[dict]:
 
 
 # --- planning (read-only) ------------------------------------------------------------------------------------------------------
-def plan(run, gateway, *, registry_names=()) -> tuple[dict, list[dict]]:
-    """-> (plan document, blockers).  Reads NetBox; writes nothing."""
+def plan(run, gateway, *, registry_names=(), reuse_device_id=None) -> tuple[dict, list[dict]]:
+    """-> (plan document, blockers).  Reads NetBox; writes nothing.
+
+    ``reuse_device_id``: the NetBox device of this device's DECOMMISSIONED predecessor (its lineage).  A re-bootstrapped device keeps
+    its NetBox record instead of colliding with it: the name is not a conflict when NetBox's device of that name IS that object (by
+    id, never by name alone), and addresses already held by it are its own.  Any other holder still conflicts."""
     parsed, blockers = parse_management(run.management or {})
     if blockers:
         return {}, blockers
     blockers = vlan_policy_blockers(parsed, disposable=run.disposable)
     name = run.device_name
     try:
-        if name in inventory_names() or name in set(registry_names) or gateway.device_exists(name):
+        reuse = None
+        if reuse_device_id is not None and gateway.device_id(name) == int(reuse_device_id):
+            reuse = int(reuse_device_id)
+        if name in inventory_names() or name in set(registry_names) or (reuse is None and gateway.device_exists(name)):
             blockers.append(blocker("NAME_CONFLICT", name=name))
         taken = inventory_addresses()
         addresses, new_prefixes = [], []
         for address in parsed["addresses"]:
             host = str(address.ip)
-            holders = gateway.address_holders(host)
+            holders = [h for h in gateway.address_holders(host) if reuse is None or h.get("device") != name]
             if host in taken or holders:
                 blockers.append(blocker("MGMT_IP_DUPLICATE", address=host, holders=holders[:5]))
             if gateway.dhcp_ranges_containing(host):
@@ -139,6 +146,8 @@ def plan(run, gateway, *, registry_names=()) -> tuple[dict, list[dict]]:
         "addresses": addresses, "new_prefixes": sorted(set(new_prefixes)), "assignment": parsed["assignment"],
         "tags": [PROVISIONING_TAG, *([DISPOSABLE_TAG] if run.disposable else [])],
     }
+    if reuse is not None:
+        document["reuse"] = {"device_id": reuse}
     return document, blockers
 
 
@@ -147,6 +156,9 @@ def release(gateway, created: list) -> list[dict]:
     """Delete, newest first, exactly the objects recorded in ``created``.  Never raises: every object's fate is reported."""
     report = []
     for item in reversed(list(created or [])):
+        if item.get("reused"):                  # the lineage's own NetBox objects: never deleted by a rollback of this run
+            report.append({**item, "released": True, "kept": True})
+            continue
         try:
             gateway.delete(item["kind"], item["id"])
             report.append({**item, "released": True})
@@ -159,22 +171,31 @@ def reserve(document: dict, gateway, *, provenance: dict) -> dict:
     """Create the planned objects.  -> {"created": [{kind, id, name}], "device_id", ...}.  Compensates and raises on any failure."""
     created: list[dict] = []
 
-    def record(kind, obj_id, name):
-        created.append({"kind": kind, "id": obj_id, "name": name})
+    def record(kind, obj_id, name, reused=False):
+        created.append({"kind": kind, "id": obj_id, "name": name, **({"reused": True} if reused else {})})
         return obj_id
 
+    reuse = (document.get("reuse") or {}).get("device_id")
     try:
         for prefix in document["new_prefixes"]:
             record("prefix", gateway.create_prefix(prefix, tags=document["tags"], provenance=provenance), prefix)
         device = document["device"]
-        device_id = record("device", gateway.create_device(device, tags=document["tags"], provenance=provenance), device["name"])
+        if reuse is not None:
+            device_id = record("device", int(reuse), device["name"], reused=True)
+        else:
+            device_id = record("device", gateway.create_device(device, tags=document["tags"], provenance=provenance), device["name"])
         interface_ids = {}
         for interface in document["interfaces"]:
-            interface_ids[interface["name"]] = record(
+            found = gateway.interface_id(device_id, interface["name"]) if reuse is not None else None
+            interface_ids[interface["name"]] = record("interface", found, interface["name"], reused=True) if found is not None else record(
                 "interface", gateway.create_interface(device_id, interface, tags=document["tags"]), interface["name"])
         for address in document["addresses"]:
-            record("ip_address", gateway.create_address(address, interface_ids[address["interface"]], tags=document["tags"],
-                                                        provenance=provenance), address["address"])
+            found = gateway.address_id(address["address"], interface_ids[address["interface"]]) if reuse is not None else None
+            if found is not None:
+                record("ip_address", found, address["address"], reused=True)
+            else:
+                record("ip_address", gateway.create_address(address, interface_ids[address["interface"]], tags=document["tags"],
+                                                            provenance=provenance), address["address"])
     except Exception as exc:  # noqa: BLE001 - any failure (NetBox, model, transport) rolls the reservation back
         raise ReservationFailed(release(gateway, created), created) from exc
     return {"created": created, "device_id": device_id, "device_name": device["name"], "status": "planned"}
@@ -233,6 +254,27 @@ class NetboxGateway:
     # reads
     def device_exists(self, name):
         return self._guard(lambda: bool(list(self.client.dcim.devices.filter(name=name))))
+
+    def device_id(self, name):
+        """NetBox's device of exactly that name (its id), or None."""
+        def read():
+            found = list(self.client.dcim.devices.filter(name=name))
+            return int(found[0].id) if len(found) == 1 else None
+        return self._guard(read)
+
+    def interface_id(self, device_id, name):
+        def read():
+            found = list(self.client.dcim.interfaces.filter(device_id=device_id, name=name))
+            return int(found[0].id) if len(found) == 1 else None
+        return self._guard(read)
+
+    def address_id(self, address, interface_id):
+        """The address object already assigned to that interface (the lineage's own), or None."""
+        def read():
+            found = [r for r in self.client.ipam.ip_addresses.filter(address=address)
+                     if getattr(r, "assigned_object_id", None) == interface_id]
+            return int(found[0].id) if len(found) == 1 else None
+        return self._guard(read)
 
     def address_holders(self, host):
         def read():

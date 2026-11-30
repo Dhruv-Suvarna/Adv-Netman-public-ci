@@ -327,6 +327,25 @@ BLOCKERS = {
     "RESTORATION_CONFLICT": ("The restoration would conflict with the current network or registry.", "Read the conflict."),
     "RESTORATION_REENROLLMENT_REQUIRED": ("The device's identity or admission cannot be re-established from evidence.",
                                           "Re-enroll it through ZTP, isolation, commissioning and admission."),
+    # recoverable re-bootstrap (lifecycle.register_rebootstrap, management.channel, commissioning transport safety)
+    "REBOOTSTRAP_PREDECESSOR_INVALID": ("Only a DECOMMISSIONED registration with a VERIFIED hardware identity can be re-bootstrapped.",
+                                        "Decommission the device first; an unverified identity must be enrolled as a new device."),
+    "REBOOTSTRAP_REGISTRY_FOREIGN": ("An active provisioning-registry entry or open provisioning run of this name does not belong to the device's lineage.",
+                                     "Resolve the foreign entry; NMAS only retires its own lineage's entries."),
+    "MCH_STATE_INVALID": ("The management channel is not in a state this action applies to.", "Follow the documented order."),
+    "MCH_SELF_APPROVAL": ("The planner cannot approve their own management channel.", "A different authorized operator must approve."),
+    "MCH_CONFIRMATION_MISMATCH": ("The confirmation does not match the channel's binding digest.", "Re-read the plan and confirm its digest."),
+    "MCH_PRECONDITION": ("The device is not ready for its management channel.", "Read the reasons; the channel needs an isolated, "
+                         "identity-verified device with a completed service-credential transition and a trusted upstream."),
+    "MCH_OPEN_EXISTS": ("A management channel is already open for this device.", "Finish, reconcile or cancel it first."),
+    "MCH_APPLY_FAILED": ("The device refused the management channel configuration.", "Nothing was confirmed; read the step record."),
+    "MCH_PATH_UNHEALTHY": ("The management path over the new channel did not verify HEALTHY.",
+                           "The device restores its previous configuration by itself; fix the path and plan again."),
+    "COMMISSIONING_MANAGEMENT_STALE": ("The commissioning run was bound to a management address the device is no longer managed on "
+                                       "(e.g. the bootstrap lease, before its management channel existed).",
+                                       "Abort this commissioning and open a new one: it binds the current management address."),
+    "COMMISSIONING_TRANSPORT_READDRESS": ("The candidate re-addresses the interface NMAS reaches the device on, and no other HEALTHY "
+                                          "management path exists.", "Bring up the device's management channel (MCH) first."),
 }
 
 

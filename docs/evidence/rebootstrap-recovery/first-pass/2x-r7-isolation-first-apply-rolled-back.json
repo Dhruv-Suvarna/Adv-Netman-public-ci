@@ -1,0 +1,42 @@
+{
+ "policy": "ISO-000002",
+ "upstream": "R6:Ethernet2",
+ "state_after": "REQUIRED",
+ "failure": {
+  "code": "ISOLATION_APPLY_FAILED",
+  "outcome": "FAILED_ROLLED_BACK",
+  "restored": true,
+  "blockers": [
+   "APPLY_FAILED"
+  ]
+ },
+ "finding": "cEOS 4.36.2F refuses 'ip access-group <acl> in' on a subinterface ('% Unavailable command (not supported on this hardware platform)'); the egress form is accepted",
+ "device_after": "no isolation ACL or attachment left on R6 (the governed transaction restored the pre-state)",
+ "fix": "the child's ingress filter is attached outbound on the management VRF's only other member (R6 Ethernet1.251)",
+ "second_attempt": {
+  "state_after": "REQUIRED",
+  "failure": {
+   "code": "ISOLATION_APPLY_FAILED",
+   "outcome": "POSTCHECK_FAILED_ROLLED_BACK",
+   "restored": true,
+   "blockers": [
+    "POSTCHECK_FAILED"
+   ]
+  },
+  "finding": "the EOS L2 postcheck refused ANY subinterface of the port, including the declared management child Ethernet2.251",
+  "fix": "isolation.service.eos_undeclared_children: only the declared child, still on its planned VLAN/VRF with the VRF's planned members"
+ },
+ "third_attempt": {
+  "state_after": "REQUIRED",
+  "failure": {
+   "code": "ISOLATION_APPLY_FAILED",
+   "outcome": "POSTCHECK_FAILED_ROLLED_BACK",
+   "restored": true,
+   "blockers": [
+    "POSTCHECK_FAILED"
+   ]
+  },
+  "finding": "routing postcheck counted R6's own connected SECONDARY (R7's bootstrap gateway 10.254.99.1/29) as a leaked route: secondaries were read but not treated as the port's own addresses",
+  "fix": "eos.port_ipv4 (primaries + secondaries) for the route-leak exclusion, the management-plane denial, OSPF/RIP coverage and BGP neighbours"
+ }
+}

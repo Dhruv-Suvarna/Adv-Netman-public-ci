@@ -52,3 +52,4 @@ labs/phase9-option82-isolated/runtime/
 labs/decommission-isolated/runtime/
 labs/managed-scope-isolated/runtime/
 labs/frr-isolation-isolated/runtime/
+labs/rebootstrap-recovery-isolated/runtime/

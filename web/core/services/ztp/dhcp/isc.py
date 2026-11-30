@@ -72,11 +72,24 @@ class IscDhcpProvider(DhcpProvider):
                 out.append(f"  option {name} {rendered};")
             out.append("}")
         out.append(f"subnet {service.network_address} netmask {service.netmask} {{ }}  # NMAS bootstrap-service link (no pool)")
-        out.append(f"subnet {subnet.network_address} netmask {subnet.netmask} {{")
-        out.append(f"  option routers {ipaddress.IPv4Address(policy.gateway)};")
+        links = [ipaddress.IPv4Network(link) for link in policy.relay_links]
+        if any(link.overlaps(subnet) or link.overlaps(service) for link in links):
+            raise ProviderError("BOOTSTRAP_NETWORK_INVALID", "a relay link overlaps the bootstrap subnet or the service link")
+        indent = ""
+        if links:
+            # The relay's giaddr is its port's PRIMARY (production) address.  dhcpd selects the shared network from it and
+            # allocates only from the bootstrap subnet's class pools: the production link itself is declared without a pool.
+            out.append(f'shared-network "nmas-{check_value(policy.network)}" {{  # bootstrap subnet + relay links (giaddr)')
+            for link in links:
+                out.append(f"  subnet {link.network_address} netmask {link.netmask} {{ }}  # relay link (production addressing; never leased)")
+            indent = "  "
+        out.append(f"{indent}subnet {subnet.network_address} netmask {subnet.netmask} {{")
+        out.append(f"{indent}  option routers {ipaddress.IPv4Address(policy.gateway)};")
         for res in sorted(policy.reservations, key=lambda r: r.session_id):
-            out.append(f'  pool {{ allow members of "nmas-{res.session_id}"; range {res.address} {res.address}; }}')
-        out.append("}")
+            out.append(f'{indent}  pool {{ allow members of "nmas-{res.session_id}"; range {res.address} {res.address}; }}')
+        out.append(f"{indent}}}")
+        if links:
+            out.append("}")
         return "\n".join(out) + "\n"
 
     def validate(self, text: str) -> dict:

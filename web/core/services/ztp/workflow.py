@@ -116,6 +116,8 @@ def generate_enrollment_key(key_types, comment: str) -> tuple[str, str, str]:
 def context_for(session, *, locked_password_hash: str = "") -> BootstrapContext:
     network, attachment = session.network, session.authorization.attachment
     relay = policy.relay_for(network, attachment.upstream_device) or network.gateway
+    if ipaddress.IPv4Address(relay) not in ipaddress.IPv4Network(network.ipv4_prefix):
+        relay = network.gateway      # the relay speaks from its production link (relay_link_prefixes): route via the bootstrap gateway
     return BootstrapContext(
         hostname=session.device.name, session_id=session.session_id, auth_id=session.authorization.auth_id,
         interface=attachment.local_interface, address=session.reserved_address,
