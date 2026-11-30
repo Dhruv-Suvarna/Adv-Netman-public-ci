@@ -448,7 +448,7 @@ class ServiceTests(Z.ZtpTestMixin, TestCase):
         self.assertEqual(iso.check_drift(policy, actor=L.APPROVER, access=self.access).policy.state, St.DRIFTED)
         return models.IsolationPolicy.objects.get(pk=policy.pk), table, partial
 
-    def test_retire_absent_closes_a_retired_devices_drifted_policy_whose_table_is_gone_without_writing(self):
+    def test_retire_closes_a_retired_devices_drifted_policy_whose_table_is_gone_read_only(self):
         policy, _table, _partial = self._drifted(remove_table=True)
         self._set_lifecycle(policy.device_id, models.DeviceLifecycleState.DECOMMISSIONED)
         tables, calls = dict(self.upstream.tables), len(self.upstream.calls)
