@@ -737,6 +737,11 @@ class Live:
         undo = [f"interface {port}", "no ipv6 ospf 99 area 0.0.0.10", "no ip ospf area 0.0.0.10", "no ipv6 enable", "exit",
                 "no router ospf 99", "no ipv6 router ospf 99"]
         before = sh("docker", "exec", spec["container"], "Cli", "-p", "15", "-c", "show running-config").stdout
+        lines = {line.strip() for line in before.splitlines()}
+        for enable in ("ip routing", "ipv6 unicast-routing"):   # a device that cannot route never really attempts to join
+            if enable not in lines:
+                add.insert(0, enable)
+                undo.append("no " + enable)
         sh("docker", "exec", spec["container"], "Cli", "-p", "15", "-c", "configure\n" + "\n".join(add) + "\nend")
         time.sleep(45)                                     # > 4 hello intervals and an OSPF dead interval's worth of attempts
         if spec["upstream"] == "R4":

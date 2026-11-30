@@ -52,14 +52,15 @@ EOF
     echo "transport down: $addr";;
   serve)
     network=${2:?network}; log=${3:?logfile}
-    for pid in $(sudo -n nsenter -t "$SVC" -n ss -ltnpH "sport = :8080" | grep -o 'pid=[0-9]*' | cut -d= -f2); do
+    # only the listener on THIS service address (Lab 9's bootstrap service 10.254.84.2 shares the namespace)
+    for pid in $(sudo -n nsenter -t "$SVC" -n ss -ltnpH "src $SERVICE:8080" | grep -o 'pid=[0-9]*' | cut -d= -f2); do
       echo "stopping the serve on $SERVICE:8080 (pid $pid, cwd $(sudo -n readlink /proc/$pid/cwd))"
       sudo -n kill "$pid"
     done
     sleep 2
     sudo -n bash -c 'set -a; . /etc/nmas/nmas-web.env; set +a; cd "$1"; exec setsid nohup nsenter -t "$2" -n --setuid 1001 --setgid 1001 env HOME=/home/student /home/student/Scripts/.venv/bin/python manage.py nmas_ztp serve --network "$3" --no-tftp > "$4" 2>&1 < /dev/null &' _ "$PROD" "$SVC" "$network" "$log"
     sleep 4
-    sudo -n nsenter -t "$SVC" -n ss -ltnpH "sport = :8080" | grep -q python || { echo "serve did not start (see $log)" >&2; exit 4; }
+    sudo -n nsenter -t "$SVC" -n ss -ltnpH "src $SERVICE:8080" | grep -q python || { echo "serve did not start (see $log)" >&2; exit 4; }
     echo "production serve for $network on $SERVICE:8080";;
   unserve)
     for pid in $(pgrep -f "manage.py nmas_ztp serve --network" || true); do
@@ -68,6 +69,6 @@ EOF
   status)
     sudo -n nft list chain ip nmas_demo_mgmt output 2>/dev/null | grep dnat || true
     pgrep -af "ssh_proxy.py --listen $SERVICE" || true
-    sudo -n nsenter -t "$SVC" -n ss -ltnpH "sport = :8080" || true;;
+    sudo -n nsenter -t "$SVC" -n ss -ltnpH "src $SERVICE:8080" || true;;
   *) sed -n '2,16p' "$0"; exit 2;;
 esac
