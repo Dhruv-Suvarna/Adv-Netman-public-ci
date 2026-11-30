@@ -374,7 +374,7 @@ class Live:
         record.refresh_from_db()
         out["execute"] = {"ok": executed.ok, "codes": executed.codes, "outcome": executed.detail.get("outcome"), "state": record.state}
         assert executed.ok, out["execute"]
-        out["device_after"] = models.ManagedDevice.objects.filter(pk=dev.pk).values("device_id", "lifecycle_state").first()
+        out["device_after"] = models.ManagedDevice.objects.filter(pk=dev.pk).values("pk", "lifecycle_state").first() | {"device_id": dev.device_id}
         return out
 
     def stage_decommission_r7(self):
