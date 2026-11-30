@@ -86,6 +86,34 @@ class RetiredTransportTests(NativeRestorationBase):
         self.assertIn("LIFECYCLE_STATE", transport.problems(self.device))
 
 
+class RetiredSuccessorTransportTests(NativeRestorationBase):
+    """A restored successor that is decommissioned again is restorable again (CHG-032: R6 / R7 were RESTORED successors)."""
+
+    def retire_successor(self):
+        self.retire()
+        successor = self.successor()
+        text = "hostname NEW1\n"
+        snapshot = models.DeviceConfigSnapshot.objects.create(
+            device=successor, purpose=models.DeviceConfigSnapshot.Purpose.DECOMMISSION_BASELINE, platform=successor.platform,
+            text=text, sha256=hashlib.sha256(text.encode()).hexdigest(), state_digest="d", captured_by=L.OPERATOR, source="test")
+        record = models.DecommissionRecord.objects.create(device=successor, reason="t", requested_by=L.OPERATOR, approved_by=L.APPROVER,
+                                                          state=models.DecommissionState.DECOMMISSIONED, baseline=snapshot)
+        force(successor, lifecycle_state=S.DECOMMISSIONED)
+        return successor, record, snapshot
+
+    def test_device_for_returns_the_decommissioned_successor_with_an_open_restoration(self):
+        successor, record, snapshot = self.retire_successor()
+        models.RestorationRecord.objects.create(decommission=record, device=successor, snapshot=snapshot, state=R.REQUESTED,
+                                                requested_by=L.OPERATOR)
+        self.assertEqual(transport.device_for(self.device.name).pk, successor.pk)
+        self.assertEqual(transport.problems(successor, purpose="WRITE"), [])
+        self.assertEqual(transport.credential_transition(successor).pk, transport.credential_transition(self.device).pk)
+
+    def test_device_for_returns_none_for_a_decommissioned_successor_without_restoration(self):
+        self.retire_successor()
+        self.assertIsNone(transport.device_for(self.device.name))
+
+
 class SuccessorTransportTests(NativeRestorationBase):
     def test_restored_successor_keeps_the_predecessor_transition(self):
         self.retire()
