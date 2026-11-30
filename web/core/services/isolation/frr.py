@@ -82,7 +82,7 @@ def chain_rules(port: str, bootstrap: dict) -> dict:
     if ipaddress.ip_network(prefix).version != 4 or ipaddress.ip_address(service).version != 4 or not 0 < http < 65536:
         raise RenderError("ISOLATION_BOOTSTRAP_NETWORK_MISMATCH", "an IPv4 bootstrap prefix, service and HTTP port are required")
     q = f'"{port}"'
-    return {
+    rules = {
         "forward": [f"iifname {q} ip saddr {prefix} ip daddr {service} tcp dport {http} accept",
                     # only REPLIES of an NMAS-initiated SSH session: a bare "tcp sport 22" let a device that forges its
                     # source port reach any port of the service host (found live, V2 Phase 9)
@@ -98,6 +98,31 @@ def chain_rules(port: str, bootstrap: dict) -> dict:
                    f"oifname {q} icmpv6 type {{ nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert }} accept",
                    f"oifname {q} counter drop"],
     }
+    for child in bootstrap.get("management_children") or ():
+        for chain, extra in child_rules(child).items():
+            rules[chain].extend(extra)
+    return rules
+
+
+def child_rules(child: dict) -> dict:
+    """The management-VRF child of the bootstrap port (``eth4.251`` in VRF ``MGMT``): while the device is untrusted it carries
+    ONLY NMAS's own SSH sessions -- NMAS -> device tcp/22 and the established replies -- and nothing reaches the upstream itself.
+
+    Linux VRF (verified live on the R4 build): a FORWARDED packet that entered a VRF slave is seen by the forward hook with the
+    VRF device as ``iifname``; one that leaves through the slave has the slave as ``oifname``.  The VRF must therefore have no
+    other slave (``build`` refuses one), so ``iifname <vrf>`` is exactly "from the child"."""
+    name, vrf = str(child.get("ifname") or ""), str(child.get("vrf") or "")
+    sources = [str(ipaddress.IPv4Address(s)) for s in child.get("nmas_sources") or ()]
+    if not _INTERFACE.fullmatch(name) or not _INTERFACE.fullmatch(vrf) or not sources:
+        raise RenderError("ISOLATION_PORT_SHARED", "a management child needs its interface, its VRF and NMAS's sources")
+    c, v = f'"{name}"', f'"{vrf}"'
+    forward = []
+    for source in sources:
+        forward.append(f"oifname {c} ip saddr {source} tcp dport {SSH_PORT} accept")
+        forward.append(f"iifname {v} ip daddr {source} tcp sport {SSH_PORT} ct state established,related accept")
+    forward += [f"iifname {v} counter drop", f"oifname {c} counter drop"]
+    return {"forward": forward, "input": [f"iifname {c} counter drop", f"iifname {v} counter drop"],
+            "output": [f"oifname {c} counter drop"]}
 
 
 def render_table(table: str, port: str, bootstrap: dict) -> list[str]:
@@ -116,6 +141,8 @@ def delete_statement(table: str) -> list[str]:
     return [f"delete table {FAMILY} {table}"]
 
 
+_CHILD_RULE = re.compile(r'^oifname "(?P<child>[^"]+)" ip saddr (?P<source>[0-9.]+) tcp dport 22 accept$')
+_CHILD_RETURN = re.compile(r'^iifname "(?P<vrf>[^"]+)" ip daddr [0-9.]+ tcp sport 22 ct state established,related accept$')
 _FIRST_RULE = re.compile(r'^iifname "(?P<port>[^"]+)" ip saddr (?P<prefix>[0-9./]+) ip daddr (?P<service>[0-9.]+) tcp dport (?P<http>\d+) accept$')
 
 
@@ -130,6 +157,18 @@ def parse_table(lines) -> dict | None:
         return None
     params = {"table": head.group(1), "port": first["port"],
               "bootstrap": {"prefix": first["prefix"], "service_address": first["service"], "http_port": int(first["http"])}}
+    children = {}
+    for line in body:
+        match = _CHILD_RULE.fullmatch(line.strip())
+        if match:
+            children.setdefault(match["child"], {"ifname": match["child"], "vrf": "", "nmas_sources": []})["nmas_sources"].append(match["source"])
+    for line in body:
+        match = _CHILD_RETURN.fullmatch(line.strip())
+        if match:
+            for child in children.values():
+                child["vrf"] = child["vrf"] or match["vrf"]
+    if children:
+        params["bootstrap"]["management_children"] = list(children.values())
     try:
         if render_table(params["table"], params["port"], params["bootstrap"]) != body:
             return None
@@ -204,6 +243,44 @@ def port_facts(snapshot: dict, port: str) -> dict:
     facts["ipv6"].sort()
     facts["default_route"] = any(r.get("dst") == "default" and r.get("dev") == port for r in (snapshot.get("routes4") or []) + (snapshot.get("routes6") or []))
     return facts
+
+
+def management_children(snapshot: dict, port: str, vlan, vrf: str, nmas_sources=()) -> tuple[list[dict], list[str]]:
+    """-> (declared management children of the port, names of every other child).  A child is declared only when it is an
+    802.1Q subinterface with the network's ``management_vlan``, enslaved to its ``management_vrf``, and that VRF has no other
+    slave (the forward hook names the VRF for its ingress: see ``child_rules``)."""
+    declared, undeclared = [], []
+    rows = [r for r in snapshot.get("links") or [] if r.get("link") == port and r.get("ifname") != port]
+    for row in sorted(rows, key=lambda r: str(r.get("ifname"))):
+        info = (row.get("linkinfo") or {})
+        vid = (info.get("info_data") or {}).get("id")
+        master = str(row.get("master") or "")
+        slaves = [r.get("ifname") for r in snapshot.get("links") or [] if str(r.get("master") or "") == master]
+        sources = sorted(str(s) for s in nmas_sources if ipaddress.ip_address(str(s)).version == 4)
+        if vlan and vrf and info.get("info_kind") == "vlan" and vid == int(vlan) and master == vrf and slaves == [row.get("ifname")] and sources:
+            declared.append({"ifname": str(row.get("ifname")), "vrf": vrf, "nmas_sources": sources})
+        else:
+            undeclared.append(str(row.get("ifname")))
+    return declared, undeclared
+
+
+def undeclared_children(intent: dict, snapshot: dict, port: str) -> list[str]:
+    """Children of the port the enforced intent does not declare -- or a declared one that no longer is the VLAN subinterface of
+    the port, enslaved to its VRF as that VRF's only slave (drift)."""
+    declared = {c["ifname"]: c for c in ((intent.get("bootstrap") or {}).get("management_children") or ())}
+    links = snapshot.get("links") or []
+    stray = []
+    for row in links:
+        name = str(row.get("ifname") or "")
+        if row.get("link") != port or name == port:
+            continue
+        child, info = declared.get(name), row.get("linkinfo") or {}
+        vid = (info.get("info_data") or {}).get("id")
+        master = str(row.get("master") or "")
+        slaves = [r.get("ifname") for r in links if str(r.get("master") or "") == master]
+        if not (child and info.get("info_kind") == "vlan" and name == f"{port}.{vid}" and master == child["vrf"] and slaves == [name]):
+            stray.append(name)
+    return sorted(stray)
 
 
 def relays_for(snapshot: dict, port: str, service: str) -> list[str]:
@@ -334,8 +411,11 @@ def build(*, device_id: str, upstream: str, interface: str, network, snapshot: d
     if interface == "lo" or port["kind"] in REFUSED_KINDS or port["master"]:
         problems.append(_problem("ISOLATION_PORT_NOT_ROUTED", f"{interface} is {port['kind'] or 'a link'}"
                                                               f"{' enslaved to ' + port['master'] if port['master'] else ''}: a dedicated routed port is required"))
-    if port["children"]:
-        problems.append(_problem("ISOLATION_PORT_SHARED", f"subinterfaces on {interface}: {port['children'][:4]}"))
+    children, undeclared = management_children(snapshot, interface, getattr(network, "management_vlan", None),
+                                               getattr(network, "management_vrf", ""), nmas_sources)
+    facts["management_children"] = children
+    if undeclared:
+        problems.append(_problem("ISOLATION_PORT_SHARED", f"undeclared subinterfaces on {interface}: {undeclared[:4]}"))
     if port["default_route"]:
         problems.append(_problem("ISOLATION_PORT_SHARED", f"the upstream's default route leaves through {interface}"))
     if not port["ipv4"]:
@@ -345,7 +425,11 @@ def build(*, device_id: str, upstream: str, interface: str, network, snapshot: d
     gateways = {str(ipaddress.ip_interface(a).ip) for a in port["ipv4"]}
     if prefix not in on_port or network.gateway not in gateways:
         problems.append(_problem("ISOLATION_BOOTSTRAP_NETWORK_MISMATCH", f"{interface} is not {network.gateway} on {prefix}"))
-    other = sorted(a for a in port["ipv4"] if str(ipaddress.ip_interface(a).network) != prefix)   # IPv6 on the port is dropped by the filter
+    links = [ipaddress.ip_network(p) for p in getattr(network, "relay_link_prefixes", None) or ()]
+    # the relay's own production address on a DECLARED relay link is the giaddr (relay_link_prefixes); the filter drops every
+    # flow of the port except DHCP / the bootstrap fetch / NMAS SSH whatever address the device uses
+    other = sorted(a for a in port["ipv4"] if str(ipaddress.ip_interface(a).network) != prefix
+                   and str(ipaddress.ip_interface(a).network) not in {str(link) for link in links})
     if other:
         problems.append(_problem("ISOLATION_PORT_SHARED", f"{interface} carries other addresses: {other[:4]}"))
     relays = relays_for(snapshot, interface, network.service_address)
@@ -370,6 +454,8 @@ def build(*, device_id: str, upstream: str, interface: str, network, snapshot: d
     if cut:
         problems.append(_problem("ISOLATION_MGMT_PLANE_EXPOSED", f"NMAS's own source {cut[0]} is routed through {interface}"))
     bootstrap = {"prefix": prefix, "service_address": network.service_address, "http_port": int(network.http_port)}
+    if children:                     # only when present: an existing policy keeps its earlier intent hash
+        bootstrap["management_children"] = children
     intent = {
         "schema": 1, "device": device_id,
         "upstream": {"device": upstream, "interface": interface, "platform": PLATFORM, "vrf": ""},
@@ -481,13 +567,15 @@ def config_findings(intent: dict, snapshot: dict, port: str) -> dict:
     """{kind: (ok, code, facts)} for READ_BACK, L2 and MANAGEMENT_PLANE of an enforced FRR policy."""
     ok, facts = read_back(intent, snapshot)
     current = port_facts(snapshot, port)
-    l2_ok = current["exists"] and not current["master"] and not current["children"] and current["kind"] not in REFUSED_KINDS \
+    stray = undeclared_children(intent, snapshot, port)
+    l2_ok = current["exists"] and not current["master"] and not stray and current["kind"] not in REFUSED_KINDS \
         and not current["default_route"]
     foreign = foreign_references(snapshot.get("nft_text") or "", intent["elements"]["PACKET_FILTER"]["table"], port)
     cut = lockout(snapshot, port)
     input_ok = facts["exact"] and "input" in (facts["hooks"].get("ip") or []) and "input" in (facts["hooks"].get("ip6") or [])
     return {"READ_BACK": (ok and not foreign, "ISOLATION_DRIFTED", {**facts, "foreign": foreign}),
-            "L2": (l2_ok, "ISOLATION_DRIFTED", {"kind": current["kind"], "master": current["master"], "children": current["children"]}),
+            "L2": (l2_ok, "ISOLATION_DRIFTED", {"kind": current["kind"], "master": current["master"], "children": current["children"],
+                                                "undeclared_children": stray}),
             "MANAGEMENT_PLANE": (input_ok and not cut, "ISOLATION_MGMT_PLANE_EXPOSED",
                                  {"input_chain_enforced": input_ok, "nmas_routed_via_port": cut})}
 

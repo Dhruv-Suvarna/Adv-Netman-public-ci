@@ -195,7 +195,10 @@ PATH_RULES: tuple[PathRule, ...] = (
                                       "docs/evidence/v2-phase9-closure/frr-isolation/**",
                                       # V2 Phase 8 closure: disposable-NetBox reconciliation and path-aware telemetry live proofs
                                       "web/core/tests/live_netbox_reconcile_fixture.py", "web/core/tests/live_dynamic_telemetry_fixture.py",
-                                      "docs/evidence/v2-phase8-closure/**")),
+                                      "docs/evidence/v2-phase8-closure/**",
+                                      # recoverable (re)bootstrap: chain status, lineage registration, management channel + its fixture
+                                      "web/core/management/commands/nmas_recovery.py", "web/core/tests/live_rebootstrap_recovery_fixture.py",
+                                      "labs/rebootstrap-recovery-isolated/**", "docs/evidence/rebootstrap-recovery/**")),
     PathRule("management_vrf", (f"{_SVC}/management/vrf.py", f"{_SVC}/management/capability_evidence.py", f"{_SVC}/validation/management_vrf.py")),
     PathRule("device_management", (f"{_SVC}/management/**", "web/core/management_views.py", "web/core/management/commands/nmas_management.py",
                                    "web/core/templates/core/provisioning/management_device.html",

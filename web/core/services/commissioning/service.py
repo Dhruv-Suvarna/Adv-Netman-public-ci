@@ -135,6 +135,9 @@ def management_of(device, policy) -> dict:
     session = session_of(device)
     if session is None:
         return {}
+    channel = models.ManagementChannel.objects.filter(device=device, state=models.ManagementChannelState.COMPLETE).order_by("-id").first()
+    if channel is not None:     # the stable management-VRF channel, not the bootstrap lease commissioning is about to replace
+        return {"interface": f"{channel.parent_interface}.{channel.vlan}", "ipv4": channel.address, "assignment": "static"}
     prefixlen = ipaddress.ip_network(session.network.ipv4_prefix).prefixlen
     return {"interface": policy.attachment.local_interface, "ipv4": f"{session.reserved_address}/{prefixlen}", "assignment": "static"}
 
@@ -255,6 +258,11 @@ def readiness(record, *, approved: bool = False) -> tuple[list[dict], dict]:
     states = (S.READY_FOR_COMMISSIONING, S.COMMISSIONING) if approved else (S.ISOLATED, S.READY_FOR_COMMISSIONING)
     _check(rows, "lifecycle", device.lifecycle_state in states and device.admission_state == models.ProductionAdmissionState.NOT_ADMITTED,
            "COMMISSIONING_DEVICE_NOT_ISOLATED", device.lifecycle_state)
+    survives, via, detail = transport_survives(device, session, run)
+    _check(rows, "transport_survives_candidate", survives, "COMMISSIONING_TRANSPORT_READDRESS", detail)
+    bound, current = _management_key((run.management if run else None) or {}), _management_key(management_of(device, policy))
+    _check(rows, "management_binding_current", run is not None and bound == current, "COMMISSIONING_MANAGEMENT_STALE",
+           f"run bound {bound or '-'}; the device is now managed on {current or '-'}")
     stages = CANDIDATE_APPROVED if approved else CANDIDATE_READY
     _check(rows, "production_candidate", run is not None and run.status in stages and bool(run.candidate_hash), "COMMISSIONING_CONFIG_NOT_APPLIED",
            f"{getattr(run, 'prov_id', '')} {getattr(run, 'status', '')}: validated, planned and prechecked through the ordinary provisioning stages")
@@ -273,10 +281,55 @@ def readiness(record, *, approved: bool = False) -> tuple[list[dict], dict]:
                       "enforced_digest": policy.enforced_digest},
         "dependencies": sorted(f"{d.upstream.name}:{d.kind}" for d in models.CommissioningDependency.objects.select_related("upstream").filter(
             device=device, state=models.DependencyState.ACTIVE)),
+        "transport": {"via": via},
         "candidate": {"prov_id": getattr(run, "prov_id", ""), "candidate_hash": getattr(run, "candidate_hash", ""),
                       "plan": str(getattr(run, "plan_id", "") or ""), "change": getattr(getattr(run, "change", None), "change_id", "")},
     }
     return rows, evidence
+
+
+def _management_key(management: dict) -> tuple:
+    """The identity of a management binding: (interface, IPv4 address without its length)."""
+    address = str((management or {}).get("ipv4") or "").split("/", 1)[0]
+    return (str((management or {}).get("interface") or ""), address) if address or (management or {}).get("interface") else ()
+
+
+def _interface_addresses(text: str, interface: str) -> tuple[list[str], bool]:
+    """(``ip address`` values set under ``interface <name>`` in ``text``, whether the block removes its address)."""
+    found, removed, inside = [], False, False
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not raw.startswith(" ") and line:
+            inside = line == f"interface {interface}"
+            continue
+        if inside and line.startswith("ip address ") and len(line.split()) >= 3:
+            found.append(line.split()[2])
+        elif inside and line in ("no ip address", "ip address dhcp"):
+            removed = True
+    return found, removed
+
+
+def transport_survives(device, session, run) -> tuple[bool, str, str]:
+    """-> (ok, via, detail).  The device must stay reachable THROUGH its own commissioning: a candidate that changes or removes
+    the address of the interface NMAS currently reaches it on (its ZTP lease) is refused unless the transport already runs over
+    another HEALTHY management path (``management.channel`` -> ``transport.management_path``)."""
+    if session is None or transport.credential_transition(device) is None:
+        return True, "", "no transport yet (other checks refuse)"
+    path = transport.management_path(device)
+    if path is not None:
+        return True, path.path_id, f"NMAS reaches the device over {path.path_id} ({path.vrf or path.path_type}), not its bootstrap address"
+    interface = session.authorization.attachment.local_interface
+    lease = str(session.reserved_address)
+    plan = getattr(run, "plan", None) if run is not None else None
+    if plan is None:
+        return True, "BOOTSTRAP", "no planned candidate yet (the production_candidate check refuses)"
+    for configlet in plan.configlets.order_by("sequence"):
+        addresses, removed = _interface_addresses(configlet.rendered_config or "", interface)
+        changed = [a for a in addresses if a.split("/")[0] != lease]
+        if removed or changed:
+            return False, "BOOTSTRAP", (f"{configlet.cfg_id} re-addresses {interface} (NMAS's only path, {lease}) to "
+                                        f"{(changed or ['none'])[0]} and the device has no HEALTHY management path: bring up its management channel first")
+    return True, "BOOTSTRAP", f"the candidate keeps {interface} {lease}"
 
 
 def digest(evidence: dict) -> str:

@@ -68,17 +68,32 @@ def eligibility(device) -> dict:
         reasons.append("NOT_ADMITTED")
     endpoint = resolve.endpoint(device.name) if not reasons else None
     path = None
+    commissioning = None
+    if endpoint is None and not reasons:
+        reasons.append("MGMT_NO_USABLE_PATH")
     if endpoint is not None:
         if endpoint.source == resolve.LEGACY:
-            reasons.append("MGMT_PATH_NOT_REGISTERED")
+            # A natively onboarded device has a different, fully governed
+            # path: the pinned ZTP host key plus its retired-bootstrap SERVICE
+            # credential.  That transport remains valid after admission.
+            if device.origin in (models.DeviceOrigin.REGISTERED_NEW, models.DeviceOrigin.RESTORED):
+                from ..commissioning import transport
+
+                if not transport.problems(device, purpose="READ"):
+                    commissioning = transport.endpoint(device)
+                else:
+                    reasons.append("MGMT_NO_USABLE_PATH")
+            else:
+                reasons.append("MGMT_PATH_NOT_REGISTERED")
         elif endpoint.source != resolve.PATH:
             reasons.append("MGMT_NO_USABLE_PATH")
         else:
             path = models.ManagementPath.objects.filter(device=device, pk=int(endpoint.path_id.split("-")[-1])).first()
             if path is None:
                 reasons.append("MGMT_NO_USABLE_PATH")
-    return {"eligible": not reasons, "address": endpoint.address if path else "", "path": path,
-            "path_id": path.path_id if path else "", "reasons": reasons}
+    return {"eligible": not reasons, "address": commissioning["address"] if commissioning else endpoint.address if path else "",
+            "path": path, "path_id": path.path_id if path else f"commissioning:{commissioning['transition']}" if commissioning else "",
+            "credential_ref": commissioning["credential"].ssh_key_ref if commissioning else "", "reasons": reasons}
 
 
 def _history(target, event: str, **detail) -> None:
@@ -107,18 +122,22 @@ def reconcile(device, *, fact: str = "", sequence: int = 0) -> models.Monitoring
         found = eligibility(device)
         if found["eligible"]:
             path, address = found["path"], found["address"]
-            moved = target.management_path_id != path.pk or target.address != address
+            moved = target.management_path_id != (path.pk if path else None) or target.address != address
+            if path is None:
+                target.collectors = {"ssh": {"enabled": True, "reason": "pinned native-ZTP host key and SERVICE credential"},
+                                     **{name: {"enabled": False, "reason": "not configured by commissioning intent"}
+                                        for name in ("snmp", "syslog", "gnmi")}}
             if target.state != T.ACTIVE:
                 kind = "RESTORED" if fact == outbox.RESTORED or target.state in (T.RETIRED, T.SUSPENDED) or device.predecessor_id else "REGISTERED"
                 target.generation += 1
-                _history(target, kind, fact=fact, path=path.path_id, address=address, reconnect_required=True,
+                _history(target, kind, fact=fact, path=found["path_id"], address=address, reconnect_required=True,
                          predecessor=f"DEV-{device.predecessor_id:06d}" if device.predecessor_id else "")
                 target.state, target.retired_at = T.ACTIVE, None
                 target.registered_at = target.registered_at or timezone.now()
             elif moved:
                 target.generation += 1
                 _history(target, "PATH_CHANGED", fact=fact, previous_path=target.management_path.path_id if target.management_path_id else "",
-                         path=path.path_id, previous_address=target.address, address=address, reconnect_required=True)
+                         path=found["path_id"], previous_address=target.address, address=address, reconnect_required=True)
             target.management_path, target.address = path, address
         else:
             lost_path = any(code.startswith("MGMT_") for code in found["reasons"])
@@ -153,13 +172,21 @@ def export_targets() -> list[dict]:
     rows = []
     for target in models.MonitoringTarget.objects.select_related("device", "management_path").filter(state=T.ACTIVE).order_by("name"):
         path = target.management_path
+        commissioned = target.device.origin in (models.DeviceOrigin.REGISTERED_NEW, models.DeviceOrigin.RESTORED) and path is None
+        credential = ""
+        if commissioned:
+            from ..commissioning import transport
+
+            if not transport.problems(target.device, purpose="READ"):
+                credential = transport.endpoint(target.device)["credential"].ssh_key_ref
         rows.append(secret_policy.redact({
             "device": target.name, "device_id": target.device.device_id, "platform": target.platform, "address": target.address,
-            "management_path": path.path_id if path else "", "path_type": path.path_type if path else "",
+            "management_path": path.path_id if path else "commissioning" if commissioned else "",
+            "path_type": path.path_type if path else "COMMISSIONING" if commissioned else "",
             "vrf": path.vrf if path else "", "generation": target.generation,
             "collectors": sorted(name for name, spec in (target.collectors or {}).items() if spec.get("enabled")),
             "maintenance": facts.under_maintenance(target.name),
-            "credential_ref": f"{path.credential_source}:{path.credential_reference}"[:160] if path else "",
+            "credential_ref": f"{path.credential_source}:{path.credential_reference}"[:160] if path else credential,
         }))
     return rows
 

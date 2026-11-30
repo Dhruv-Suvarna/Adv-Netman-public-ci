@@ -1,0 +1,191 @@
+{
+  "R6": {
+    "flash_after": [],
+    "running_before_lines": 76
+  },
+  "R7": {
+    "flash_after": [],
+    "running_before_lines": 67
+  },
+  "protected_flow": {
+    "flow": "prod 10.254.94.10 -> prot 10.254.93.10 (forwarded by R4)",
+    "received": 117,
+    "seconds": 24.4,
+    "sent": 117,
+    "zero_loss": true
+  },
+  "records": {
+    "DEV-000001": [
+      "R4",
+      "IN_SERVICE"
+    ],
+    "DEV-000002": [
+      "R6",
+      "DECOMMISSIONED"
+    ],
+    "DEV-000003": [
+      "R7",
+      "DECOMMISSIONED"
+    ]
+  },
+  "recovery_status": {
+    "R6": {
+      "device": "R6",
+      "found": true,
+      "lifecycle": "DECOMMISSIONED",
+      "next": "MANAGEMENT_PATH",
+      "origin": "REGISTERED_NEW",
+      "record": "DEV-000002",
+      "rollback": {
+        "bootstrap_channel": {
+          "network": "r6-boot",
+          "ok": true,
+          "problems": [],
+          "relay": "10.254.90.1",
+          "relay_links": [
+            "10.254.90.0/29"
+          ],
+          "separate_from_production": true,
+          "subnet": "10.254.98.0/29",
+          "upstream_managed": true
+        },
+        "management_path": "",
+        "recoverable": true,
+        "routes": [
+          "bootstrap channel r6-boot via 10.254.90.1 (factory-reset recovery)",
+          "configuration snapshot 4 (DECOMMISSION_RESULT) of DEV-000002"
+        ],
+        "snapshot": 4
+      },
+      "stages": [
+        {
+          "detail": "DEV-000002:REGISTERED_NEW:DECOMMISSIONED",
+          "ok": true,
+          "stage": "LINEAGE"
+        },
+        {
+          "detail": "ISO-000001 RELEASED",
+          "ok": true,
+          "stage": "ISOLATION"
+        },
+        {
+          "detail": "ZTP-000001 BOOTSTRAPPED 10.254.98.2",
+          "ok": true,
+          "stage": "BOOTSTRAP"
+        },
+        {
+          "detail": "VERIFIED",
+          "ok": true,
+          "stage": "IDENTITY"
+        },
+        {
+          "detail": "BCRED-000001 (of DEV-000002)",
+          "ok": true,
+          "stage": "SERVICE_CREDENTIAL"
+        },
+        {
+          "detail": "MCH-000001 COMPLETE",
+          "ok": true,
+          "stage": "MANAGEMENT_VRF"
+        },
+        {
+          "detail": "no HEALTHY path on the service credential",
+          "ok": false,
+          "stage": "MANAGEMENT_PATH"
+        },
+        {
+          "detail": "- ADMITTED",
+          "ok": true,
+          "stage": "COMMISSIONING"
+        },
+        {
+          "detail": "DECOMMISSIONED ADMITTED",
+          "ok": false,
+          "stage": "ADMISSION"
+        }
+      ],
+      "transport_via": ""
+    },
+    "R7": {
+      "device": "R7",
+      "found": true,
+      "lifecycle": "DECOMMISSIONED",
+      "next": "MANAGEMENT_PATH",
+      "origin": "REGISTERED_NEW",
+      "record": "DEV-000003",
+      "rollback": {
+        "bootstrap_channel": {
+          "network": "r7-boot",
+          "ok": false,
+          "problems": [],
+          "relay": "10.254.96.1",
+          "relay_links": [
+            "10.254.96.0/29"
+          ],
+          "separate_from_production": true,
+          "subnet": "10.254.99.0/29",
+          "upstream_managed": false
+        },
+        "management_path": "",
+        "recoverable": true,
+        "routes": [
+          "configuration snapshot 2 (DECOMMISSION_RESULT) of DEV-000003"
+        ],
+        "snapshot": 2
+      },
+      "stages": [
+        {
+          "detail": "DEV-000003:REGISTERED_NEW:DECOMMISSIONED",
+          "ok": true,
+          "stage": "LINEAGE"
+        },
+        {
+          "detail": "ISO-000002 RELEASED",
+          "ok": true,
+          "stage": "ISOLATION"
+        },
+        {
+          "detail": "ZTP-000002 BOOTSTRAPPED 10.254.99.2",
+          "ok": true,
+          "stage": "BOOTSTRAP"
+        },
+        {
+          "detail": "VERIFIED",
+          "ok": true,
+          "stage": "IDENTITY"
+        },
+        {
+          "detail": "BCRED-000002 (of DEV-000003)",
+          "ok": true,
+          "stage": "SERVICE_CREDENTIAL"
+        },
+        {
+          "detail": "MCH-000002 COMPLETE",
+          "ok": true,
+          "stage": "MANAGEMENT_VRF"
+        },
+        {
+          "detail": "no HEALTHY path on the service credential",
+          "ok": false,
+          "stage": "MANAGEMENT_PATH"
+        },
+        {
+          "detail": "- ADMITTED",
+          "ok": true,
+          "stage": "COMMISSIONING"
+        },
+        {
+          "detail": "DECOMMISSIONED ADMITTED",
+          "ok": false,
+          "stage": "ADMISSION"
+        }
+      ],
+      "transport_via": ""
+    }
+  },
+  "routing_converged": {
+    "learned_routes_left": [],
+    "seconds": 21.7,
+    "upstream": "R4:eth4"
+  }
+}

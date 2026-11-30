@@ -402,6 +402,90 @@ def register_device(*, name: str, platform: str, role: str, actor: str, manufact
     return LifecycleResult(row, True, action, [], event, changed=True)
 
 
+def register_rebootstrap(predecessor, *, actor: str, reason: str = "") -> LifecycleResult:
+    """Register the factory-reset hardware of a DECOMMISSIONED device for a fresh native onboarding WITHOUT losing its lineage.
+
+    The new registration (REGISTERED, NOT_ADMITTED, origin REGISTERED_NEW so the native ZTP / isolation / commissioning chain
+    applies unchanged) carries ``predecessor`` and EXPECTS the predecessor's VERIFIED serial and base MAC: identity verification
+    at bootstrap then proves it is the same hardware.  It inherits nothing it must re-earn: no credential transition (a factory
+    reset destroys the service account), no host key (it is regenerated), no attachment, no admission.  The predecessor's
+    history, snapshots, decommission and restoration records stay where they are; its NetBox device id is carried over.
+    Only the lineage's own ACTIVE provisioning-registry entry of this name is retired (an entry of another lineage refuses)."""
+    action = "REGISTER"
+    name = predecessor.name
+    if predecessor.lifecycle_state != S.DECOMMISSIONED or predecessor.identity_state != I.VERIFIED \
+            or not (predecessor.verified_serial or predecessor.verified_base_mac):
+        return _refused(predecessor, "REBOOTSTRAP", [blocker("REBOOTSTRAP_PREDECESSOR_INVALID", state=predecessor.lifecycle_state,
+                                                              identity=predecessor.identity_state)], actor=actor, actor_kind=HUMAN)
+    text, blockers = identity.clean_text(reason, max_length=200)
+    lineage_pks = _lineage_pks(predecessor)
+    registry = list(models.ProvisionedDevice.objects.exclude(state=models.ProvisionedDeviceState.RETIRED).filter(name=name))
+    foreign = [row.pk for row in registry if not models.CommissioningRecord.objects.filter(provisioning_run=row.run_id,
+                                                                                            device_id__in=lineage_pks).exists()]
+    if foreign:
+        blockers.append(blocker("REBOOTSTRAP_REGISTRY_FOREIGN", entries=foreign[:5]))
+    # the lineage's own synchronized provisioning run still holds the name; any other open run refuses
+    runs = list(models.ProvisioningRun.objects.filter(device_name=name).exclude(status__in=tuple(models.PROVISIONING_TERMINAL)))
+    foreign_runs = [run.prov_id for run in runs if run.status not in (models.ProvisioningStatus.POSTCHECKED, models.ProvisioningStatus.NSOT_SYNCED)
+                    or not models.CommissioningRecord.objects.filter(provisioning_run=run, device_id__in=lineage_pks).exists()]
+    if foreign_runs:
+        blockers.append(blocker("REBOOTSTRAP_REGISTRY_FOREIGN", runs=foreign_runs[:5]))
+    blockers += [b for b in identity.name_collisions(name, allow_adopted_inventory=predecessor.origin == models.DeviceOrigin.LEGACY_ADOPTION)
+                 if set((b.get("details") or {}).get("holders", [])) - {"PROVISIONING_REGISTRY", "PROVISIONING_REQUEST"}]
+    blockers += identity.identity_conflicts(serial=predecessor.verified_serial, mac=predecessor.verified_base_mac)
+    if blockers:
+        return _refused(predecessor, "REBOOTSTRAP", blockers, actor=actor, actor_kind=HUMAN)
+    try:
+        with transaction.atomic():
+            from ..provisioning import registry as provisioning_registry
+
+            retired = [provisioning_registry.retire(row).pk for row in registry]
+            row = models.ManagedDevice(
+                name=name, platform=predecessor.platform, role=predecessor.role, origin=models.DeviceOrigin.REGISTERED_NEW,
+                inventory_authority=models.InventoryAuthority.NMAS_REGISTRY, lifecycle_state=S.REGISTERED,
+                manufacturer=predecessor.manufacturer, model=predecessor.model, expected_serial=predecessor.verified_serial,
+                expected_base_mac=predecessor.verified_base_mac, registered_by=actor[:150], repository_head=events.repository_head(),
+                netbox_device_id=predecessor.netbox_device_id, predecessor=predecessor)
+            row._lifecycle_write = True
+            row.save()
+            from ..provisioning import lifecycle as provisioning_lifecycle
+
+            for run in runs:
+                provisioning_lifecycle.close_for_rebootstrap(run, actor=actor, successor=row.device_id)
+            # one port carries one device (DB constraint): the predecessor's attachments end here, kept as REVOKED history
+            from . import attachments as device_attachments
+
+            released = []
+            for attachment in predecessor.attachments.exclude(approval_state=models.AttachmentApproval.REVOKED).order_by("pk"):
+                done = device_attachments.revoke_attachment(predecessor, attachment.pk, actor=actor,
+                                                            reason=f"superseded by re-bootstrap successor {row.device_id}")
+                if not done.ok:
+                    raise IntegrityError(f"attachment {attachment.pk} not revoked: {done.codes}")
+                released.append(f"{attachment.upstream_device}:{attachment.upstream_interface}")
+            event = events.record(row, action, Outcome.ADVANCED, actor=actor, to_state=S.REGISTERED, evidence={
+                "closed_provisioning_runs": [run.prov_id for run in runs],
+                "released_attachments": released,
+                "origin": row.origin, "rebootstrap_of": predecessor.device_id, "lineage": [f"DEV-{pk:06d}" for pk in lineage_pks],
+                "expected_identity": {"serial_known": bool(row.expected_serial), "base_mac_known": bool(row.expected_base_mac),
+                                      "from": "predecessor VERIFIED identity"},
+                "retired_registry_entries": retired, "reason": text, "identity_state": row.identity_state,
+                "admission_state": row.admission_state})
+            events.record(predecessor, "REBOOTSTRAP", Outcome.RECORDED, actor=actor, from_state=predecessor.lifecycle_state,
+                          to_state=predecessor.lifecycle_state, evidence={"successor": row.device_id, "reason": text})
+    except IntegrityError:
+        return _refused_without_device(action, [blocker("NAME_COLLISION", holders=["LIFECYCLE_REGISTRY"])], actor=actor, subject=name)
+    return LifecycleResult(row, True, action, [], event, changed=True)
+
+
+def _lineage_pks(device) -> list[int]:
+    found, seen = [], set()
+    while device is not None and device.pk not in seen:
+        seen.add(device.pk)
+        found.append(device.pk)
+        device = device.predecessor
+    return found
+
+
 def update_expected_identity(device, *, actor: str, expected_serial: str = "", expected_base_mac: str = "", manufacturer: str = "",
                              model: str = "", expected_version=None) -> LifecycleResult:
     """Edit the operator-authorized expected identity of a registered device that has no open bootstrap authorization."""

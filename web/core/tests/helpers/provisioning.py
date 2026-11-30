@@ -55,6 +55,21 @@ class FakeGateway:
         self._check()
         return name in self.devices or any(o["kind"] == "device" and o["name"] == name for o in self.objects.values())
 
+    def device_id(self, name):
+        self._check()
+        found = [i for i, o in self.objects.items() if o["kind"] == "device" and o["name"] == name]
+        return found[0] if len(found) == 1 else None
+
+    def interface_id(self, device_id, name):
+        self._check()
+        found = [i for i, o in self.objects.items() if o["kind"] == "interface" and o["name"] == name and o.get("device") == device_id]
+        return found[0] if len(found) == 1 else None
+
+    def address_id(self, address, interface_id):
+        self._check()
+        found = [i for i, o in self.objects.items() if o["kind"] == "ip_address" and o["name"] == address and o.get("interface") == interface_id]
+        return found[0] if len(found) == 1 else None
+
     def address_holders(self, host):
         self._check()
         return [{"address": host, "status": "active", "device": self.addresses[host]}] if host in self.addresses else []
