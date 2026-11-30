@@ -825,13 +825,28 @@ def run_case(actor: repo.Actor, case_id: str, deps: RuntimeDeps | None = None, *
     cfg = eng.EngineConfig(**{**cfg.__dict__, "max_collection_runs": min(cfg.max_collection_runs, bud.max_collection_runs)})
     engine = eng.Engine(actor, case, rb, sources=sources, provider=provider, now=now, alarms=alarms, config=cfg)
     stages = engine.run()
+    scripted = _propose_scripted(actor, case, stages["diagnosis"], engine.results, now)
     case = repo.get_case(actor, case.case_id)
     report = reporting.build_report(actor, case, now=now)
     return {"schema": RUN_SCHEMA, "runtime_version": RUNTIME_VERSION, "case_id": case.case_id, "runbook": rb, "run_key": run_key, "state": case.state,
             "budget": {f: getattr(bud, f) for f in RuntimeBudget.FIELDS},
             "admission": {d: a.as_dict() for d, a in admissions.items()},
             "collection": {"contacted": provider.report["contacted"], "resumed": provider.report["resumed"], "capability_gaps": provider.report["gaps"]},
-            "diagnosis": stages["diagnosis"], "test_counts": _counts(stages["test"]["matrix"]), "handoff_gate": stages["handoff_gate"], "report": report}
+            "diagnosis": stages["diagnosis"], "test_counts": _counts(stages["test"]["matrix"]), "handoff_gate": stages["handoff_gate"],
+            "scripted_remediation": scripted, "report": report}
+
+
+def _propose_scripted(actor: repo.Actor, case, diagnosis: dict, results: dict, now: datetime) -> dict:
+    """A root cause covered by a registered remediation script is proposed by NMAS from that script (no model).  Additive: a
+    failure here is audited and never fails the diagnosis."""
+    from .remediations import proposals   # noqa: PLC0415 - imports governance/recovery-side modules only when needed
+
+    try:
+        return proposals.propose_for_diagnosis(repo.get_case(actor, case.case_id), diagnosis, results, now=now)
+    except Exception as exc:  # pylint: disable=broad-exception-caught  # noqa: BLE001 - proposal is additive to the diagnosis; the failure is audited
+        repo.audit(actor, repo.get_case(actor, case.case_id), "SCRIPTED_REMEDIATION_ERROR", decision=f"{type(exc).__name__}: {exc}"[:255],
+                   result="ERROR", now=now)
+        return {"error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
 def _counts(matrix: list[dict]) -> dict[str, int]:

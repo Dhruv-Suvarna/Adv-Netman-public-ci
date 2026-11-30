@@ -328,8 +328,13 @@ class GatewayTests(AiBase):
 
     def test_ut063_agent_proposes_but_cannot_self_authorize_or_execute(self):
         ports = make_ports()
-        out = self.call("propose_remediation", {"addressed_fault": "acl blocks tcp/443", "causal_evidence_ids": [self.ev.evidence_id],
-                        "rollback_plan": ROLLBACK, "operations": [{"kind": "acl_change", "device": "r1", "change_id": "CHG-1"}],
+        unscripted = self.call("propose_remediation", {"addressed_fault": "acl blocks tcp/443", "causal_evidence_ids": [self.ev.evidence_id],
+                               "rollback_plan": ROLLBACK, "operations": [{"kind": "acl_change", "device": "r1", "change_id": "CHG-1"}],
+                               "impacted_flows": [{"key": "tcp/443:web"}]}, rt=rt(self.case, ports=ports))
+        self.assertEqual(unscripted["error_code"], "NO_REGISTERED_SCRIPT")              # the agent never authors a change
+        out = self.call("propose_remediation", {"addressed_fault": "r1 Ethernet1 admin down but intended up", "causal_evidence_ids": [self.ev.evidence_id],
+                        "rollback_plan": ROLLBACK, "operations": [{"kind": "interface_enable", "device": "r1", "interface": "Ethernet1",
+                                                                     "intended_state": "admin_up"}],
                         "impacted_flows": [{"key": "tcp/443:web"}]}, rt=rt(self.case, ports=ports))
         self.assertTrue(out["ok"], out)
         plan = m.TsRemediationPlan.objects.get(record_id=out["data"]["plan_id"])
@@ -342,7 +347,8 @@ class GatewayTests(AiBase):
         self.assertEqual(ports.executor.applied, [])
         # a proposal on a device outside the delegated scope is refused
         bad = self.call("propose_remediation", {"addressed_fault": "f", "causal_evidence_ids": [self.ev.evidence_id], "rollback_plan": ROLLBACK,
-                        "operations": [{"kind": "acl_change", "device": "r9"}]}, rt=rt(self.case, ports=ports))
+                        "operations": [{"kind": "interface_enable", "device": "r9", "interface": "Ethernet1", "intended_state": "admin_up"}]},
+                        rt=rt(self.case, ports=ports))
         self.assertFalse(bad["ok"])
 
     def test_ut064_no_fixture_or_permission_is_escalated_not_bypassed(self):

@@ -70,6 +70,7 @@ class StaticSources:
 
 # ------------------------------------------------------------------------------------------------------- Django-backed sources
 POLICY_ACTOR_PREFIX = "nmas-policy:"
+SCRIPT_ACTOR_PREFIX = "nmas-script:"
 
 
 def execution_authorization(run, *, human_approved: bool) -> dict:
@@ -82,6 +83,8 @@ def execution_authorization(run, *, human_approved: bool) -> dict:
     out = {"authorization_mode": "HUMAN_APPROVAL" if human_approved else "NONE", "authorizing_policy_id": "",
            "authorized": bool(human_approved), "service_verification": "UNKNOWN"}
     actor = run.actor or ""
+    if actor.startswith(SCRIPT_ACTOR_PREFIX):
+        return _scripted_authorization(run, actor, out)
     if not actor.startswith(POLICY_ACTOR_PREFIX):
         return out
     pid = actor[len(POLICY_ACTOR_PREFIX):]
@@ -96,6 +99,29 @@ def execution_authorization(run, *, human_approved: bool) -> dict:
                 "authorization_evidence": {"execution_record": ex.record_id, "case_id": ex.case.case_id, "run_actor": actor},
                 "service_verification": ver.outcome if ver else "NOT_RECORDED",
                 "note": "executed under a standing owner policy without incident-time human approval; not a human approval"})
+    return out
+
+
+def _scripted_authorization(run, actor: str, out: dict) -> dict:
+    """A run by ``nmas-script:<id>`` is HUMAN_APPROVAL only when the immutable records agree: an action execution under a plan
+    approval names this Change and script, the plan's recorded approver is a human other than its proposer, and the case's audit
+    chain records the scripted execution of this Change."""
+    from core import models as m
+    cid, sid = run.change.change_id, actor[len(SCRIPT_ACTOR_PREFIX):]
+    ex = next((e for e in m.TsActionExecution.objects.filter(stage_decision__startswith="approval ").select_related("case", "plan")
+               if (e.command_or_intent or {}).get("change_id") == cid and (e.command_or_intent or {}).get("script") == sid), None)
+    approval = (ex.plan.approval or {}) if ex is not None and ex.plan is not None else {}
+    approver = str(approval.get("approved_by") or "")
+    if ex is None or not approver or approver == approval.get("proposed_by") or not m.TsAuditEvent.objects.filter(
+            case=ex.case, action="SCRIPTED_REMEDIATION_EXECUTED", decision__startswith=f"{cid} ").exists():
+        out["authorization_note"] = "script actor without matching approved-plan execution and audit records: NOT treated as authorized"
+        return out
+    ver = m.TsVerificationRecord.objects.filter(case=ex.case).order_by("-id").first()
+    out.update({"authorization_mode": "HUMAN_APPROVAL", "authorizing_policy_id": "", "authorized": True, "approved_by": approver,
+                "authorization_evidence": {"execution_record": ex.record_id, "case_id": ex.case.case_id, "plan_id": ex.plan.record_id,
+                                           "run_actor": actor, "script": sid},
+                "service_verification": ver.outcome if ver else "NOT_RECORDED",
+                "note": f"registered remediation script {sid} executed by NMAS after human approval of the exact delta"})
     return out
 
 

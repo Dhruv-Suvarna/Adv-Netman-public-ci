@@ -1,4 +1,8 @@
-"""Unattended PREAUTHORIZED_AUTOMATED_RECOVERY watcher: hands policy-covered Troubleshooter plans to recovery.recover().
+"""Remediation watcher: runs registered remediation scripts through recovery's single Change Engine runner.
+
+* policy-covered plans -> recovery.recover()            (PREAUTHORIZED_AUTOMATED_RECOVERY, unattended)
+* other script-bound plans -> recovery.prepare_scripted() (read-only derivation of the exact delta, then human approval)
+* human-APPROVED script plans -> recovery.execute_approved() (NMAS executes the approved delta; user-directed 2026-11-30)
 
 Restart-safe: on start it sweeps anything a previous process left mid-pipeline (never re-executed, see recovery.sweep_interrupted);
 an unexpected error fails the plan closed instead of retrying; policy expiry/exhaustion warnings are logged and emailed once.
@@ -17,7 +21,7 @@ STATUS_EVERY_S = 3600
 
 
 class Command(BaseCommand):
-    help = "Execute exact-scoped, policy-authorized recovery plans through the Change Engine (no other plan is touched)."
+    help = "Run registered remediation scripts: policy-authorized plans unattended, others after human approval of the exact delta."
 
     def add_arguments(self, parser):
         parser.add_argument("--watch", action="store_true")
@@ -47,6 +51,8 @@ class Command(BaseCommand):
                         self.stderr.write(f"{plan_id}: {recovery.fail_closed(plan_id, f'{type(exc).__name__}: {exc}')}")
                     except Exception as inner:  # pylint: disable=broad-exception-caught  # noqa: BLE001 - failing the plan closed must not stop the watcher
                         self.stderr.write(f"{plan_id}: fail_closed error {type(inner).__name__}: {inner}")
+            self._each(recovery.unprepared_plans(), recovery.prepare_scripted)
+            self._each(recovery.approved_plans(), recovery.execute_approved)
             for plan_id in recovery.undecided_plans():
                 try:
                     self.stdout.write(f"{plan_id}: decision {recovery.record_plan_decision(plan_id)['outcome']}")
@@ -56,6 +62,19 @@ class Command(BaseCommand):
             if not opts["watch"]:
                 return
             time.sleep(opts["interval"])
+
+    def _each(self, plan_ids, run) -> None:
+        for plan_id in plan_ids:
+            try:
+                self.stdout.write(f"{plan_id}: {run(plan_id)}")
+            except recovery.RecoveryRefused as exc:
+                self.stdout.write(f"{plan_id}: refused {exc}")
+            except Exception as exc:  # pylint: disable=broad-exception-caught  # noqa: BLE001 - the watcher must keep running; the plan is failed closed for a human
+                self.stderr.write(f"{plan_id}: error {type(exc).__name__}: {exc}")
+                try:
+                    self.stderr.write(f"{plan_id}: {recovery.fail_closed(plan_id, f'{type(exc).__name__}: {exc}')}")
+                except Exception as inner:  # pylint: disable=broad-exception-caught  # noqa: BLE001 - failing the plan closed must not stop the watcher
+                    self.stderr.write(f"{plan_id}: fail_closed error {type(inner).__name__}: {inner}")
 
     def _policy_warnings(self, warned: set) -> None:
         rows = recovery.policy_status()

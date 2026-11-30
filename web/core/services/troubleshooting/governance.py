@@ -321,8 +321,11 @@ def _rollback_target_problem(op: dict) -> str:
 def propose(actor: repo.Actor, case: m.TsCase, *, operations: list[dict], causal_evidence_ids: list[str], rollback_plan: dict,
             impacted_flows: list[dict] | None = None, addressed_fault: str = "", abort_thresholds: dict | None = None,
             soak_required: bool | None = None, expected_dataplane_effect: str = "", ttl: timedelta = timedelta(hours=4),
-            ports: Ports | None = None, now: datetime | None = None) -> m.TsRemediationPlan:
-    """Create a PROPOSED plan.  Agents may propose; they can never approve or self-authorize a tier (UT-063/066)."""
+            ports: Ports | None = None, now: datetime | None = None, script: dict | None = None) -> m.TsRemediationPlan:
+    """Create a PROPOSED plan.  Agents may propose; they can never approve or self-authorize a tier (UT-063/066).
+
+    ``script`` binds the plan to the registered remediation script whose operation it carries ({"id", "version", "scope"}); a
+    bound plan is derived, approved and executed by NMAS from that script (remediations/, recovery.prepare_scripted)."""
     ports = ports or Ports()
     now = now or ports.clock()
     case = repo.get_case(actor, case.case_id)
@@ -355,6 +358,13 @@ def propose(actor: repo.Actor, case: m.TsCase, *, operations: list[dict], causal
             raise repo.AccessDenied(f"device {dev!r} is outside the caller's authorization")
         if dev not in repo._case_devices(case):
             raise repo.AccessDenied(f"device {dev!r} is not in case scope")
+    if script is not None:
+        from . import remediations   # noqa: PLC0415 - the library imports nothing from governance
+        registered = remediations.SCRIPTS.get(str((script or {}).get("id")))
+        if registered is None or str(script.get("version")) != registered.version:
+            raise GovernanceRefused("SCRIPT_NOT_REGISTERED", f"{script.get('id')!r} v{script.get('version')!r} is not a registered remediation script")
+        if any(op.get("kind") != registered.kind for op in operations):
+            raise GovernanceRefused("SCRIPT_OPERATION_MISMATCH", f"{registered.id} produces only {registered.kind} operations")
     _expected_deviation_guard(case, addressed_fault, operations, ports, now)
     risk = assess(operations, flows=impacted_flows, ports=ports)
     tier = 2 if actor.actor_type == "agent" else risk["tier"]  # an agent's proposal is never auto-Tier 3 (tier 3 = pre-authorized)
@@ -370,7 +380,7 @@ def propose(actor: repo.Actor, case: m.TsCase, *, operations: list[dict], causal
                   "expected_dataplane_effect": expected_dataplane_effect, "preauth": risk["preauth"],
                   "abort_thresholds": {**DEFAULT_ABORT, **(abort_thresholds or {})},
                   "soak_required": risk["traffic_affecting"] if soak_required is None else bool(soak_required),
-                  "approved_by": "", "approved_at": ""},
+                  "approved_by": "", "approved_at": "", **({"script": dict(script)} if script is not None else {})},
         expires_at=now + ttl, status="PROPOSED")
     plan = _set_status(actor, plan, "RISK_ASSESSED", "; ".join(risk["reasons"]), now=now)
     return plan
@@ -736,6 +746,9 @@ def action_availability(plan: m.TsRemediationPlan, *, can_approve: bool, ports: 
 # the assessed risk is retained (never downgraded), and every gate below must hold or automation stops and escalates.
 # Disabled by default; nothing in production consults it until the Change Engine entry point is wired.
 AUTOMATED_RECOVERY = "PREAUTHORIZED_AUTOMATED_RECOVERY"
+# User-directed design change (2026-11-30): a plan built by a registered remediation script and approved by a human (the exact
+# derived delta) is executed by NMAS itself through the same runner, with the same live-fact gates; the approval is the authority.
+HUMAN_APPROVAL = "HUMAN_APPROVAL"
 RECOVERY_OPERATIONS = frozenset({"interface_enable"})      # the only kinds a standing policy may ever cover
 
 
@@ -797,6 +810,31 @@ def evaluate_recovery_policy(policy: RecoveryPolicy | None, op: dict, ctx: Recov
             reasons.append("COOLDOWN_ACTIVE")
         if ctx.observed_at is None or (ctx.now - ctx.observed_at).total_seconds() > policy.max_evidence_age_seconds:
             reasons.append("EVIDENCE_STALE")
+    fact_reasons, noop = _fact_gates(op, ctx)
+    reasons.extend(fact_reasons)
+    return {"authorized": not reasons and not noop, "noop": noop and not reasons, "authorization_type": AUTOMATED_RECOVERY,
+            "policy_id": policy.id if policy else "", "owner_authorization": policy.owner_authorization if policy else "",
+            "risk": risk, "reasons": reasons}
+
+
+def evaluate_approved_execution(op: dict, ctx: RecoveryContext, *, risk: str, max_evidence_age_seconds: int = 300) -> dict[str, Any]:
+    """Re-verify, on live facts, a human-approved script plan immediately before NMAS executes it.  Same fact gates as a standing
+    policy (intent, maintenance, conflicting change, management path, protected flows, rollback, contradictory/ineffective state),
+    without the policy-only gates: the human approval of the exact delta is the authority."""
+    reasons: list[str] = []
+    problem = validate_operation(op)
+    if problem:
+        reasons.append(f"INVALID_OPERATION: {problem}")
+    if ctx.observed_at is None or (ctx.now - ctx.observed_at).total_seconds() > max_evidence_age_seconds:
+        reasons.append("EVIDENCE_STALE")
+    fact_reasons, noop = _fact_gates(op, ctx)
+    reasons.extend(fact_reasons)
+    return {"authorized": not reasons and not noop, "noop": noop and not reasons, "authorization_type": HUMAN_APPROVAL,
+            "policy_id": "", "owner_authorization": "", "risk": risk, "reasons": reasons}
+
+
+def _fact_gates(op: dict, ctx: RecoveryContext) -> tuple[list[str], bool]:
+    reasons: list[str] = []
     if ctx.authoritative_intent is None:
         reasons.append("INTENT_UNAVAILABLE")
     elif ctx.authoritative_intent != op.get("intended_state"):
@@ -823,6 +861,4 @@ def evaluate_recovery_policy(policy: RecoveryPolicy | None, op: dict, ctx: Recov
     noop = admin is not None and wanted is not None and admin == wanted and oper != "down"
     if ctx.observed_admin_state is None:
         reasons.append("OBSERVED_STATE_UNAVAILABLE")
-    return {"authorized": not reasons and not noop, "noop": noop and not reasons, "authorization_type": AUTOMATED_RECOVERY,
-            "policy_id": policy.id if policy else "", "owner_authorization": policy.owner_authorization if policy else "",
-            "risk": risk, "reasons": reasons}
+    return reasons, noop
