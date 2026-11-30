@@ -87,7 +87,11 @@
   <p>Proposed by {{ pl.approval.proposed_by }} ({{ pl.approval.proposer_type }}); approved by {{ pl.approval.approved_by|default:"nobody yet" }}. Fault: {{ pl.approval.addressed_fault }}</p>
   <p>Operations: {% for o in pl.operations %}<code>{{ o.kind }}@{{ o.device }}</code> {% endfor %}</p>
   <p>Dry run: {{ pl.dry_run.ok|default_if_none:"not run" }} {{ pl.dry_run.errors|join:"; " }}</p>
-  {% if not pl.supported %}<p><em>No change-workflow executor is configured: write actions are unavailable.</em></p>{% endif %}
+  {% if pl.approval.script %}
+  <p>Remediation script: <code>{{ pl.approval.script.id }}</code> v{{ pl.approval.script.version }} &mdash; a pre-existing NMAS script; no model authored this change.
+    {% if pl.dry_run.delta %}Derived from the live configuration: <code>{{ pl.dry_run.delta|join:" / " }}</code>; rollback <code>{{ pl.dry_run.restore|join:" / " }}</code>.{% endif %}
+    {% if pl.status == "RISK_ASSESSED" %}NMAS is deriving the exact change (or a standing policy runs it).{% elif pl.status == "DRY_RUN_PASS" %}After approval NMAS executes exactly this change through the Change Engine and verifies it.{% elif pl.status == "APPROVED" %}Approved: NMAS is executing it.{% endif %}</p>
+  {% elif not pl.supported %}<p><em>No change-workflow executor is configured: write actions are unavailable.</em></p>{% endif %}
   {% for e in pl.executions %}<p>Execution {{ e.record_id }}: {{ e.status }} {{ e.stop_reason }}</p>{% endfor %}
   {% if can_operate %}
   <ul>
