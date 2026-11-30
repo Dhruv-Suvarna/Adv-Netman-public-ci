@@ -55,11 +55,12 @@ def device_for(name: str):
         lifecycle_state__in=tuple(models.DEVICE_LIFECYCLE_TERMINAL)).first()
     if live is not None:
         return live
-    # a decommissioned device is reachable only for its own open governed restoration (``_restoration_open``)
-    retired = models.ManagedDevice.objects.filter(name=name, origin=models.DeviceOrigin.REGISTERED_NEW,
-                                                  lifecycle_state=S.DECOMMISSIONED).order_by("-pk").first()
-    if retired is not None and _restoration_open(retired, READ_RESTORATION):
-        return retired
+    # a decommissioned device is reachable only for its own open governed restoration (``_restoration_open``); a restored
+    # successor is a native device too (it can be decommissioned and restored again), so every native record of the name counts
+    for retired in models.ManagedDevice.objects.filter(name=name, origin__in=NATIVE_ORIGINS,
+                                                       lifecycle_state=S.DECOMMISSIONED).order_by("-pk"):
+        if _restoration_open(retired, READ_RESTORATION):
+            return retired
     return None
 
 
