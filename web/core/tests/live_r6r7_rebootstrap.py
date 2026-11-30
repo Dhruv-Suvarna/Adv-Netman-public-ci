@@ -39,9 +39,25 @@ import subprocess
 import time
 from pathlib import Path
 
+from django.conf import settings
+from django.db import connections
 from django.utils import timezone
 
 from core import models
+
+
+def wait_for_writers(alias="default", seconds=60):
+    """This process shares production's SQLite file (rollback journal) with NMAS's always-on writers, and the decommission probe
+    writes from its own thread while the main thread writes: wait for the write lock (IMMEDIATE transactions, never a read->write
+    upgrade that SQLite refuses without waiting) instead of failing after the default 5 s.  Process-local; settings are unchanged."""
+    db = settings.DATABASES[alias]
+    if db.get("ENGINE", "").endswith("sqlite3"):
+        db.setdefault("OPTIONS", {}).update(timeout=seconds, transaction_mode="IMMEDIATE")
+        connections[alias].close()
+    return db.get("OPTIONS", {})
+
+
+wait_for_writers()
 
 OPERATOR, APPROVER, EXECUTOR = "nmas-demo-operator", "dhruv", "nmas-demo-operator"
 CHG = Path(os.environ["NMAS_LIVE_CHG"])
@@ -358,7 +374,7 @@ class Live:
         record.refresh_from_db()
         out["execute"] = {"ok": executed.ok, "codes": executed.codes, "outcome": executed.detail.get("outcome"), "state": record.state}
         assert executed.ok, out["execute"]
-        out["device_after"] = models.ManagedDevice.objects.filter(pk=dev.pk).values("device_id", "lifecycle_state").first()
+        out["device_after"] = models.ManagedDevice.objects.filter(pk=dev.pk).values("pk", "lifecycle_state").first() | {"device_id": dev.device_id}
         return out
 
     def stage_decommission_r7(self):
