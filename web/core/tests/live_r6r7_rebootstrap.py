@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 import subprocess
@@ -324,9 +325,34 @@ class Live:
                 retired, problems = policy.retire_network(row, actor=APPROVER, reason="superseded: bootstrap subnet separate from the "
                                                                                        "production relay link (CHG-032)")
                 out["retired"][old] = {"ok": retired is not None, "problems": problems}
+        out["netbox_prefixes"] = self.ensure_ipam_prefixes()
         out["networks"] = {n.name: [n.state, n.ipv4_prefix, n.trusted_relays, n.relay_link_prefixes, n.management_vlan,
                                     n.management_vrf, n.config_root] for n in models.BootstrapNetwork.objects.order_by("id")}
         evidence("01-networks.json", out)
+
+    @staticmethod
+    def ensure_ipam_prefixes() -> dict:
+        """Provisioning plans the device's bootstrap AND management-VRF addresses and refuses an address no NetBox prefix contains
+        (PREFIX_NOT_IN_IPAM; only a disposable run may plan its own).  Register the missing ones up front, tagged, with this change's
+        reference -- never one that already exists, never a different length."""
+        from core.services.provisioning.ipam import NetboxGateway
+
+        gateway, out = NetboxGateway(), {}
+        wanted = [(spec["ipv4_prefix"], "reserved", f"{name} native ZTP bootstrap subnet (network {spec['name']})")
+                  for name, spec in NETWORKS.items()]
+        wanted += [(str(ipaddress.ip_interface(dev["mch"]["address"]).network), "active", f"NMAS management VRF link of {name}")
+                   for name, dev in DEV.items()]
+        for prefix, status, what in wanted:
+            host = str(next(ipaddress.ip_network(prefix).hosts()))
+            have = gateway.containing_prefix(host)
+            if have is not None:
+                assert ipaddress.ip_network(have).prefixlen == ipaddress.ip_network(prefix).prefixlen, (prefix, have)
+                out[prefix] = f"present ({have})"
+                continue
+            row = gateway.client.ipam.prefixes.create(prefix=prefix, status=status, tags=gateway._tag_refs(["nmas-provisioning", "managed"]),
+                                                      description=f"{what} [{CHG.name}]")
+            out[prefix] = {"created": row.id}
+        return out
 
     def stage_archive(self):
         out = {}

@@ -17,6 +17,11 @@ from core.services.health import inventory
 from core.services.provisioning import bootstrap, capability_gate, ipam, registry
 from core.tests.helpers import execution as ex, provisioning as p
 from core.tests.helpers.validation import Dev, make_sources, new_change
+from core.tests.helpers.validation import netbox_data
+
+
+def netbox_managed(names):
+    return netbox_data(managed_devices=list(names))
 
 S = models.ProvisioningStatus
 
@@ -594,6 +599,27 @@ class ManagedScopeTests(TestCase):
         foreign = ncv.validate_candidate(other, actor="t", sources=lab.sources)
         check = next(c for c in foreign.checks if c["check"] == "MANAGED_SCOPE")
         self.assertEqual((check["status"], check["evidence"]["outside_scope"]), ("BLOCKED", ["EDGE1"]))
+
+
+    def test_rebootstrap_target_already_managed_in_netbox_is_recorded_as_admitted(self):
+        """CHG-032: a re-bootstrap reuses the device's NetBox object (already tagged managed).  The CI check cannot see NetBox and
+        admits a NEW_DEVICE target only through ``evidence.provisioning``, so the admission must be recorded there too."""
+        lab = p.Lab()
+        lab.sources = make_sources(netbox=netbox_managed(["R1", "R2", "R3", "R4", "EDGE1"]))
+        lab.through("validate")
+        check = next(c for c in lab.run.network_config_validation_run.checks if c["check"] == "MANAGED_SCOPE")
+        self.assertEqual((check["status"], check["evidence"].get("provisioning"), check["evidence"]["outside_scope"]), ("PASS", ["EDGE1"], []))
+
+    def test_already_managed_device_is_not_admitted_for_another_change(self):
+        from core.services import network_config_validation as ncv
+        lab = p.Lab()
+        lab.sources = make_sources(netbox=netbox_managed(["R1", "R2", "R3", "R4", "EDGE1"]))
+        lab.through("validate")
+        other = new_change("someone else's change")
+        dev = Dev(other, "EDGE1", platform=p.FRR)
+        dev.address(dev.iface("loopback20", kind="LOOPBACK"), "198.51.100.20/32")
+        check = next(c for c in ncv.validate_candidate(other, actor="t", sources=lab.sources).checks if c["check"] == "MANAGED_SCOPE")
+        self.assertNotIn("provisioning", check["evidence"])     # managed in NetBox, but this Change admitted nothing
 
 
 class ExecutionBoundaryTests(TestCase):
