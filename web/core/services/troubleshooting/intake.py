@@ -48,6 +48,7 @@ from django.conf import settings
 
 from ... import models
 from . import faults
+from . import governance
 from . import notify
 from . import repository as repo
 from . import route_intent
@@ -756,7 +757,10 @@ def open_incident(incident: Incident, deps: IntakeDeps | None = None, *, now: da
     except Exception as exc:  # pylint: disable=broad-exception-caught  # noqa: BLE001 - evidence persistence never blocks the case; the failure is audited
         repo.audit(actor, case, "INTAKE_EVIDENCE_ERROR", decision=f"{type(exc).__name__}: {exc}"[:255], result="ERROR", now=now)
     decision = incident.decision or {}
-    if decision.get("outcome") in (faults.DIAGNOSE_AND_ESCALATE, faults.PROPOSE_FOR_APPROVAL, faults.INSUFFICIENT_EVIDENCE):
+    from . import remediations   # noqa: PLC0415 - the registered-script library
+    script = (remediations.script_for_operation(decision.get("operation") or {})
+              if decision.get("outcome") in (faults.AUTO_REMEDIATE, faults.PROPOSE_FOR_APPROVAL) else None)
+    if script is None and decision.get("outcome") in (faults.DIAGNOSE_AND_ESCALATE, faults.PROPOSE_FOR_APPROVAL, faults.INSUFFICIENT_EVIDENCE):
         deps.notify(f"[NMAS] {case.case_id}: {incident.category} on {', '.join(incident.devices)} - {decision['outcome']}",
                     f"{incident.symptom()}\n\nDeterministic remediation decision: {decision['outcome']}\n"
                     f"Automatic remediation denied because:\n  - " + "\n  - ".join(decision.get("denied") or ["-"]) +
@@ -764,6 +768,11 @@ def open_incident(incident: Incident, deps: IntakeDeps | None = None, *, now: da
                     "if the AI path is available. No configuration change will be made automatically.\n")
     (deps.run_case or rt.run_case)(actor, case.case_id, tv._runtime_deps())
     case = models.TsCase.objects.get(pk=case.pk)
+    if script is not None:
+        scripted = _propose_scripted(actor, case, script, decision, evidence_ids, deps, now)
+        if scripted is not None:
+            return {"case": case.case_id, "handoff": "", "dispatch_started": False, "fingerprint": incident.fingerprint,
+                    "category": incident.category, "decision": decision.get("outcome"), "scripted_plan": scripted}
     cl = incident.classification
     pre = ""
     if cl is not None:
@@ -780,9 +789,10 @@ def open_incident(incident: Incident, deps: IntakeDeps | None = None, *, now: da
         actor, case, agent_identity="",
         uncertainty=(f"Monitoring alarm on managed device(s) {', '.join(incident.devices)}: {incident.symptom()} End-host configuration is "
                      "out of scope. Collect live evidence on the affected target(s) with request_diagnostic_test for the applicable catalogue "
-                     "tests, then determine the cause on the managed device(s). If a causal fault is evidenced and a registered corrective "
-                     "operation applies, call propose_remediation with the exact minimal operation, the causal evidence ids and a "
-                     "rollback plan BEFORE submit_investigation_result; then submit the result." + pre)[:7000],
+                     "tests, then determine the cause on the managed device(s). If a causal fault is evidenced and a registered NMAS "
+                     "remediation script covers it, call propose_remediation selecting that script's operation and target (NMAS derives "
+                     "the exact change) BEFORE submit_investigation_result; if no script covers it, submit the result with runbook_gap "
+                     "(the identification step and the remediation the library needs)." + pre)[:7000],
         special_case_reason=f"monitoring-triggered incident {incident.fingerprint}: unattended diagnosis requested by NMAS intake")
     started = deps.dispatch(handoff.record_id)
     repo.audit(actor, case, "INTAKE_DISPATCH", decision=f"{handoff.record_id} started={started}", result="OK" if started else "NOT_STARTED",
@@ -793,6 +803,30 @@ def open_incident(incident: Incident, deps: IntakeDeps | None = None, *, now: da
                     f"({incident.category}) and evidence are preserved and the intake retries every {DISPATCH_RETRY_SECONDS}s.\n")
     return {"case": case.case_id, "handoff": handoff.record_id, "dispatch_started": started, "fingerprint": incident.fingerprint,
             "category": incident.category, "decision": decision.get("outcome")}
+
+
+def _propose_scripted(actor, case, script, decision: dict, evidence_ids: list[str], deps, now) -> str | None:
+    """The classified fault has a registered remediation script: NMAS proposes it (no model, no AI handoff).  None when governance
+    refuses the proposal (the refusal is audited and the case falls back to the AI investigation)."""
+    from .remediations import proposals   # noqa: PLC0415
+
+    op = decision["operation"]
+    scope = {"device": op.get("device"), "interface": op.get("interface")}
+    try:
+        plan = proposals.propose_scripted(case, script, scope, evidence_ids=evidence_ids, now=now)
+    except (governance.GovernanceRefused, repo.AccessDenied, ValueError) as exc:
+        repo.audit(actor, case, "SCRIPTED_REMEDIATION_REFUSED", decision=f"{script.id}: {exc}"[:255], result="REFUSED", now=now,
+                   rationale="registered script proposal refused; the case continues to the AI investigation")
+        return None
+    then = ("a standing owner policy names this exact correction: NMAS re-verifies every gate on live facts and executes it"
+            if decision.get("outcome") == faults.AUTO_REMEDIATE else
+            "NMAS derives the exact delta from the live configuration and waits for a human approval, then executes it itself")
+    repo.audit(actor, case, "INTAKE_SCRIPTED", decision=f"{plan.record_id} {script.id}"[:255], result=plan.status, now=now,
+               rationale=f"{decision.get('category')} is covered by registered remediation script {script.id} v{script.version}; {then}")
+    deps.notify(f"[NMAS] {case.case_id}: {decision.get('category')} on {scope['device']} {scope['interface']} - scripted remediation {plan.record_id}",
+                f"{case.symptom}\n\nNMAS classified the fault deterministically and proposed registered remediation script {script.id} "
+                f"v{script.version} (plan {plan.record_id}).\nNext: {then}.\nNo AI investigation is needed for a covered fault.\n")
+    return plan.record_id
 
 
 # ------------------------------------------------------------------------------------------------------------------ the loop

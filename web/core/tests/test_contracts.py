@@ -553,7 +553,9 @@ class ExecutionBoundaryContractTests(SimpleTestCase):
                 continue
             if "execute_change(" in path.read_text() or ".execute_change" in path.read_text():
                 callers.add(rel)
-        # Exactly two authorization paths: the human Change page POST and the exact-scoped policy recovery (owner-approved 2026-11-17).
+        # Exactly two callers: the human Change page POST and the exact-scoped remediation-script runner in recovery.py, which runs
+        # only registered scripts under a standing owner policy (owner-approved 2026-11-17) or a human approval of the script-derived
+        # delta (user-directed 2026-11-30).  No other module may reach the engine.
         self.assertEqual(callers, {"core/services/execution/engine.py", "core/services/execution_service.py", "core/views.py",
                                    "core/services/troubleshooting/recovery.py"})
         # V2 Phase 5A: provisioning adds NO caller.  Its package never names the engine entry point, never spawns an executor of its own,
