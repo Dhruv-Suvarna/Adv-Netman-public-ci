@@ -11,6 +11,7 @@ agent -- see governance).  Anything outside the registry is denied and audited; 
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -47,7 +48,8 @@ TOOLS: dict[str, dict[str, Any]] = {
                             "schema": {"operations": {"type": "array", "minItems": 1, "items": gov.OPERATION_SCHEMA},
                                        "causal_evidence_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
                                        "rollback_plan": gov.ROLLBACK_SCHEMA}},
-    "submit_investigation_result": {"required": {"outcome": "str", "summary": "str"}, "optional": {"hypotheses": "list", "reason": "str"}, "read_only": False, "terminal": True},
+    "submit_investigation_result": {"required": {"outcome": "str", "summary": "str"}, "optional": {"hypotheses": "list", "reason": "str", "runbook_gap": "dict"},
+                                    "read_only": False, "terminal": True},
 }
 FORBIDDEN_ARG_KEYS = re.compile(r"^(command|commands|cli|config|configuration|script|shell|exec|raw_command|raw_cli|tier|approve|approved|"
                                 r"approved_by|approver|privilege|privileges|sudo|role|force|bypass|execute|idempotency_key)$", re.I)
@@ -391,15 +393,66 @@ def _dispatch(actor, h, tool, args, rt, now):
     if tool == "request_diagnostic_test":
         return _diagnostic(actor, h, args, rt, now)
     if tool == "propose_remediation":
-        plan = gov.propose(actor, case, operations=args["operations"], causal_evidence_ids=args["causal_evidence_ids"],
-                           rollback_plan=args["rollback_plan"], impacted_flows=args.get("impacted_flows"),
-                           addressed_fault=args["addressed_fault"], expected_dataplane_effect=args.get("expected_dataplane_effect", ""),
-                           ports=rt.ports, now=now)
-        return {"plan_id": plan.record_id, "status": plan.status, "tier": plan.tier, "risk": plan.risk,
-                "note": "proposal only: dry-run, human approval, precheck and execution are performed by NMAS governance"}, ""
+        return _propose_registered(actor, case, args, rt, now), ""
     if tool == "submit_investigation_result":
         return _submit(actor, h, args, rt, now), ""
     raise AiRefused("TOOL_NOT_REGISTERED", tool)
+
+
+def _propose_registered(actor, case, args, rt, now) -> dict:
+    """The agent SELECTS a registered NMAS remediation script by naming its operation and target; NMAS rebuilds the canonical
+    operation from the script and binds the plan to it.  An operation no script produces is refused: the agent reports a runbook
+    gap instead (submit_investigation_result.runbook_gap), and the library is extended through a repository change."""
+    from . import remediations   # noqa: PLC0415
+    from .remediations import proposals   # noqa: PLC0415
+
+    ops = args["operations"]
+    if not ops:
+        raise gov.GovernanceRefused("NO_OPERATIONS", "a plan needs at least one exact operation")
+    for op in ops:                                     # the shared schema first: malformed input is INVALID_OPERATION, never a crash
+        problem = gov.validate_operation(op)
+        if problem:
+            raise gov.GovernanceRefused("INVALID_OPERATION", problem)
+    if not isinstance(args["rollback_plan"], dict) or not args["rollback_plan"].get("steps"):
+        raise gov.GovernanceRefused("NO_ROLLBACK_PLAN", "a rollback/compensation plan is mandatory")
+    script = remediations.script_for_operation(ops[0]) if len(ops) == 1 else None
+    if script is None:
+        raise AiRefused("NO_REGISTERED_SCRIPT", "remediation comes only from registered NMAS remediation scripts "
+                        f"({', '.join(f'{s.id}: {s.kind}' for s in remediations.SCRIPTS.values())}); for anything else submit an "
+                        "escalation with runbook_gap describing the identification step and the remediation the library needs")
+    scope = {"device": ops[0].get("device"), "interface": ops[0].get("interface")}
+    op = script.operation(scope)
+    existing = proposals.open_plan_for(case, script, op)
+    if existing is not None:
+        return {"plan_id": existing.record_id, "status": existing.status, "tier": existing.tier, "risk": existing.risk, "script": script.id,
+                "note": "NMAS already holds this scripted remediation; nothing new was proposed"}
+    plan = gov.propose(actor, case, operations=[op], causal_evidence_ids=args["causal_evidence_ids"],
+                       rollback_plan={"steps": list(script.rollback_steps)}, impacted_flows=args.get("impacted_flows"),
+                       addressed_fault=args["addressed_fault"], expected_dataplane_effect=args.get("expected_dataplane_effect", ""),
+                       script={"id": script.id, "version": script.version, "scope": scope}, ports=rt.ports, now=now)
+    return {"plan_id": plan.record_id, "status": plan.status, "tier": plan.tier, "risk": plan.risk, "script": script.id,
+            "note": f"selection only: NMAS script {script.id} derives the exact change; approval and execution are NMAS governance's"}
+
+
+RUNBOOK_GAP_FIELDS = {"finding": 120, "fault_domain": 60, "identification_step": 600, "remediation": 600}
+
+
+def _runbook_gap(raw: Any) -> dict:
+    if not isinstance(raw, dict) or set(raw) - set(RUNBOOK_GAP_FIELDS) - {"evidence_ids"} or not raw.get("identification_step"):
+        raise AiRefused("INVALID_ARGUMENTS", f"runbook_gap needs identification_step and only {sorted(RUNBOOK_GAP_FIELDS) + ['evidence_ids']}")
+    out: dict[str, Any] = {}
+    for key, limit in RUNBOOK_GAP_FIELDS.items():
+        value = raw.get(key, "")
+        if not isinstance(value, str) or len(value) > limit:
+            raise AiRefused("INVALID_ARGUMENTS", f"runbook_gap.{key} must be a string of at most {limit} characters")
+        if WRITE_VERBS.search(value):
+            raise AiRefused("INVALID_ARGUMENTS", f"runbook_gap.{key}: describe the change in intent terms, not device commands")
+        out[key] = c.redact_text(value)[0]
+    ids = raw.get("evidence_ids") or []
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        raise AiRefused("INVALID_ARGUMENTS", "runbook_gap.evidence_ids must be a list of evidence ids")
+    out["evidence_ids"] = ids[:20]
+    return out
 
 
 def _diagnostic(actor, h, args, rt, now):
@@ -487,10 +540,16 @@ def _submit(actor, h, args, rt, now):
             confidence_value(row.get("confidence") if isinstance(row, dict) else None)
         except ValueError as exc:
             raise AiRefused("INVALID_ARGUMENTS", f"hypothesis {str(row.get('title', ''))[:60]!r}: {exc}") from None
+    gap = _runbook_gap(args["runbook_gap"]) if args.get("runbook_gap") is not None else None
     hyps = _record_hypotheses(actor, case, args.get("hypotheses", []), now)
     if outcome == "ROOT_CAUSE_SUPPORTED" and not any(x["state"] == "SUPPORTED" for x in hyps):
         raise AiRefused("UNSUPPORTED_CLAIM", "a root cause claim needs at least one hypothesis with valid evidence citations")
-    return {"outcome": outcome, "hypotheses": hyps, "summary": c.redact_text(args["summary"])[0]}
+    if gap is not None:
+        repo.audit(actor, case, "RUNBOOK_GAP_REPORTED", decision=(gap["finding"] or gap["identification_step"])[:255], result="LIBRARY_EXTENSION_REQUIRED",
+                   evidence_ids=list(m.TsEvidenceRef.objects.filter(case=case, evidence_id__in=gap["evidence_ids"]).values_list("evidence_id", flat=True)),
+                   now=now,
+                   rationale=json.dumps(gap, sort_keys=True)[:3000])
+    return {"outcome": outcome, "hypotheses": hyps, "summary": c.redact_text(args["summary"])[0], **({"runbook_gap": gap} if gap else {})}
 
 
 def close_handoff(actor: repo.Actor, handoff_id: str, *, status: str, reason: str, now: datetime | None = None) -> m.TsAIHandoff:

@@ -102,11 +102,12 @@ class ChangeAuthorizationTests(TestCase):
         ctx.correlation["changes"] = [spoof]
         self.assertEqual(hc.hc02(ctx).verdict if hasattr(hc.hc02(ctx), "verdict") else hc.hc02(ctx)[0], "FAIL")
 
-    def test_model_is_told_rollback_needs_causal_evidence_and_minimal_repair(self):
-        text = air.build_request({}, identity={}, catalog=[], seq=1)["instructions"]
-        for phrase in ("MINIMAL operation set", "PREAUTHORIZED_AUTOMATED_RECOVERY", "config_rollback of a change ONLY when evidence",
-                       "temporal proximity alone is not causation"):
-            self.assertIn(phrase, text)
+    def test_model_is_told_remediation_comes_only_from_registered_scripts(self):
+        req = air.build_request({}, identity={}, catalog=[], seq=1)
+        for phrase in ("Remediation is NOT authored by you", "registered remediation scripts", "PREAUTHORIZED_AUTOMATED_RECOVERY",
+                       "never invent a change", "runbook_gap", "Temporal proximity alone is not causation", "corrected toward intent"):
+            self.assertIn(phrase, req["instructions"])
+        self.assertEqual([s["id"] for s in req["remediation_scripts"]], ["REM-IFACE-ADMIN-ENABLE"])
 
     def test_rollback_of_a_change_that_never_changed_the_device_is_rejected(self):
         self.assertIn("requires change_id", gov._rollback_target_problem({"kind": "config_rollback", "device": DEVICE}))

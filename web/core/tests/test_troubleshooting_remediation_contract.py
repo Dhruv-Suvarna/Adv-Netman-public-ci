@@ -11,6 +11,7 @@ from core.tests.test_troubleshooting_ai import AiBase, rt
 from core.tests.test_troubleshooting_governance import ROLLBACK, T0, make_ports
 
 VALID = {"kind": "config_hotfix", "device": "r1", "interface": "Ethernet1", "intended_state": "admin_up"}
+SCRIPTED = {"kind": "interface_enable", "device": "r1", "interface": "Ethernet1", "intended_state": "admin_up"}   # REM-IFACE-ADMIN-ENABLE
 
 
 class OperationSchemaTests(SimpleTestCase):
@@ -57,14 +58,16 @@ class ProposalLifecycleTests(AiBase):
 
     def base(self, **kw):
         return {"addressed_fault": "r1 Ethernet1 admin down but intended up", "causal_evidence_ids": [self.ev.evidence_id],
-                "rollback_plan": ROLLBACK, "operations": [VALID], **kw}
+                "rollback_plan": ROLLBACK, "operations": [SCRIPTED], **kw}
 
     def test_valid_proposal_persists_as_governed_plan_without_execution(self):
         out = self.call(self.base())
         self.assertTrue(out["ok"], out)
         plan = m.TsRemediationPlan.objects.get(record_id=out["data"]["plan_id"])
         self.assertEqual((plan.status, plan.tier, plan.basis), ("RISK_ASSESSED", 2, "AI_INFERRED"))
-        self.assertEqual(plan.operations, [VALID])
+        self.assertEqual(plan.operations, [SCRIPTED])
+        self.assertEqual((plan.approval["script"]["id"], out["data"]["script"]), ("REM-IFACE-ADMIN-ENABLE", "REM-IFACE-ADMIN-ENABLE"))
+        self.assertEqual(plan.rollback_plan["steps"][0][:30], "Change Engine compensation re-")   # the script's rollback, not the model's
         self.assertEqual(plan.approval["approved_by"], "")
         self.assertEqual(self.ports.executor.applied, [])                          # proposing never writes
         with self.assertRaises(gov.GovernanceRefused):
@@ -81,8 +84,14 @@ class ProposalLifecycleTests(AiBase):
         self.assertEqual(self.call(self.base(rollback_plan={"steps": []}))["error_code"], "NO_ROLLBACK_PLAN")
         self.assertEqual(m.TsRemediationPlan.objects.filter(case=self.case).count(), 0)
 
+    def test_an_operation_no_registered_script_produces_is_refused_without_a_plan(self):
+        out = self.call(self.base(operations=[VALID]))                               # schema-valid config_hotfix: no NMAS script makes it
+        self.assertEqual((out["status"], out["error_code"]), ("DENIED", "NO_REGISTERED_SCRIPT"))
+        self.assertIn("runbook_gap", out["error"])
+        self.assertEqual(m.TsRemediationPlan.objects.filter(case=self.case).count(), 0)
+
     def test_out_of_scope_device_still_denied(self):
-        out = self.call(self.base(operations=[{**VALID, "device": "r9"}]))
+        out = self.call(self.base(operations=[{**SCRIPTED, "device": "r9"}]))
         self.assertFalse(out["ok"])
         self.assertEqual(m.TsRemediationPlan.objects.filter(case=self.case).count(), 0)
 

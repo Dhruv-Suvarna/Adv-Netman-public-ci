@@ -106,22 +106,34 @@ def provider_identity(provider: Any) -> dict[str, str]:
 
 
 # --------------------------------------------------------------------------------------------------------------- typed I/O
+def remediation_catalog() -> list[dict]:
+    """The registered remediation scripts the model may SELECT (it never authors an operation's configuration)."""
+    from . import remediations   # noqa: PLC0415
+
+    return [{"id": sc.id, "version": sc.version, "title": sc.title, "operation_kind": sc.kind, "findings": list(sc.findings),
+             "categories": list(sc.categories)} for sc in remediations.SCRIPTS.values()]
+
+
 def build_request(context: dict, *, identity: dict, catalog: list[dict], seq: int) -> dict:
     tools = {t: {"required": ai.TOOLS[t]["required"], "optional": ai.TOOLS[t]["optional"],
                  **({"schema": ai.TOOLS[t]["schema"]} if "schema" in ai.TOOLS[t] else {})} for t in MODEL_TOOLS}
     req = {"schema": REQUEST_SCHEMA, "seq": seq, "model": identity,
            "instructions": ("Read-only investigation. Choose ONE registered tool per turn, or conclude. You cannot run raw commands, change "
                             "configuration, approve anything or contact hosts outside allowed_targets. Cite evidence_ids from tool results. "
-                            "Remediation selection: propose the MINIMAL operation set that restores the authoritative intent the evidence "
-                            "shows is violated. Change history fields are distinct: 'approved'/'human_approved' is human approval only; "
-                            "'authorized' with 'authorization_mode' (HUMAN_APPROVAL or PREAUTHORIZED_AUTOMATED_RECOVERY) says what "
-                            "permitted an execution; 'execution_outcome' and 'service_verification' say what it did. A policy-authorized "
-                            "recovery is an authorized change, not an unapproved one. Propose config_rollback of a change ONLY when evidence "
-                            "shows that change caused the current fault, its rollback is supported, and it would restore intent; temporal "
-                            "proximity alone is not causation, and a state that conflicts with current intent is corrected toward intent, "
-                            "not by rolling back an earlier change. Workflow: when a root cause is supported and a registered corrective operation "
-                            "applies, call propose_remediation BEFORE submit_investigation_result; a conclusion without a proposal leaves the "
-                            "incident unremediated for a human. Proposing never executes anything: NMAS governance decides. "
+                            "Remediation is NOT authored by you: NMAS executes only its pre-existing, registered remediation scripts (remediation_scripts: "
+                            "id, operation kind, the runbook findings each covers). When the evidence supports a root cause that a registered "
+                            "script covers, call propose_remediation with exactly ONE operation of that script's kind and its target "
+                            "(device/interface) BEFORE submit_investigation_result: the script derives the exact change from live configuration, "
+                            "a human approves that change and NMAS executes and verifies it. Any other operation is refused. When no registered "
+                            "script covers the evidenced fault, never invent a change: submit_investigation_result with runbook_gap {finding, "
+                            "fault_domain, identification_step (the deterministic test that identifies this case), remediation (the intended-state "
+                            "correction the library needs, in intent terms, never device commands), evidence_ids}; the runbook and the script "
+                            "are then extended through a reviewed repository change. Change history fields are distinct: 'approved'/"
+                            "'human_approved' is human approval only; 'authorized' with 'authorization_mode' (HUMAN_APPROVAL or "
+                            "PREAUTHORIZED_AUTOMATED_RECOVERY) says what permitted an execution; 'execution_outcome' and 'service_verification' "
+                            "say what it did. A policy-authorized recovery is an authorized change, not an unapproved one. Temporal proximity "
+                            "alone is not causation, and a state that conflicts with current intent is corrected toward intent, not by rolling "
+                            "back an earlier change. "
                             "Fault discrimination: administrative DOWN (configured shutdown), operational DOWN with admin UP (no carrier: "
                             "medium, optic, peer, negotiation), repeated link transitions (flapping), error/discard degradation, routing "
                             "adjacency failure and route/reachability failure are different faults. Reason in order: define the symptom, "
@@ -131,8 +143,9 @@ def build_request(context: dict, *, identity: dict, catalog: list[dict], seq: in
                             "interface that is administratively up, and never propose interface bounce/shutdown, routing, neighbor or "
                             "process changes speculatively. A context.deterministic_classification or a 'Deterministic pre-classification' "
                             "in the uncertainty is NMAS's model-free reading of the evidence: confirm or refute it with live tests. When no "
-                            "safe registered correction applies, do not invent a change: submit an evidence-backed escalation (fault domain, "
-                            "evidence ids, what was ruled out, what remains uncertain); NMAS records it as safe non-remediation."),
+                            "registered script applies, submit an evidence-backed escalation (fault domain, evidence ids, what was ruled out, "
+                            "what remains uncertain, runbook_gap); NMAS records it as safe non-remediation."),
+           "remediation_scripts": remediation_catalog(),
            "tools": tools, "diagnostic_tests": catalog, "context": context,
            "response_schema": {"action": "tool|conclude", "tool": "str", "args": "dict", "why_informative": "str", "rationale": "str",
                                "hypotheses": "list[{title,domain,supporting,contradicting,confidence: number 0..1}]",
