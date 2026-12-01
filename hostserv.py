@@ -2,6 +2,8 @@
 
 import time
 
+from modules import node_identity
+
 WEB4 = "172.30.50.10"
 WEB6 = "2001:db8:3050::10"
 
@@ -12,8 +14,10 @@ def console_exec(lab, node, docker, command):
     return docker(["exec", name, "bash", "-lc", command]).stdout
 
 
-def bootstrap_linux_ssh(lab, node, docker, log):
+def bootstrap_linux_ssh(lab, node, docker, log, persist_identity=False):
     name = f"clab-{lab}-{node}"
+    if persist_identity:          # R3/R4: NMAS pins their host keys (inventory ssh_host_key)
+        node_identity.push(name, "ssh", "/etc/ssh/nmas-identity")
 
     script = r"""
 set -e
@@ -43,7 +47,24 @@ grep -q '^PermitRootLogin ' /etc/ssh/sshd_config || \
 grep -q '^PasswordAuthentication ' /etc/ssh/sshd_config || \
     printf '%s\n' 'PasswordAuthentication no' >> /etc/ssh/sshd_config
 
+# Persistent node identity: bootstrap_linux_ssh stages the node's keys from the NMAS runtime identity store into
+# /etc/ssh/nmas-identity before this runs, so a rebuilt container keeps the host keys NMAS has pinned.  First run
+# (empty store): the generated keys are copied there and saved to the store afterwards.
+ID=/etc/ssh/nmas-identity
+mkdir -p "$ID"
+if [ -d "$ID" ] && ls "$ID"/ssh_host_*_key >/dev/null 2>&1; then
+    for key in "$ID"/ssh_host_*_key; do
+        install -m 0600 -o root -g root "$key" "/etc/ssh/$(basename "$key")"
+        install -m 0644 -o root -g root "$key.pub" "/etc/ssh/$(basename "$key").pub"
+    done
+fi
 ssh-keygen -A
+if [ -d "$ID" ] && ! ls "$ID"/ssh_host_*_key >/dev/null 2>&1; then
+    chmod 0700 "$ID"
+    for key in /etc/ssh/ssh_host_*_key; do
+        install -m 0600 "$key" "$ID/"; install -m 0644 "$key.pub" "$ID/"
+    done
+fi
 
 /usr/sbin/sshd -t
 
@@ -60,6 +81,8 @@ printf 'host_private_keys=%s\n' \
 """
 
     p = docker(["exec", name, "bash", "-lc", script])
+    if persist_identity:
+        node_identity.pull(name, "ssh", "/etc/ssh/nmas-identity", ("ssh_host_*_key", "ssh_host_*_key.pub"))
     log(
         f"SSH BOOTSTRAP {node}",
         p.stdout + p.stderr,

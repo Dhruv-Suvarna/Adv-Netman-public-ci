@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pygnmi
 
+from modules import node_identity
 from modules.nmas import MONITORING, NmasError
 from modules.snmp import docker
 
@@ -55,10 +56,14 @@ def configure(item, username, password):
         "files": files,
     }
     provisioner = (MONITORING / "scripts/provision_linux_telemetry.py").read_text()
+    # a rebuilt container gets back its stored TLS keypair, so the collector's pinned CA keeps verifying it; the
+    # provisioner only generates a keypair when none is present (first deployment), which is then stored
+    node_identity.push(item["container"], "telemetry-tls", "/etc/nmas-telemetry/tls")
     result = docker(
         "exec", "-i", item["container"], "python3", "-c", provisioner,
         data=json.dumps(payload), timeout=900,
     )
+    node_identity.pull(item["container"], "telemetry-tls", "/etc/nmas-telemetry/tls", ("server.crt", "server.key"))
     print(item["device"] + ": " + result.strip(), flush=True)
 
 

@@ -189,6 +189,25 @@ route-map BGP4-TO-OSPF permit 10
 route-map BGP6-TO-OSPF permit 10
  match ipv6 address prefix-list WEB-V6
 !
+! Lab 8 (R4 eth4 <-> R6 Ethernet1): H5's LAN is reached by static routes and advertised into OSPF/OSPFv3 so R1/R2/R3
+! (and, via R1/R2 RIP, S1/S2) route it on the lab fabric.  Lab 9's IPv6 LAN is reached via R2.
+ip prefix-list LAB8-V4 seq 10 permit 10.254.10.0/24
+!
+ipv6 prefix-list LAB8-V6 seq 10 permit 2001:db8:254:10::/64
+!
+route-map LAB8-STATIC4-TO-OSPF permit 10
+ match ip address prefix-list LAB8-V4
+!
+route-map LAB8-STATIC6-TO-OSPF permit 10
+ match ipv6 address prefix-list LAB8-V6
+!
+ip route 10.254.10.0/24 10.254.90.2
+ipv6 route 2001:db8:254:10::/64 2001:db8:254:90::2
+ipv6 route 2001:db8:254:20::/64 2001:db8:100:104::1
+!
+interface eth4
+ ip ospf area 10
+!
 interface Vlan102
  ip ospf area 0.0.0.0
  ipv6 ospf6 area 0.0.0.0
@@ -200,10 +219,12 @@ interface Vlan104
 router ospf
  ospf router-id 192.168.255.4
  redistribute bgp route-map BGP4-TO-OSPF
+ redistribute static route-map LAB8-STATIC4-TO-OSPF
 !
 router ospf6
  ospf6 router-id 192.168.255.4
  redistribute bgp route-map BGP6-TO-OSPF
+ redistribute static route-map LAB8-STATIC6-TO-OSPF
 !
 router bgp 65004
  bgp router-id 192.168.255.4
@@ -224,6 +245,8 @@ router bgp 65004
   network 2001:db8:10::/64
   network 2001:db8:20::/64
   network 2001:db8:30::/64
+  network 2001:db8:254:10::/64
+  network 2001:db8:254:20::/64
  exit-address-family
 !
 line vty
@@ -265,6 +288,13 @@ if ! daemon_alive ospfd; then
     sleep 1
 fi
 
+if ! daemon_alive staticd; then
+    nohup /usr/lib/frr/staticd \
+        -d -F traditional -A 127.0.0.1 \
+        >/tmp/staticd.log 2>&1 &
+    sleep 1
+fi
+
 if ! daemon_alive ospf6d; then
     nohup /usr/lib/frr/ospf6d \
         -d -F traditional -A ::1 \
@@ -272,13 +302,33 @@ if ! daemon_alive ospf6d; then
     sleep 1
 fi
 
-for daemon in zebra bgpd ospfd ospf6d; do
+for daemon in zebra bgpd ospfd ospf6d staticd; do
     if ! daemon_alive "$daemon"; then
         echo "ERROR: FRR daemon $daemon failed to start"
         cat "/tmp/${daemon}.log" 2>/dev/null || true
         exit 1
     fi
 done
+
+# ============================================================
+# LAB 8 ATTACHMENTS (containerlab ext-container links)
+#
+# eth4 = R6 Ethernet1 (OSPF area 10, H5 static next hop) + 802.1Q 251 (NMAS Management VRF, owned by
+#        nmas-mgmt-vrf-ensure on the host)
+# eth5 = nmas-demo-svc nmas-ztp0 (Lab 8 ZTP/bootstrap service)
+# Present only when the Lab 8 containers exist; a lab without them still converges.
+# ============================================================
+
+if ip link show eth4 >/dev/null 2>&1; then
+    ip link set eth4 up
+    ip addr replace 10.254.90.1/29 dev eth4
+    ip addr replace 10.254.98.1/29 dev eth4
+    ip -6 addr replace 2001:db8:254:90::1/64 dev eth4
+fi
+if ip link show eth5 >/dev/null 2>&1; then
+    ip link set eth5 up
+    ip addr replace 10.254.92.1/30 dev eth5
+fi
 
 vtysh -b
 
@@ -313,3 +363,24 @@ table ip EDGE_PAT {
 EOF
 
 echo "R4 configuration complete."
+
+# ============================================================
+# DEVICE BUILDER PAT (Lab 8/9 LANs -> WebServer over IPv4)
+#
+# Same table and rules NMAS's device-builder change installed; reapplied on every converge so the NAT
+# survives a container rebuild.  IPv6 stays native.
+# ============================================================
+
+nft delete table ip DEVICE_BUILDER_PAT 2>/dev/null || true
+
+nft -f - <<'EOF'
+table ip DEVICE_BUILDER_PAT {
+    chain postrouting {
+        type nat hook postrouting priority srcnat;
+        policy accept;
+
+        oifname "eth2" ip saddr 10.254.20.0/24 masquerade
+        oifname "eth2" ip saddr 10.254.10.0/24 masquerade
+    }
+}
+EOF
