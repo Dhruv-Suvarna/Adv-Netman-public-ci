@@ -7,6 +7,8 @@ Phase 6 recorded and validated the admission contracts.  Phase 8 adds lifecycle 
 consumer topic (NetBox, topology, monitoring) with a per-device monotonic ``sequence``, contract version 2, written in the
 caller's transaction; ``core.services.infrastructure.dispatcher`` consumes them.  A failed delivery is retried with
 exponential backoff (``next_attempt_at``) -- the first retry is immediate (next batch), then 2, 4, 8 ... minutes (capped).
+Retries are bounded: an event that has failed ``max_attempts()`` times is a DEAD LETTER -- still FAILED, never due again, recorded
+once as an ``OUTBOX_DEAD_LETTER`` lifecycle event -- until an operator re-queues it (``requeue``, audited with its history).
 """
 
 from __future__ import annotations
@@ -65,6 +67,7 @@ ACTION_FACTS = {
 EMITTING_OUTCOMES = frozenset({Outcome.ADVANCED, Outcome.RECORDED})
 DETAIL_MAX_KEYS, DETAIL_MAX_BYTES = 16, 2048
 BACKOFF_BASE_SECONDS, BACKOFF_MAX_SECONDS = 60, 3600
+MAX_ATTEMPTS = 8                      # failed deliveries before an event is a dead letter (NMAS_OUTBOX_MAX_ATTEMPTS)
 
 
 class OutboxError(ValueError):
@@ -146,10 +149,22 @@ def record_admission(admission, *, actor: str) -> list:
             for topic, payload in admission_payloads(admission).items()]
 
 
+def max_attempts() -> int:
+    """Failed deliveries after which an event is a dead letter (``NMAS_OUTBOX_MAX_ATTEMPTS``, default 8, at least 1)."""
+    return max(1, int(getattr(settings, "NMAS_OUTBOX_MAX_ATTEMPTS", MAX_ATTEMPTS)))
+
+
+def dead_letters(topic: str | None = None):
+    """FAILED events whose retry budget is spent: never dispatched again until ``requeue``."""
+    rows = models.LifecycleOutboxEvent.objects.filter(state=State.FAILED, attempts__gte=max_attempts())
+    return rows.filter(topic=topic) if topic else rows
+
+
 def pending(topic: str | None = None, *, limit: int = 100, now=None):
-    """Undelivered events that are due: PENDING, or FAILED whose backoff (``next_attempt_at``) has elapsed."""
+    """Undelivered events that are due: PENDING, or FAILED whose backoff (``next_attempt_at``) has elapsed and whose retry budget
+    is not spent (a dead letter is never due)."""
     now = now or timezone.now()
-    rows = models.LifecycleOutboxEvent.objects.filter(state__in=(State.PENDING, State.FAILED)).filter(
+    rows = models.LifecycleOutboxEvent.objects.filter(Q(state=State.PENDING) | Q(state=State.FAILED, attempts__lt=max_attempts())).filter(
         Q(next_attempt_at__isnull=True) | Q(next_attempt_at__lte=now))
     if topic:
         rows = rows.filter(topic=topic)
@@ -183,9 +198,10 @@ def backoff_seconds(attempts: int) -> int:
     return int(min(cap, base * (2 ** min(attempts - 2, 20))))
 
 
-def fail(event, *, code: str, now=None):
+def fail(event, *, code: str, actor: str = "system:nmas-infrastructure", now=None):
     """A delivery attempt failed (retryable).  ``code`` is a fixed token, never the consumer's error text.  The next attempt
-    is scheduled with exponential backoff (``backoff_seconds``)."""
+    is scheduled with exponential backoff (``backoff_seconds``); the attempt that spends the retry budget makes the event a dead
+    letter, recorded once on the device's lifecycle chain."""
     with transaction.atomic():
         fresh = models.LifecycleOutboxEvent.objects.select_for_update().get(pk=event.pk)
         if fresh.state == State.DELIVERED:
@@ -193,6 +209,36 @@ def fail(event, *, code: str, now=None):
         fresh.state, fresh.attempts, fresh.last_error = State.FAILED, fresh.attempts + 1, str(code)[:64]
         fresh.next_attempt_at = (now or timezone.now()) + timedelta(seconds=backoff_seconds(fresh.attempts))
         fresh.save(update_fields=["state", "attempts", "last_error", "next_attempt_at"])
+        if fresh.attempts == max_attempts():
+            device = models.ManagedDevice.objects.select_for_update().get(pk=fresh.device_id)
+            events.record(device, "OUTBOX_DEAD_LETTER", Outcome.RECORDED, actor=actor,
+                          actor_kind=events.AUTOMATION if actor.startswith("system:") else events.HUMAN,
+                          from_state=device.lifecycle_state, to_state=device.lifecycle_state,
+                          evidence={"topic": fresh.topic, "event": fresh.pk, "attempts": fresh.attempts, "code": fresh.last_error})
+    return fresh
+
+
+def is_dead_letter(event) -> bool:
+    return event.state == State.FAILED and event.attempts >= max_attempts()
+
+
+def requeue(event, *, actor: str, reason: str):
+    """An operator returns a dead letter to delivery: a fresh retry budget, due now.  The spent attempts and the last code stay on
+    the device's lifecycle chain (``OUTBOX_REQUEUE``).  Only a dead letter can be re-queued."""
+    text = " ".join(str(reason or "").split())[:200]
+    if not text or not str(actor or "").strip():
+        raise OutboxError("requeue needs an actor and a reason")
+    with transaction.atomic():
+        fresh = models.LifecycleOutboxEvent.objects.select_for_update().get(pk=event.pk)
+        if not is_dead_letter(fresh):
+            raise OutboxError("only a dead letter can be re-queued")
+        spent, code = fresh.attempts, fresh.last_error
+        fresh.attempts, fresh.next_attempt_at = 0, timezone.now()
+        fresh.save(update_fields=["attempts", "next_attempt_at"])
+        device = models.ManagedDevice.objects.select_for_update().get(pk=fresh.device_id)
+        events.record(device, "OUTBOX_REQUEUE", Outcome.RECORDED, actor=actor, from_state=device.lifecycle_state,
+                      to_state=device.lifecycle_state,
+                      evidence={"topic": fresh.topic, "event": fresh.pk, "spent_attempts": spent, "last_code": code, "reason": text})
     return fresh
 
 

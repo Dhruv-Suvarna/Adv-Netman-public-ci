@@ -1,6 +1,9 @@
 """V2 Phase 8: drive and inspect the infrastructure projections (NetBox / topology / monitoring) from the lifecycle outbox.
 
     manage.py nmas_infrastructure dispatch [--consumer nsot|topology|monitoring] [--limit N]
+    manage.py nmas_infrastructure drain [--batch N] [--max-batches N]   (the scheduled service: deliver everything due)
+    manage.py nmas_infrastructure dead-letters                        (events whose retry budget is spent)
+    manage.py nmas_infrastructure requeue --event ID --actor U --reason TEXT   (an operator returns a dead letter to delivery)
     manage.py nmas_infrastructure status
     manage.py nmas_infrastructure export-targets [--path FILE]       (default monitoring/runtime/nmas-dynamic-targets.json)
     manage.py nmas_infrastructure push-grafana --url URL --org ORG --bucket BUCKET   (token from NMAS_INFLUX_TOKEN only)
@@ -18,6 +21,8 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
+from core import models
+from core.services.commissioning import outbox
 from core.services.infrastructure import collector, dispatcher, grafana, monitoring, ssh_telemetry
 
 
@@ -29,6 +34,14 @@ class Command(BaseCommand):
         run = sub.add_parser("dispatch")
         run.add_argument("--consumer", choices=sorted(dispatcher.CONSUMERS), default=None)
         run.add_argument("--limit", type=int, default=50)
+        drain = sub.add_parser("drain")
+        drain.add_argument("--batch", type=int, default=100)
+        drain.add_argument("--max-batches", type=int, default=20)
+        sub.add_parser("dead-letters")
+        requeue = sub.add_parser("requeue")
+        requeue.add_argument("--event", type=int, required=True)
+        requeue.add_argument("--actor", required=True)
+        requeue.add_argument("--reason", required=True)
         sub.add_parser("status")
         export = sub.add_parser("export-targets")
         export.add_argument("--path", default=None)
@@ -51,6 +64,22 @@ class Command(BaseCommand):
         if action == "dispatch":
             result = dispatcher.dispatch(options["consumer"], limit=options["limit"])
             self.stdout.write(json.dumps({k: result[k] for k in ("consumer", "processed", "counts")}, sort_keys=True))
+        elif action == "drain":
+            result = dispatcher.drain(batch=options["batch"], max_batches=options["max_batches"])
+            self.stdout.write(json.dumps(result, sort_keys=True))
+        elif action == "dead-letters":
+            rows = [{"event": e.pk, "topic": e.topic, "device": e.device.device_id, "attempts": e.attempts, "code": e.last_error,
+                     "created_at": e.created_at.isoformat()} for e in outbox.dead_letters().select_related("device").order_by("pk")]
+            self.stdout.write(json.dumps({"max_attempts": outbox.max_attempts(), "dead_letters": rows}, sort_keys=True))
+        elif action == "requeue":
+            event = models.LifecycleOutboxEvent.objects.filter(pk=options["event"]).first()
+            if event is None:
+                raise CommandError("refused: OUTBOX_EVENT_UNKNOWN")
+            try:
+                fresh = outbox.requeue(event, actor=options["actor"], reason=options["reason"])
+            except outbox.OutboxError as exc:
+                raise CommandError(f"refused: {exc}") from None
+            self.stdout.write(json.dumps({"event": fresh.pk, "attempts": fresh.attempts, "requeued": True}, sort_keys=True))
         elif action == "status":
             self.stdout.write(json.dumps(dispatcher.status(), sort_keys=True, indent=2))
         elif action == "export-targets":
