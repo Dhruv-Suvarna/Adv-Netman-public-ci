@@ -172,6 +172,8 @@ def list_interfaces(device: str | None = None) -> dict:
                     "mode": _label(getattr(iface, "mode", None)),
                     "untagged_vlan": iface.untagged_vlan.vid if getattr(iface, "untagged_vlan", None) else None,
                     "enabled": bool(getattr(iface, "enabled", True)),
+                    # NetBox interface MTU: null == the platform default (troubleshooting MTU intent, device_scope.netbox_interfaces)
+                    "mtu": iface.mtu if isinstance(getattr(iface, "mtu", None), int) else None,
                     "address_count": len(addrs),
                     "addresses": [str(a.address) for a in addrs],
                 }

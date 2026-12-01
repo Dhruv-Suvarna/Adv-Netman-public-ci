@@ -37,10 +37,11 @@ LINK_FLAPPING = "LINK_FLAPPING"
 INTERFACE_DEGRADATION = "INTERFACE_DEGRADATION"
 ROUTING_ADJACENCY_FAILURE = "ROUTING_ADJACENCY_FAILURE"
 ROUTE_OR_REACHABILITY_FAILURE = "ROUTE_OR_REACHABILITY_FAILURE"
+MTU_DRIFT = "MTU_DRIFT"
 NO_FAULT = "NO_FAULT"
 INDETERMINATE = "INDETERMINATE"
 CATEGORIES = (ADMIN_STATE_MISMATCH, OPERATIONAL_LINK_DOWN, LINK_FLAPPING, INTERFACE_DEGRADATION, ROUTING_ADJACENCY_FAILURE,
-              ROUTE_OR_REACHABILITY_FAILURE, NO_FAULT, INDETERMINATE)
+              ROUTE_OR_REACHABILITY_FAILURE, NO_FAULT, INDETERMINATE, MTU_DRIFT)
 
 # root-cause status: the *condition* can be confirmed while its *cause* stays undetermined (e.g. oper-down: no carrier is a
 # fact; which of medium / optic / peer caused it is not, without further evidence)
@@ -100,6 +101,7 @@ class InterfaceSample:
     rates: dict = field(default_factory=dict)
     duplex: str = ""
     source: str = "ceos:show interfaces | json"
+    mtu: int | None = None       # observed L3 MTU (cEOS ``mtu``); None == not reported by the source
 
     def as_dict(self) -> dict:
         d = asdict(self)
@@ -128,8 +130,29 @@ def interface_samples(device: str, document: dict, at: datetime, *, source: str 
             counters={k: counters[k] for k in COUNTER_FIELDS if isinstance(counters.get(k), int)},
             bandwidth_bps=row.get("bandwidth") if isinstance(row.get("bandwidth"), int) else None,
             rates={k: stats[k] for k in ("inBitsRate", "outBitsRate", "inPktsRate", "outPktsRate") if isinstance(stats.get(k), (int, float))},
-            duplex=str(row.get("duplex", "")), source=source))
+            duplex=str(row.get("duplex", "")), source=source,
+            mtu=row.get("mtu") if isinstance(row.get("mtu"), int) and not isinstance(row.get("mtu"), bool) else None))
     return out
+
+
+def default_mtu(interface: str) -> int:
+    """The cEOS platform-default MTU an interface reports when its configuration sets none (loopbacks 65535, else 1500)."""
+    return 65535 if str(interface).startswith("Loopback") else 1500
+
+
+def mtu_drift(sample: InterfaceSample, intended_mtu: int | str | None) -> str:
+    """'' when the observed MTU matches authoritative intent (or either is unknown), else why it does not.
+
+    Intent ``"default"`` (the tracked block sets no ``mtu``): an observed MTU BELOW the platform default is an override contrary to
+    intent (a larger value is a switchport's L2 MTU, not an override).  An explicit intended MTU must be observed exactly."""
+    if sample.mtu is None or intended_mtu is None:
+        return ""
+    if intended_mtu == "default":
+        floor = default_mtu(sample.interface)
+        return f"MTU {sample.mtu} below the platform default {floor} that intent requires" if sample.mtu < floor else ""
+    if isinstance(intended_mtu, int) and not isinstance(intended_mtu, bool) and sample.mtu != intended_mtu:
+        return f"MTU {sample.mtu} but intent states mtu {intended_mtu}"
+    return ""
 
 
 _LINUX_PORT = re.compile(r"^eth[1-9][0-9]*$")
@@ -282,13 +305,14 @@ OPER_DOWN_CAUSES = ["physical medium or cabling failure", "transceiver/optic fai
 
 
 def classify_interface(sample: InterfaceSample | None, intended_admin: str | None, history: LinkHistory | None, *,
-                       now: datetime, confirm_seconds: int = 30) -> Classification:
+                       now: datetime, confirm_seconds: int = 30, intended_mtu: int | str | None = None) -> Classification:
     """One interface end.  Order matters: an administrative mismatch is never mistaken for a physical fault and vice versa."""
     if sample is None:
         return Classification(INDETERMINATE, {}, False, CAUSE_INSUFFICIENT, "interface state could not be read")
     scope = {"device": sample.device, "interface": sample.interface}
     ev = {"observed": {"admin": sample.admin, "oper": sample.oper, "link_status": sample.link_status, "protocol": sample.protocol},
-          "intended_admin": intended_admin, "source": sample.source, "sampled_at": _iso(sample.at),
+          "intended_admin": intended_admin, "observed_mtu": sample.mtu, "intended_mtu": intended_mtu,
+          "source": sample.source, "sampled_at": _iso(sample.at),
           "freshness_s": round((now - sample.at).total_seconds(), 1)}
     win = history.window(now) if history else {"transitions": 0, "admin_down_observed_in_window": False}
     ev["transitions"] = win
@@ -323,6 +347,10 @@ def classify_interface(sample: InterfaceSample | None, intended_admin: str | Non
         return Classification(INDETERMINATE, scope, False, CAUSE_INSUFFICIENT,
                               f"{sample.device} {sample.interface} oper down for {down_for:.0f}s (< {confirm_seconds}s debounce)",
                               evidence=ev, observed_at=_iso(sample.at))
+    drift = mtu_drift(sample, intended_mtu)
+    if drift:
+        return Classification(MTU_DRIFT, scope, True, CAUSE_CONFIRMED, f"{sample.device} {sample.interface}: {drift}",
+                              cause="interface MTU configuration contrary to configuration intent", evidence=ev, observed_at=_iso(sample.at))
     if history and history.degraded_streak >= DEGRADED_INTERVALS and history.last_delta:
         return Classification(INTERFACE_DEGRADATION, scope, True, CAUSE_UNDETERMINED,
                               f"{sample.device} {sample.interface}: " + "; ".join(history.last_delta.degraded()),
@@ -333,7 +361,8 @@ def classify_interface(sample: InterfaceSample | None, intended_admin: str | Non
                           evidence=ev, observed_at=_iso(sample.at))
 
 
-_RANK = {ADMIN_STATE_MISMATCH: 0, LINK_FLAPPING: 1, OPERATIONAL_LINK_DOWN: 2, INTERFACE_DEGRADATION: 3, INDETERMINATE: 4, NO_FAULT: 5}
+_RANK = {ADMIN_STATE_MISMATCH: 0, LINK_FLAPPING: 1, OPERATIONAL_LINK_DOWN: 2, MTU_DRIFT: 3, INTERFACE_DEGRADATION: 4, INDETERMINATE: 5,
+         NO_FAULT: 6}
 
 
 def classify_link(ends: list[Classification]) -> Classification:
@@ -493,6 +522,19 @@ def decide(cl: Classification, *, policy_lookup: Callable[[dict], dict | None] |
         return {**base, "outcome": PROPOSE_FOR_APPROVAL, "operation": op,
                 "denied": [f"NO_STANDING_POLICY: no active policy authorizes interface_enable on {op['device']} {op['interface']}"],
                 "rationale": "technically appropriate correction (restore intended admin state) but not pre-authorized: human approval required"}
+    if cl.category == MTU_DRIFT:
+        intended = _end_evidence(cl).get("intended_mtu")
+        if intended != "default":
+            return {**base, "outcome": DIAGNOSE_AND_ESCALATE,
+                    "denied": [f"NO_REGISTERED_SAFE_CORRECTION: intent states an explicit MTU ({intended}); the registered MTU script only "
+                               "removes an override where intent declares the platform default"],
+                    "rationale": f"{cl.category}: {cl.summary}. Evidence preserved; escalated to an engineer (safe non-remediation)."}
+        op = {"kind": "mtu_change", "device": cl.scope.get("device"), "interface": cl.scope.get("interface"), "intended_state": "mtu_default"}
+        return {**base, "outcome": PROPOSE_FOR_APPROVAL, "operation": op,
+                "denied": [f"NOT_PREAUTHORIZABLE: mtu_change is never covered by a standing policy (governance.RECOVERY_OPERATIONS); "
+                           f"a human approves the exact derived delta for {op['device']} {op['interface']}"],
+                "rationale": "technically appropriate correction (remove the MTU override that intent does not declare) but traffic-affecting: "
+                             "human approval of the exact delta required"}
     denied = ["NO_REGISTERED_SAFE_CORRECTION: no registered operation restores this fault without human judgement",
               "STANDING_POLICIES_COVER_ONLY_interface_enable: interface_bounce, interface_shutdown, neighbor_reset, process_restart, "
               "routing and debounce changes can never be pre-authorized"]
@@ -515,6 +557,15 @@ def decide(cl: Classification, *, policy_lookup: Callable[[dict], dict | None] |
         denied.append("SPECULATIVE_ROUTE_CHANGE_NOT_AUTHORIZED: no automatic static route, metric or protocol change")
     return {**base, "outcome": DIAGNOSE_AND_ESCALATE, "denied": denied,
             "rationale": f"{cl.category}: {cl.summary}. Evidence preserved; escalated to an engineer (safe non-remediation)."}
+
+
+def _end_evidence(cl: Classification) -> dict:
+    """The evidence of the end that ``cl`` is scoped to (a link classification keeps each end's evidence under ``ends``)."""
+    for end in cl.evidence.get("ends") or []:
+        scope = end.get("scope") or {}
+        if (scope.get("device"), scope.get("interface")) == (cl.scope.get("device"), cl.scope.get("interface")):
+            return end.get("evidence") or {}
+    return cl.evidence
 
 
 # ------------------------------------------------------------------------------------------------------ proposal validation

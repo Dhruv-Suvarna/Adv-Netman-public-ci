@@ -407,7 +407,7 @@ class LibraryUnitTests(ApprovalHarness):
                                                        "categories": ["ADMIN_STATE_MISMATCH"]},
                                                       {"id": "REM-IFACE-MTU-DEFAULT", "version": "1",
                                                        "title": "Restore the intended default MTU (no mtu)", "operation_kind": "mtu_change",
-                                                       "findings": ["F-mtu"], "categories": []}])
+                                                       "findings": ["F-mtu"], "categories": ["MTU_DRIFT"]}])
 
     def test_authority_gate_passes_current_facts_and_label_names_the_authorizer(self):
         human = self.authority()

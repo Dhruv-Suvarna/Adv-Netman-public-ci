@@ -116,7 +116,7 @@ def _fixed(snapshot, scope: dict) -> bool:
 
 SCRIPT = RemediationScript(
     id=ID, version=VERSION, title="Restore the intended default MTU (no mtu)", kind="mtu_change",
-    findings=("F-mtu",), categories=(),
+    findings=("F-mtu",), categories=("MTU_DRIFT",),
     rollback_steps=("Change Engine compensation re-applies the captured 'mtu <N>' line (pre-change state)",),
     operation=_operation, targets=_targets, addressed_fault=_addressed_fault, observe=_observe, derive=_derive,
     build_change=_build_change, plan_in_scope=_plan_in_scope, fixed=_fixed,
