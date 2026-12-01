@@ -89,7 +89,7 @@ class ConnectivityCollector(Collector):
             success, rtt, reason = endpoint_adapter.ping(source.container, target_address, spec.family,
                                                          runner=self._runner, wait=self.config.ping_wait_seconds,
                                                          timeout=self.config.command_timeout,
-                                                         source=source_address if source.static else "")
+                                                         source=source_address)   # always the data-plane address: never the mgmt net
         except Exception:  # noqa: BLE001 - the probe failing to run is itself a recorded failure sample
             success, rtt, reason = False, None, "PROBE_ERROR"
         return m.ProbeSample(stamp, spec.key, spec.source, spec.family, spec.destination, source_address, target_address, success, rtt, reason)
