@@ -39,4 +39,3 @@ class Command(BaseCommand):
         except runner_config.ConfigError as exc:
             raise CommandError(f"the inventory does not render a valid runner configuration: {exc}") from exc
         self.stdout.write(json.dumps(document, indent=1, sort_keys=True))
-
