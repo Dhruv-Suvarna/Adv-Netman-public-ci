@@ -238,7 +238,7 @@ def _admitted_read_metadata(name: str) -> dict | None:
         if device is None or transport.problems(device, purpose="READ"):
             return None
         return {"platform": "ceos", "address": transport.endpoint(device)["address"]}
-    except Exception:  # noqa: BLE001 - an unreadable registry means "not supported", never a broken page
+    except Exception:  # noqa: BLE001 - an unreadable registry means "not supported", never a broken page  # pylint: disable=broad-exception-caught
         return None
 
 
@@ -352,7 +352,7 @@ def _platform_devices(platform: str, documented: str) -> str:
         from .health import inventory
 
         names = [name for name, device in inventory.managed_devices().items() if device.get("platform") == platform]
-    except Exception:  # noqa: BLE001 - documentation context must never break the page
+    except Exception:  # noqa: BLE001 - documentation context must never break the page  # pylint: disable=broad-exception-caught
         names = []
     return ", ".join(sorted(names, key=lambda n: (n.rstrip("0123456789"), int(n[len(n.rstrip("0123456789")):] or 0)))) or documented
 
