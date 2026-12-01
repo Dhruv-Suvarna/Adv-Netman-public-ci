@@ -650,23 +650,31 @@ def _template_interfaces(device: str) -> dict[str, str] | None:
 
 
 def _intended_admin_states(device: str) -> dict[str, str] | None:
-    """Intended per-interface admin state (``up`` | ``down``) from the tracked inventory template.  None: no template."""
+    """Intended per-interface admin state (``up`` | ``down``) from the tracked inventory template; for a registered device without
+    a template, from NetBox (``enabled``; troubleshooting.device_scope).  None: no authoritative intent."""
     import re
 
     blocks = _template_interfaces(device)
     if blocks is None:
-        return None
+        from .. import device_scope
+
+        rows = device_scope.netbox_interfaces(device)
+        return None if rows is None else {name: "up" if row["enabled"] else "down" for name, row in rows.items()}
     return {name: "down" if re.search(r"^\s+shutdown\s*$", body, re.M) else "up" for name, body in blocks.items()}
 
 
 def _intended_mtus(device: str) -> dict[str, int | str] | None:
     """Intended per-interface MTU from the tracked inventory template: the literal ``mtu N`` of the block, or ``"default"`` when the
-    block sets none (the platform default).  None: no template."""
+    block sets none (the platform default); for a registered device without a template, NetBox's interface ``mtu`` (null == the
+    platform default; troubleshooting.device_scope).  None: no authoritative intent."""
     import re
 
     blocks = _template_interfaces(device)
     if blocks is None:
-        return None
+        from .. import device_scope
+
+        rows = device_scope.netbox_interfaces(device)
+        return None if rows is None else {name: row["mtu"] if row["mtu"] is not None else "default" for name, row in rows.items()}
     out: dict[str, int | str] = {}
     for name, body in blocks.items():
         found = re.search(r"^\s+mtu (\d+)\s*$", body, re.M)
