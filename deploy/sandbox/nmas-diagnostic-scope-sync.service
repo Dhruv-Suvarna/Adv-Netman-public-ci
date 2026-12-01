@@ -1,0 +1,12 @@
+[Unit]
+Description=NMAS diagnostic worker scope sync (registry-derived targets, drop-in and identity copy)
+After=network-online.target nmas-diagnostic-target-overlay.service
+ConditionPathExists=/etc/nmas/diagnostic-scope-authorization.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/nmas/diagnostic_scope_sync.py apply
+User=root
+Group=root
+PrivateTmp=yes
+TimeoutStartSec=600

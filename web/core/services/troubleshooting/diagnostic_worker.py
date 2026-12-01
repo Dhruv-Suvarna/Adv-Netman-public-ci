@@ -226,29 +226,19 @@ def _diagnostic_auth_material(path, *, credential_lookup=None, provider=None) ->
         if path.device.platform == models.Platform.UBUNTU_FRR:
             # never fall back to the path's (or the inventory's) automation account on a Linux host
             raise probes.CredentialUnavailable("no dedicated diagnostic broker credential")
+        if privileged_path_credential(path):
+            # never hand the isolated worker a write-capable administrative key (e.g. a commissioned device's nmas-svc)
+            raise probes.CredentialUnavailable("path credential is administrative; enroll a dedicated nmas-diag identity")
         return probes.auth_material(path)
+    problem = identity_problem(credential, path.device.platform, path.device.name)
+    if problem:
+        raise probes.CredentialUnavailable(problem)
     if path.device.platform == models.Platform.UBUNTU_FRR:
-        if not (credential.account_kind == models.AccountKind.SERVICE
-                and credential.auth_method == models.DeviceAuthMethod.PUBLICKEY
-                and credential.account_role == LINUX_DIAG_ROLE and credential.privilege_level is None
-                and credential.ssh_key_ref == f"runtime://device-credentials/{path.device.name.lower()}-nmas-diag-sshkey"
-                and not credential.secret_ref):
-            raise probes.CredentialUnavailable("dedicated diagnostic credential metadata is invalid")
         from modules.device_credentials import load_ssh_private_key
         try:
             return credential.username, [{"pkey": load_ssh_private_key(credential.ssh_key_ref)}]
         except (SecretProviderError, OSError, ValueError) as exc:
             raise probes.CredentialUnavailable(type(exc).__name__) from None
-    valid = (
-        credential.account_kind == models.AccountKind.SERVICE
-        and credential.auth_method == models.DeviceAuthMethod.PASSWORD
-        and credential.account_role == "network-operator"
-        and credential.privilege_level == 1
-        and credential.secret_ref == f"runtime://device-credentials/{path.device.name.lower()}-nmas-diag"
-        and not credential.ssh_key_ref
-    )
-    if not valid:
-        raise probes.CredentialUnavailable("dedicated diagnostic credential metadata is invalid")
     try:
         source = provider or FileSecretProvider()
         methods = [{"password": item.value} for item in source.candidates(credential.secret_ref)]
@@ -257,6 +247,36 @@ def _diagnostic_auth_material(path, *, credential_lookup=None, provider=None) ->
     if not methods:
         raise probes.CredentialUnavailable("dedicated diagnostic credential material is absent")
     return credential.username, methods
+
+
+def identity_problem(credential, platform: str, device: str) -> str:
+    """'' when ``credential`` is the exact least-privileged ``nmas-diag`` contract for ``platform``, else why not (never loads a secret)."""
+    from core import models
+
+    if credential is None:
+        return "no dedicated diagnostic identity"
+    if platform == models.Platform.UBUNTU_FRR:
+        valid = (credential.account_kind == models.AccountKind.SERVICE
+                 and credential.auth_method == models.DeviceAuthMethod.PUBLICKEY
+                 and credential.account_role == LINUX_DIAG_ROLE and credential.privilege_level is None
+                 and credential.ssh_key_ref == f"runtime://device-credentials/{device.lower()}-nmas-diag-sshkey"
+                 and not credential.secret_ref)
+    else:
+        valid = (credential.account_kind == models.AccountKind.SERVICE
+                 and credential.auth_method == models.DeviceAuthMethod.PASSWORD
+                 and credential.account_role == "network-operator"
+                 and credential.privilege_level == 1
+                 and credential.secret_ref == f"runtime://device-credentials/{device.lower()}-nmas-diag"
+                 and not credential.ssh_key_ref)
+    return "" if valid else "dedicated diagnostic credential metadata is invalid"
+
+
+def privileged_path_credential(path) -> bool:
+    """True when the path authenticates with an administrative DeviceCredential (privilege 15 / network-admin)."""
+    credential = getattr(path, "device_credential", None)
+    if credential is None:
+        return False
+    return (credential.privilege_level or 0) >= 15 or str(credential.account_role or "") == "network-admin"
 
 
 class DiagnosticHandler:
