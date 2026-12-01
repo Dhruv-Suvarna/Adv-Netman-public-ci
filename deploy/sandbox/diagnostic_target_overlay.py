@@ -165,10 +165,13 @@ def _atomic_receipt(value: dict) -> None:
                 pass
 
 
+def _base_targets() -> set[str]:
+    return {item.removeprefix("tcp:") for item in _base_values().get("TARGETS", "").split()}
+
+
 def validate(policy: dict, digest: str) -> dict:
     _state, gateway = _base(policy)
-    base_targets = {item.removeprefix("tcp:").replace(":22", ":22")
-                    for item in _base_values().get("TARGETS", "").split()}
+    base_targets = _base_targets()
     overlay = {f"{item['address']}:22" for item in policy["targets"]}
     expected = base_targets | overlay
     if _elements(HOST_TABLE) != expected or _ns_elements() != expected:
@@ -212,6 +215,30 @@ def apply(policy: dict, digest: str) -> dict:
         raise
 
 
+def prune(policy: dict, digest: str) -> dict:
+    """Remove every target/route this namespace carries beyond base + policy (a device that left the scope loses reach)."""
+    _state, _gateway = _base(policy)
+    expected = _base_targets() | {f"{item['address']}:22" for item in policy["targets"]}
+    removed = []
+    for key in sorted((_elements(HOST_TABLE) | _ns_elements()) - expected):
+        address = key.rsplit(":", 1)[0]
+        _run("ip", "netns", "exec", NAMESPACE, "nft", "delete", "element", "inet", NS_TABLE,
+             "targets4", "{", f"{address} . 22", "}", check=False)
+        _run("nft", "delete", "element", "inet", HOST_TABLE, "targets4", "{", f"{address} . 22", "}", check=False)
+        removed.append(address)
+    keep = {item.rsplit(":", 1)[0] for item in expected}
+    for route in sorted(_routes() - keep):
+        _run("ip", "-n", NAMESPACE, "route", "del", route if "/" in route else f"{route}/32", check=False)
+        removed.append(route)
+    return {"status": "pruned", "removed": sorted(set(removed))}
+
+
+def sync(policy: dict, digest: str) -> dict:
+    """prune + apply + validate: the namespace ends exactly at base + policy."""
+    pruned = prune(policy, digest)
+    return {**apply(policy, digest), "removed": pruned["removed"]}
+
+
 def rollback(policy: dict, digest: str) -> dict:
     _base(policy)
     for item in reversed(policy["targets"]):
@@ -228,11 +255,11 @@ def rollback(policy: dict, digest: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("apply", "validate", "rollback"))
+    parser.add_argument("action", choices=("apply", "validate", "rollback", "prune", "sync"))
     parser.add_argument("policy", type=Path)
     args = parser.parse_args()
     policy, digest = _policy(args.policy)
-    result = {"apply": apply, "validate": validate, "rollback": rollback}[args.action](policy, digest)
+    result = {"apply": apply, "validate": validate, "rollback": rollback, "prune": prune, "sync": sync}[args.action](policy, digest)
     print(json.dumps(result, sort_keys=True))
     return 0
 
