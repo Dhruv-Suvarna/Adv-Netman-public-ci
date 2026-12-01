@@ -136,6 +136,8 @@ def abort_failed_verification(actor: repo.Actor, plan_id: str, ports: gov.Ports,
         raise gov.GovernanceRefused("NO_FAILED_VERIFICATION")
     disp = {"outcome": "INCONCLUSIVE_ESCALATED", "reason": "change applied but service verification failed",
             "residual_impact": rec.residual_impact, "plan": plan.record_id, "action_applied_and_not_reverted": True}
+    if plan.status in ("VERIFYING", "SOAKING"):      # terminal: otherwise the plan stays "in flight" and every watcher restart re-reports it
+        gov._set_status(actor, plan, "ABORTED_UNRESTORED", f"verification {rec.record_id} FAILED; change applied and not reverted", now=now)
     return repo.transition_case(actor, plan.case, "UNRESOLVED", reason="verification failed", disposition=disp, now=now) \
         if plan.case.state in ("VERIFYING", "TESTING", "REMEDIATING") else plan.case
 
