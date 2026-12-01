@@ -456,6 +456,13 @@ class VerificationTests(GovernanceBase):
         ver.abort_failed_verification(PROPOSER, plan.record_id, ports, now=T0)
         self.assertEqual(m.TsCase.objects.get(pk=self.case.pk).state, "UNRESOLVED")
 
+    def test_abort_failed_verification_moves_the_plan_to_aborted_unrestored(self):
+        plan, ports = self._applied()
+        ver.verify(PROPOSER, plan.record_id, ports, service_checks=lambda: [
+            {"name": "oper up", "passed": False, "observed": "None", "evidence_ids": [self.ev.evidence_id]}], now=T0)
+        ver.abort_failed_verification(PROPOSER, plan.record_id, ports, now=T0)
+        self.assertEqual(m.TsRemediationPlan.objects.get(pk=plan.pk).status, "ABORTED_UNRESTORED")
+
     def test_unmeasured_check_counts_as_failed(self):
         plan, ports = self._applied()
         rec = ver.verify(PROPOSER, plan.record_id, ports, service_checks=lambda: [{"name": "t", "passed": None, "observed": "no data"}], now=T0)
