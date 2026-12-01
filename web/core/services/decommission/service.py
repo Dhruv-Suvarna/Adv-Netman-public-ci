@@ -560,12 +560,25 @@ def _retire_credentials(name: str) -> list[dict]:
     return retired
 
 
+# The only device states whose management access a decommissioning closes: the record's own device on its way out (or out).
+ACCESS_RETIREMENT_STATES = (S.DECOMMISSION_PENDING, S.DECOMMISSIONED)
+
+
+class AccessRetirementRefused(Exception):
+    """``_retire_access`` was asked to close the access of a device that is not the record's device, or is still in service."""
+
+
 def _retire_access(device, *, actor: str, record) -> dict:
     """What NMAS would otherwise keep using for a device that no longer exists in production, closed through the owning services:
-    every non-revoked management path (``management.paths.revoke_path``) and every open ZTP session (``ztp.workflow.cancel_session``)."""
+    every non-revoked management path (``management.paths.revoke_path``) and every open ZTP session (``ztp.workflow.cancel_session``).
+
+    Only the record's OWN device row is touched, and only while it is leaving or has left service: a successor that reuses the
+    name (a re-bootstrapped R6 is a new ManagedDevice) and every path another device routes VIA this one keep their rows."""
     from ..management import paths as management_paths
     from ..ztp import workflow as ztp_workflow
 
+    if device.pk != record.device_id or device.lifecycle_state not in ACCESS_RETIREMENT_STATES:
+        raise AccessRetirementRefused(f"{device.device_id} is {device.lifecycle_state}; {record.record_id} is for device pk {record.device_id}")
     reason = f"device decommissioned ({record.record_id})"
     done = {"management_paths": [], "ztp_sessions": []}
     for path in models.ManagementPath.objects.filter(device=device).exclude(approval_state=models.ManagementApproval.REVOKED):
@@ -633,19 +646,56 @@ def _finish(record, device, result, measured: dict, captured: dict, *, actor: st
 
 
 def _retire(record, device, *, actor: str) -> Result:
-    """A never-admitted device: no device write; the registry retires it (REQUEST then DECOMMISSION in one transaction)."""
+    """A never-admitted device: no device write; the registry retires it (REQUEST then DECOMMISSION in one transaction).
+
+    Its management access is closed exactly as a full decommissioning closes it (``_retire_access``): a retire-only record used to
+    leave the device's ManagementPaths APPROVED (MPATH-000014 on retired DEV-000017, revoked by hand in CHG-033)."""
     try:
         with transaction.atomic():
             _lifecycle(device, S.DECOMMISSION_PENDING, actor=actor, record=record)
             _cas(record, record.version, state=D.DECOMMISSIONING)
+            retired = _retire_access(models.ManagedDevice.objects.get(pk=device.pk), actor=actor, record=record)
             _cas(record, record.version, state=D.DECOMMISSIONED, finished_at=timezone.now(),
-                 outcome={"outcome": "RETIRED_WITHOUT_DEVICE_WRITE", "credentials_retired": _retire_credentials(device.name)})
+                 outcome={"outcome": "RETIRED_WITHOUT_DEVICE_WRITE", "credentials_retired": _retire_credentials(device.name),
+                          "retired": retired})
             _lifecycle(models.ManagedDevice.objects.get(pk=device.pk), S.DECOMMISSIONED, actor=actor, record=record)
             _fact(models.ManagedDevice.objects.get(pk=device.pk), "DECOMMISSIONED", actor=actor, detail={"record": record.record_id, "mode": "RETIRE_ONLY"})
     except governed.TransactionError as exc:
         return _refuse("DECOMMISSION_EXECUTE", record, [blocker("DECOMMISSION_STATE_INVALID", transaction=[b["code"] for b in exc.blockers])], actor=actor)
     record.refresh_from_db()
     return Result(True, "DECOMMISSION_EXECUTE", record)
+
+
+def retired_access_pending(record) -> dict:
+    """What a DECOMMISSIONED record's own device still holds open (read-only): non-revoked management paths, open ZTP sessions."""
+    paths = models.ManagementPath.objects.filter(device_id=record.device_id).exclude(approval_state=models.ManagementApproval.REVOKED)
+    sessions = models.ZtpSession.objects.filter(device_id=record.device_id, stage__in=tuple(models.ZTP_SESSION_OPEN))
+    return {"management_paths": sorted(p.path_id for p in paths), "ztp_sessions": sorted(s.session_id for s in sessions)}
+
+
+def reconcile_retired_access(record, *, actor: str) -> Result:
+    """Close what a DECOMMISSIONED record's device still holds open, idempotently (nothing open -> nothing written).
+
+    For records finished before retire-only decommissioning closed access.  The record itself is never rewritten (its outcome is
+    the evidence of what happened then): the closure is a device lifecycle event plus a DECOMMISSION_CHANGED audit event."""
+    action = "DECOMMISSION_ACCESS_RECONCILE"
+    if record is None:
+        return Result(False, action, None, [blocker("DECOMMISSION_NOT_FOUND")])
+    device = models.ManagedDevice.objects.get(pk=record.device_id)
+    if record.state != D.DECOMMISSIONED or device.lifecycle_state != S.DECOMMISSIONED:
+        return _refuse(action, record, [blocker("DECOMMISSION_STATE_INVALID", state=record.state, device_state=device.lifecycle_state)],
+                       actor=actor)
+    pending = retired_access_pending(record)
+    if not pending["management_paths"] and not pending["ztp_sessions"]:
+        return Result(True, action, record, [], {"already": True, **pending})
+    with transaction.atomic():
+        done = _retire_access(models.ManagedDevice.objects.get(pk=device.pk), actor=actor, record=record)
+        fresh = models.ManagedDevice.objects.get(pk=device.pk)
+        _event(fresh, action, Outcome.RECORDED, actor=actor, evidence={"record": record.record_id, **done})
+        _audit(record, models.AuditEventType.DECOMMISSION_CHANGED, actor, f"{record.record_id}: retired access reconciled",
+               {"record": record.record_id, "pending": pending, "retired": done})
+    ok = all(row["revoked"] for row in done["management_paths"]) and all(row["cancelled"] for row in done["ztp_sessions"])
+    return Result(ok, action, record, [] if ok else [blocker("DECOMMISSION_STATE_INVALID", retired=done)], {"retired": done})
 
 
 def reconcile(record, *, actor: str, runtime: Runtime | None) -> Result:

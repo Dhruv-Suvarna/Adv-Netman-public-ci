@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -133,6 +134,21 @@ def lifecycle_points(*, now=None, include_events: bool = True) -> list[str]:
     return points
 
 
+RETENTION_DROP = re.compile(r"partial write: points beyond retention policy dropped=(\d+)")
+
+
+def beyond_retention(exc) -> int | None:
+    """Points InfluxDB dropped as older than the bucket retention in a 422 partial write, else None (any other error)."""
+    if getattr(exc, "code", None) != 422:
+        return None
+    try:
+        body = exc.read()[:2000].decode(errors="replace")
+    except (OSError, AttributeError):
+        return None
+    match = RETENTION_DROP.search(body)
+    return int(match.group(1)) if match else None
+
+
 def push(points: list[str], *, url: str, org: str, bucket: str, token: str | None = None, timeout: float = 10.0) -> dict:
     """POST ``points`` to InfluxDB v2 (``/api/v2/write``).  -> {status, points}.  Raises PushError with a fixed code."""
     token = token or os.environ.get("NMAS_INFLUX_TOKEN") or os.environ.get("INFLUXDB_TOKEN") or ""
@@ -150,6 +166,11 @@ def push(points: list[str], *, url: str, org: str, bucket: str, token: str | Non
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - scheme checked above
             return {"status": response.status, "points": len(points)}
     except urllib.error.HTTPError as exc:
+        dropped = beyond_retention(exc)
+        if dropped is not None:
+            # InfluxDB v2 wrote every point except history older than the bucket's retention (it answers 422 "partial write"):
+            # the current state reached Grafana; the dropped count is reported, never hidden
+            return {"status": exc.code, "points": len(points) - dropped, "dropped_beyond_retention": dropped}
         raise PushError(f"INFLUX_HTTP_{exc.code}") from None
     except (urllib.error.URLError, OSError):
         raise PushError("INFLUX_UNREACHABLE") from None

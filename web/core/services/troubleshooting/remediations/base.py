@@ -79,3 +79,8 @@ class RemediationScript:
     build_change: Callable[..., Any]                  # (snapshot, derivation, actor, title) -> Change
     plan_in_scope: Callable[[list, Derivation], bool]  # (Change plan configlets, derivation) -> nothing broader than the delta
     fixed: Callable[[Any, dict], bool]                # (post-change snapshot, scope) -> the fault is gone in running config
+    # Non-admin scripts state their own intent and observation (admin-state scripts leave both None: recovery reads the tracked
+    # admin intent and the observed ``admin`` pre-state).  ``intended_state``: (recovery deps, scope) -> the operation's
+    # ``intended_state`` token the authoritative intent requires, else None.  ``observed_state``: pre-state -> the same kind of token.
+    intended_state: Callable[[Any, dict], str | None] | None = None
+    observed_state: Callable[[dict], str | None] | None = None

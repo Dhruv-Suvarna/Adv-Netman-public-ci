@@ -44,7 +44,9 @@ OP_KINDS = {
     "interface_enable": (True, "HIGH"),
 }
 # Operation kinds that need extra structured fields (validated with the schema; no configuration text is ever accepted).
-OP_REQUIRED_FIELDS = {"interface_enable": {"interface": None, "intended_state": "admin_up"}}
+OP_REQUIRED_FIELDS = {"interface_enable": {"interface": None, "intended_state": "admin_up"},
+                      # restore an interface's MTU to the platform default its tracked intent declares (REM-IFACE-MTU-DEFAULT)
+                      "mtu_change": {"interface": None, "intended_state": "mtu_default"}}
 # The ONE remediation-operation contract.  The model-facing tool schema (ai.TOOLS["propose_remediation"]["schema"]) is this
 # object, and propose() enforces it server-side, so the AI-facing and server-side contracts cannot diverge.  Operations are
 # structured intent only: no configuration text is accepted.  The exact configuration lives in the referenced NMAS Change
@@ -56,7 +58,7 @@ OPERATION_SCHEMA = {
         "kind": {"type": "string", "enum": sorted(OP_KINDS)},
         "device": {"type": "string", "pattern": _OP_NAME, "description": "managed device in case scope"},
         "interface": {"type": "string", "pattern": _OP_NAME, "description": "interface the operation concerns, if any"},
-        "intended_state": {"type": "string", "enum": ["admin_up", "admin_down"],
+        "intended_state": {"type": "string", "enum": ["admin_up", "admin_down", "mtu_default"],
                            "description": "intended state the operation restores, from configuration intent"},
         "summary": {"type": "string", "maxLength": 200, "description": "human-readable intent of the operation"},
         "change_id": {"type": "string", "pattern": r"^CHG-[A-Za-z0-9-]{1,40}$",
@@ -109,7 +111,8 @@ _NEXT = {
     "APPROVED": {"PRECHECK_PASS", "BLOCKED", "EXPIRED", "REJECTED"},
     "PREAUTHORIZED": {"PRECHECK_PASS", "BLOCKED", "EXPIRED", "REJECTED"},
     "PRECHECK_PASS": {"EXECUTING", "BLOCKED", "EXPIRED"},
-    "EXECUTING": {"VERIFYING", "ABORTED_RESTORED", "ABORTED_UNRESTORED", "INTERRUPTED"},
+    # BLOCKED: the Change Engine refused before any device write (ExecutionOutcome BLOCKED / FAILED_NO_MUTATION): nothing to restore
+    "EXECUTING": {"VERIFYING", "ABORTED_RESTORED", "ABORTED_UNRESTORED", "INTERRUPTED", "BLOCKED"},
     "VERIFYING": {"SOAKING", "RESOLVED", "ABORTED_RESTORED", "ABORTED_UNRESTORED"},
     "SOAKING": {"RESOLVED", "ABORTED_RESTORED", "ABORTED_UNRESTORED"},
     "INTERRUPTED": {"BLOCKED", "ABORTED_RESTORED", "ABORTED_UNRESTORED"},
@@ -782,6 +785,7 @@ class RecoveryContext:
     rollback_ready: bool
     scope_executions: tuple[datetime, ...] = ()   # executions of predecessor policies for the same scope (cooldown only)
     observed_oper_state: str | None = None        # live operational state; None == not read (legacy callers)
+    observed_state: str | None = None             # non-admin operations: the script's observed-state token (e.g. mtu_default)
 
 
 def evaluate_recovery_policy(policy: RecoveryPolicy | None, op: dict, ctx: RecoveryContext, *, risk: str) -> dict[str, Any]:
@@ -833,6 +837,9 @@ def evaluate_approved_execution(op: dict, ctx: RecoveryContext, *, risk: str, ma
             "policy_id": "", "owner_authorization": "", "risk": risk, "reasons": reasons}
 
 
+ADMIN_STATES = ("admin_up", "admin_down")
+
+
 def _fact_gates(op: dict, ctx: RecoveryContext) -> tuple[list[str], bool]:
     reasons: list[str] = []
     if ctx.authoritative_intent is None:
@@ -849,6 +856,11 @@ def _fact_gates(op: dict, ctx: RecoveryContext) -> tuple[list[str], bool]:
         reasons.append("PROTECTED_FLOWS_NOT_HEALTHY")
     if not ctx.rollback_ready:
         reasons.append("ROLLBACK_NOT_READY")
+    if op.get("intended_state") not in ADMIN_STATES:
+        # a non-admin operation (mtu_change): the script's own observed-state token against the intended state; no admin/oper logic
+        if ctx.observed_state is None:
+            reasons.append("OBSERVED_STATE_UNAVAILABLE")
+        return reasons, ctx.observed_state is not None and ctx.observed_state == op.get("intended_state")
     wanted = {"admin_up": "up", "admin_down": "down"}.get(str(op.get("intended_state")))
     admin = str(ctx.observed_admin_state).lower() if ctx.observed_admin_state is not None else None
     oper = str(ctx.observed_oper_state).lower() if ctx.observed_oper_state is not None else None

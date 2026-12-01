@@ -404,7 +404,10 @@ class LibraryUnitTests(ApprovalHarness):
 
         self.assertEqual(air.remediation_catalog(), [{"id": SCRIPT.id, "version": SCRIPT.version, "title": SCRIPT.title,
                                                        "operation_kind": "interface_enable", "findings": ["F-admin-state"],
-                                                       "categories": ["ADMIN_STATE_MISMATCH"]}])
+                                                       "categories": ["ADMIN_STATE_MISMATCH"]},
+                                                      {"id": "REM-IFACE-MTU-DEFAULT", "version": "1",
+                                                       "title": "Restore the intended default MTU (no mtu)", "operation_kind": "mtu_change",
+                                                       "findings": ["F-mtu"], "categories": []}])
 
     def test_authority_gate_passes_current_facts_and_label_names_the_authorizer(self):
         human = self.authority()

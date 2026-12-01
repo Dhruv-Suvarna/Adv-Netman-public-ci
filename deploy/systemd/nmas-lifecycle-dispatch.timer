@@ -1,0 +1,17 @@
+# Schedules the NMAS lifecycle outbox dispatcher.  Rendered by deploy/scripts/install_lifecycle_dispatch_timer.sh.
+#
+# Cadence: every minute.  A pass with nothing due is one table read.  systemd never starts a pass twice; the dispatcher
+# also locks each event row, so an operator's manual `nmas_infrastructure dispatch` can run concurrently.
+# Persistent=true: facts recorded while the host was down are delivered at boot.
+[Unit]
+Description=Run the NMAS lifecycle outbox dispatcher every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Persistent=true
+Unit=nmas-lifecycle-dispatch.service
+
+[Install]
+WantedBy=timers.target

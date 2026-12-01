@@ -627,9 +627,9 @@ def hc20(ctx: Ctx) -> Result:
     return ok(f"{n} path interfaces below {UTIL_HIGH_PCT}% with no microburst indicator", "no congestion explanation (5-minute averages can hide microbursts; none flagged)")
 
 
-def _intended_admin_states(device: str) -> dict[str, str] | None:
-    """Intended per-interface admin state from the tracked inventory template (authoritative configuration intent).
-    Only literal ``interface`` blocks are judged; a block containing template logic is left unknown.  None: no template."""
+def _template_interfaces(device: str) -> dict[str, str] | None:
+    """Literal ``interface`` blocks (name -> body) of the device's tracked inventory template (authoritative configuration intent).
+    A block containing template logic is left out (unknown).  None: no template."""
     import re
     from pathlib import Path
 
@@ -645,12 +645,32 @@ def _intended_admin_states(device: str) -> dict[str, str] | None:
         return None
     if not text:
         return None
-    out: dict[str, str] = {}
-    for m in re.finditer(r"^interface (\S+)\n(.*?)(?=^!|^interface |\Z)", text, re.M | re.S):
-        body = m.group(2)
-        if "{%" in body or "{{" in body:
-            continue
-        out[m.group(1)] = "down" if re.search(r"^\s+shutdown\s*$", body, re.M) else "up"
+    return {m.group(1): m.group(2) for m in re.finditer(r"^interface (\S+)\n(.*?)(?=^!|^interface |\Z)", text, re.M | re.S)
+            if "{%" not in m.group(2) and "{{" not in m.group(2)}
+
+
+def _intended_admin_states(device: str) -> dict[str, str] | None:
+    """Intended per-interface admin state (``up`` | ``down``) from the tracked inventory template.  None: no template."""
+    import re
+
+    blocks = _template_interfaces(device)
+    if blocks is None:
+        return None
+    return {name: "down" if re.search(r"^\s+shutdown\s*$", body, re.M) else "up" for name, body in blocks.items()}
+
+
+def _intended_mtus(device: str) -> dict[str, int | str] | None:
+    """Intended per-interface MTU from the tracked inventory template: the literal ``mtu N`` of the block, or ``"default"`` when the
+    block sets none (the platform default).  None: no template."""
+    import re
+
+    blocks = _template_interfaces(device)
+    if blocks is None:
+        return None
+    out: dict[str, int | str] = {}
+    for name, body in blocks.items():
+        found = re.search(r"^\s+mtu (\d+)\s*$", body, re.M)
+        out[name] = int(found.group(1)) if found else "default"
     return out
 
 
@@ -735,7 +755,7 @@ def hc21(ctx: Ctx) -> Result:
     pm = p.value
     need = ctx.flow.get("app_bytes", exp - 28)
     a = pmtu_assess(pm, need)
-    note = {"assessment": a}
+    note = {"assessment": a, "expected_mtu": exp}
     if a["state"] == "UNKNOWN":
         return inconclusive(a["reason"], "path MTU not established", mtus=mtus, pmtu=pm, **note)
     if a["state"] == "LOSS_UNCONFIRMED":
