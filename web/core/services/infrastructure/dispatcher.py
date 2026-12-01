@@ -6,7 +6,8 @@ For each due event (``outbox.pending``: PENDING, or FAILED past its backoff) in 
     2. hand it to its topic's consumer, which applies it only when ``event.sequence`` is newer than the projection's
        ``last_sequence`` (older / out-of-order facts are acknowledged as SUPERSEDED, never regressing state)
     3. acknowledge with ``outbox.deliver`` in the SAME transaction as the consumer's writes (exactly-once projection effect)
-    4. on failure the consumer's writes roll back and ``outbox.fail`` records a FIXED code (never exception text) with backoff
+    4. on failure the consumer's writes roll back and ``outbox.fail`` records a FIXED code (never exception text) with backoff;
+       retries are bounded (``outbox.max_attempts``): an exhausted event is a dead letter until an operator re-queues it
 
 Consumers re-derive their state from the NMAS database, so replays, crashes and restarts converge.
 """
@@ -68,7 +69,7 @@ def dispatch_one(event, *, actor: str = ACTOR, nsot_client=None) -> dict:
         code = exc.code
     except (DatabaseError, LookupError, OSError, TypeError, ValueError):   # a retryable consumer failure: a fixed code, never its text
         code = f"{name.upper()}_CONSUMER_ERROR"
-    outbox.fail(event, code=code)
+    outbox.fail(event, code=code, actor=actor)
     hook = getattr(module, "mark_failed", None)
     if hook is not None:
         hook(event, code)
@@ -85,6 +86,21 @@ def dispatch(consumer: str | None = None, *, limit: int = 50, actor: str = ACTOR
     return {"consumer": consumer or "all", "processed": len(results), "counts": counts, "results": results}
 
 
+def drain(*, batch: int = 100, max_batches: int = 50, actor: str = ACTOR, nsot_client=None) -> dict:
+    """Dispatch batches until nothing is due (or ``max_batches``): the scheduled service's unit of work.  A failed event is not due
+    again until its backoff elapses, so a batch never spins on one failure.  -> {batches, processed, counts, due_remaining}."""
+    totals, processed, batches = {}, 0, 0
+    for batches in range(1, max(1, int(max_batches)) + 1):
+        result = dispatch(None, limit=batch, actor=actor, nsot_client=nsot_client)
+        processed += result["processed"]
+        for key, value in result["counts"].items():
+            totals[key] = totals.get(key, 0) + value
+        if result["processed"] == 0 or set(result["counts"]) <= {"FAILED", "SKIPPED"}:
+            break
+    return {"batches": batches, "processed": processed, "counts": totals, "due_remaining": len(due(None, limit=500)),
+            "dead_letters": outbox.dead_letters().count()}
+
+
 def status() -> dict:
     """Queue and projection overview (codes only, no payloads)."""
     queue = {}
@@ -93,7 +109,7 @@ def status() -> dict:
         bucket = queue.setdefault(consumer, {s: 0 for s in State.values})
         bucket[state] = bucket.get(state, 0) + 1
     failures = [{"event": e.pk, "topic": e.topic, "device": e.device.device_id, "attempts": e.attempts, "code": e.last_error,
-                 "next_attempt_at": e.next_attempt_at.isoformat() if e.next_attempt_at else ""}
+                 "next_attempt_at": e.next_attempt_at.isoformat() if e.next_attempt_at else "", "dead_letter": outbox.is_dead_letter(e)}
                 for e in models.LifecycleOutboxEvent.objects.select_related("device").filter(state=State.FAILED).order_by("-pk")[:20]]
-    return {"queue": queue, "failures": failures, "topology": topology.summary(), "monitoring": monitoring.summary(),
+    return {"queue": queue, "failures": failures, "dead_letters": outbox.dead_letters().count(), "max_attempts": outbox.max_attempts(), "topology": topology.summary(), "monitoring": monitoring.summary(),
             "nsot": nsot.summary()}

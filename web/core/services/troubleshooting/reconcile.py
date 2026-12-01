@@ -211,3 +211,208 @@ def reconcile(case_id: str, *, apply: bool = False, cause_case: str = "", note: 
                         f"{case.trigger_ref} was re-verified and is NOT cleared: {'; '.join(v.reasons)}.\nThe case stays open for an engineer.\n")
     v.applied = True
     return v
+
+
+# ------------------------------------------------------------------------------------------------ stalled operator/AI cases
+STALE_SCHEMA = "nmas.troubleshooting.stale-case-reconciliation/1"
+STALE_STATES = ("OPEN", "TESTING", "AI_INVESTIGATING")             # never REMEDIATING / VERIFYING: those carry live work
+EXPIRABLE_PLAN_STATES = ("PROPOSED", "RISK_ASSESSED", "DRY_RUN_PASS")            # never authorized: expired with the case
+LIVE_PLAN_STATES = ("APPROVED", "PREAUTHORIZED", "PRECHECK_PASS", "EXECUTING", "VERIFYING", "SOAKING", "INTERRUPTED")
+NOT_MUTATED = ("BLOCKED", "FAILED_NO_MUTATION")
+
+
+@dataclass
+class StaleDeps:
+    """Read-only live I/O of a stale-case reconciliation (tests inject fakes)."""
+    recovery: Any = None                                            # recovery.RecoveryDeps: snapshot + intent readers
+    flows: Callable[[], list[dict]] = intake._protected_flows       # pylint: disable=protected-access
+    measure: Callable[[list[dict]], dict] = intake._measure_flows   # pylint: disable=protected-access
+    maintenance: Callable[[list[str]], str] = intake.maintenance_reason
+    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+
+
+def _repair_of(case: models.TsCase) -> tuple[dict | None, str]:
+    """(operation, change id) of the verified repair in a RESOLVED_VERIFIED case, from its APPLIED/SUCCEEDED execution."""
+    for ex in models.TsActionExecution.objects.filter(case=case, status__in=("APPLIED", "SUCCEEDED")).order_by("-executed_at"):
+        intent = ex.command_or_intent or {}
+        if isinstance(intent.get("operation"), dict):
+            return intent["operation"], str(intent.get("change_id") or "")
+    return None, ""
+
+
+def _fresh_state(op: dict, rdeps) -> dict:
+    """Re-read the repaired target now (read-only snapshot) and judge it with the registered script that repairs that kind."""
+    from . import recovery, remediations  # noqa: PLC0415 - recovery imports this package's siblings
+
+    script = remediations.script_for_operation(op)
+    if script is None:
+        return {"readable": False, "reason": f"NO_REGISTERED_SCRIPT for {op.get('kind')}"}
+    scope = {"device": op.get("device"), "interface": op.get("interface")}
+    snapshot, error = rdeps.snapshot(scope["device"], ACTOR_NAME)
+    if snapshot is None:
+        return {"readable": False, "reason": f"SNAPSHOT_UNAVAILABLE {error or ''}".strip()}
+    pre = script.observe(snapshot, scope)
+    intended, observed = recovery.script_states(script, rdeps, scope, pre)
+    observed = observed or {"up": "admin_up", "down": "admin_down"}.get(str(pre.get("admin")))
+    return {"readable": True, "script": script.id, "intended": intended, "observed": observed, "fixed": script.fixed(snapshot, scope),
+            "snapshot_id": str(snapshot.snapshot_id), "captured_at": getattr(snapshot, "captured_at", None)}
+
+
+def reconcile_stale(case_id: str, *, actor_name: str, note: str, superseded_by: str = "", apply: bool = False,
+                    deps: StaleDeps | None = None) -> Verdict:
+    """Reconcile a stalled operator/AI case (OPEN, TESTING or AI_INVESTIGATING with no live work), never because of its age.
+
+    ``superseded_by`` names a later RESOLVED_VERIFIED case whose verified repair targets a device in this case's scope: the case
+    closes ``UNRESOLVED`` (``SUPERSEDED_BY_VERIFIED_REPAIR``; this case performed no repair) only when a FRESH read-only snapshot
+    shows that target in its intended state and every protected flow measures 0 % loss.  Without ``superseded_by`` the case may
+    close only when it never asserted a fault (no plan, no SUPPORTED hypothesis): ``UNRESOLVED`` ``INCONCLUSIVE_CLOSED``, or
+    ``EXTERNALLY_BLOCKED`` ``HANDOFF_NEVER_RETURNED`` from OPEN.  Its open plans are EXPIRED and open AI handoffs ESCALATED; the
+    engineer's ``note`` is required.  A dry run writes nothing."""
+    from . import ai  # noqa: PLC0415
+    from . import governance as gov  # noqa: PLC0415
+    from . import recovery  # noqa: PLC0415
+
+    deps = deps or StaleDeps()
+    rdeps = deps.recovery or recovery.RecoveryDeps()
+    v = Verdict(case_id)
+    case = models.TsCase.objects.filter(case_id=case_id).first()
+    if case is None or case.state in models.TS_TERMINAL_CASE_STATES or case.state not in STALE_STATES:
+        v.outcome, v.reasons = "REFUSED", ["CASE_NOT_FOUND" if case is None else f"CASE_STATE_NOT_RECONCILABLE {case.state}"]
+        return v
+    if not actor_name or not note.strip():
+        v.outcome, v.reasons = "REFUSED", ["ENGINEER_AND_NOTE_REQUIRED"]
+        return v
+    devices = sorted(repo._case_devices(case))  # pylint: disable=protected-access
+    plans = list(models.TsRemediationPlan.objects.filter(case=case).order_by("id"))
+    handoffs = list(models.TsAIHandoff.objects.filter(case=case, status="OPEN").order_by("id"))
+    blockers = [f"PLAN_IN_FLIGHT {p.record_id} {p.status}" for p in plans if p.status in LIVE_PLAN_STATES]
+    blockers += [f"DEVICE_EXECUTION_LOCK_HELD {d}" for d in devices if models.ExecutionDeviceLock.objects.filter(device=d).exists()]
+    maintenance = deps.maintenance(devices) if devices else ""
+    if maintenance:
+        blockers.append(f"MAINTENANCE_ACTIVE ({maintenance})")
+    v.checks = {"state": case.state, "devices": devices, "blockers": blockers,
+                "expire_plans": [p.record_id for p in plans if p.status in EXPIRABLE_PLAN_STATES],
+                "close_handoffs": [h.record_id for h in handoffs]}
+    close_state, disposition = "", {}
+    if blockers:
+        v.outcome, v.reasons = "RETAIN", blockers
+    elif superseded_by:
+        later = models.TsCase.objects.filter(case_id=superseded_by).first()
+        op, change_id = _repair_of(later) if later is not None else (None, "")
+        problem = ("SUPERSEDING_CASE_NOT_FOUND" if later is None else
+                   f"SUPERSEDING_CASE_NOT_VERIFIED {later.state}" if later.state != "RESOLVED_VERIFIED" else
+                   "SUPERSEDING_CASE_OPENED_EARLIER" if later.opened_at <= case.opened_at else
+                   "SUPERSEDING_CASE_HAS_NO_VERIFIED_REPAIR" if op is None else
+                   f"REPAIR_OUTSIDE_CASE_SCOPE {op.get('device')}" if op.get("device") not in devices else "")
+        if problem:
+            v.outcome, v.reasons = "REFUSED", [problem]
+            return v
+        fresh = _fresh_state(op, rdeps)
+        flows = deps.flows() or []
+        measured = deps.measure(flows) if flows else {}
+        flows_ok = bool(measured) and all(m.get("loss_pct") == 0.0 for m in measured.values())
+        v.checks.update(superseded_by=superseded_by, repair={"operation": op, "change": change_id}, fresh=fresh,
+                        protected_flows={k: {"loss_pct": m.get("loss_pct")} for k, m in measured.items()})
+        if not fresh.get("readable"):
+            v.outcome, v.reasons = "ESCALATE", [f"INSUFFICIENT_EVIDENCE: {fresh.get('reason')}"]
+        elif not fresh["fixed"] or fresh["intended"] is None or fresh["observed"] != fresh["intended"]:
+            v.outcome, v.reasons = "ESCALATE", [f"CONDITION_PRESENT: {op.get('device')} {op.get('interface')} observed "
+                                                f"{fresh['observed']} intended {fresh['intended']}"]
+        elif not flows_ok:
+            v.outcome, v.reasons = "ESCALATE", ["PROTECTED_FLOWS_NOT_VERIFIED"]
+        else:
+            v.outcome = "CLOSE_SUPERSEDED"
+            v.reasons = [f"{op.get('device')} {op.get('interface')} {fresh['observed']} (intended) on a fresh snapshot; repaired by "
+                         f"{change_id} in {superseded_by}", "protected flows 0% loss"]
+            close_state = "UNRESOLVED" if case.state != "OPEN" else "EXTERNALLY_BLOCKED"
+            disposition = {"outcome": "SUPERSEDED_BY_VERIFIED_REPAIR", "superseded_by": superseded_by, "repair_change": change_id,
+                           "repair_operation": op, "nmas_performed_repair": False, "cleared_externally": True,
+                           "fresh_snapshot": fresh.get("snapshot_id"), "protected_flows": v.checks["protected_flows"]}
+    else:
+        asserted = [p.record_id for p in plans] + list(models.TsHypothesis.objects.filter(case=case, state__in=("SUPPORTED", "CONFIRMED"))
+                                                       .values_list("record_id", flat=True))
+        if asserted:
+            v.outcome, v.reasons = "RETAIN", [f"FAULT_ASSERTED {', '.join(asserted)} (name the superseding repair case)"]
+        else:
+            v.outcome = "CLOSE_INCONCLUSIVE"
+            v.reasons = ["no fault was asserted (no plan, no supported hypothesis); closed on the engineer's note"]
+            close_state = "EXTERNALLY_BLOCKED" if case.state == "OPEN" else "UNRESOLVED"
+            disposition = {"outcome": "HANDOFF_NEVER_RETURNED" if case.state == "OPEN" else "INCONCLUSIVE_CLOSED",
+                           "nmas_performed_repair": False, "fault_asserted": False}
+    if not apply or not close_state:
+        if apply:
+            v.applied = True
+            _note(case, actor_name, v, note, deps.now())
+        return v
+
+    now = deps.now()
+    actor = repo.Actor(actor_name, "user", tenant=case.tenant, devices=frozenset(devices))
+    ev = _note(case, actor_name, v, note, now)
+    for plan in plans:
+        if plan.status in EXPIRABLE_PLAN_STATES:
+            gov._set_status(actor, plan, "EXPIRED", f"case reconciled {v.outcome}: {v.reasons[0]}"[:250], now=now)  # pylint: disable=protected-access
+    disposition.update(closed_by=f"engineer reconciliation by {actor_name} (nmas_ts_reconcile_case --stale)", note=note[:500],
+                       evidence_ids=[ev.evidence_id], verified_at=now.isoformat(), age_was_not_a_reason=True)
+    repo.close_case(actor, case, close_state, disposition=disposition, now=now)
+    for handoff in handoffs:
+        ai.close_handoff(actor, handoff.record_id, status="ESCALATED", reason=f"case reconciled {v.outcome} ({close_state})", now=now)
+    v.applied, v.closed_state = True, close_state
+    return v
+
+
+def _note(case, actor_name: str, v: Verdict, note: str, now):
+    actor = repo.Actor(actor_name, "user", tenant=case.tenant, devices=frozenset(repo._case_devices(case)))  # pylint: disable=protected-access
+    doc = {"schema": STALE_SCHEMA, "case": case.case_id, "outcome": v.outcome, "reasons": v.reasons, "checks": v.checks, "note": note[:500]}
+    ev = repo.store_evidence(actor, case, source_type="engineer_reconciliation", device=(v.checks.get("devices") or [""])[0],
+                             command_or_api="stale-case reconciliation (read-only snapshot; protected-flow probes)", adapter=ACTOR_NAME,
+                             parser="reconcile", parser_version="1", collected_at=now, raw=json.dumps(doc, sort_keys=True, default=str))
+    repo.audit(actor, case, "ENGINEER_RECONCILIATION", decision=f"{v.outcome}: {'; '.join(v.reasons)}"[:200], result=v.outcome,
+               rationale=json.dumps(doc, default=str)[:3000], evidence_ids=[ev.evidence_id], now=now)
+    return ev
+
+
+# ----------------------------------------------------------------------------------------- execution outcome amendment
+AMEND_SCHEMA = "nmas.troubleshooting.execution-amendment/1"
+
+
+def amend_not_applied(plan_id: str, *, actor_name: str, note: str, apply: bool = False, now: datetime | None = None) -> dict:
+    """Record, as an append-only amendment, that an ABORTED_UNRESTORED plan in fact changed nothing: its Change Engine run ended
+    BLOCKED / FAILED_NO_MUTATION and left no Configlet execution result.  The plan, the execution and the run stay as recorded;
+    the corrected interpretation is an audit event plus an evidence document on the case.  A dry run writes nothing."""
+    now = now or datetime.now(timezone.utc)
+    out: dict = {"schema": AMEND_SCHEMA, "plan": plan_id, "applied": False}
+    plan = models.TsRemediationPlan.objects.filter(record_id=plan_id).select_related("case").first()
+    if plan is None or plan.status != "ABORTED_UNRESTORED":
+        return {**out, "outcome": "REFUSED", "reasons": ["PLAN_NOT_FOUND" if plan is None else f"PLAN_STATUS {plan.status}"]}
+    if not actor_name or not note.strip():
+        return {**out, "outcome": "REFUSED", "reasons": ["ENGINEER_AND_NOTE_REQUIRED"]}
+    if models.TsAuditEvent.objects.filter(case=plan.case, action="EXECUTION_OUTCOME_AMENDED", operation=plan.record_id).exists():
+        return {**out, "outcome": "ALREADY_AMENDED", "reasons": []}
+    executions = list(models.TsActionExecution.objects.filter(plan=plan))
+    findings = []
+    for ex in executions:
+        change_id = str((ex.command_or_intent or {}).get("change_id") or "")
+        change = models.Change.objects.filter(change_id=change_id).first()
+        runs = list(change.execution_runs.all()) if change else []
+        results = sum(r.results.count() for r in runs)
+        findings.append({"execution": ex.record_id, "recorded_status": ex.status, "change": change_id,
+                         "runs": [{"run": str(r.run_id), "outcome": r.outcome, "blockers": (r.summary or {}).get("blockers")} for r in runs],
+                         "configlet_results": results, "observed_effect": ex.observed_effect})
+    proven = bool(findings) and all(f["runs"] and all(r["outcome"] in NOT_MUTATED for r in f["runs"]) and f["configlet_results"] == 0
+                                    for f in findings)
+    out.update(findings=findings, outcome="AMEND_NOT_APPLIED" if proven else "REFUSED",
+               reasons=["every Change Engine run ended before any device write and left no Configlet result"] if proven
+               else ["NOT_PROVEN: a run mutated or is missing"],
+               corrected_interpretation="NOT_APPLIED (no device write; nothing to restore)" if proven else None)
+    if not (apply and proven):
+        return out
+    actor = repo.Actor(actor_name, "user", tenant=plan.case.tenant, devices=frozenset(repo._case_devices(plan.case)))  # pylint: disable=protected-access
+    doc = {**out, "note": note[:500], "original_status": plan.status, "amended_at": now.isoformat()}
+    ev = repo.store_evidence(actor, plan.case, source_type="engineer_reconciliation", device=(plan.operations or [{}])[0].get("device", ""),
+                             command_or_api="Change Engine run + Configlet results (database read)", adapter=ACTOR_NAME,
+                             parser="reconcile", parser_version="1", collected_at=now, raw=json.dumps(doc, sort_keys=True, default=str))
+    repo.audit(actor, plan.case, "EXECUTION_OUTCOME_AMENDED", decision=f"{plan.record_id}: ABORTED_UNRESTORED read as NOT_APPLIED",
+               result="AMENDED", risk=plan.risk, operation=plan.record_id, rationale=json.dumps(doc, default=str)[:3000],
+               evidence_ids=[ev.evidence_id], now=now)
+    out["applied"] = True
+    return out

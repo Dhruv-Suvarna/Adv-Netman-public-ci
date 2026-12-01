@@ -17,6 +17,14 @@ library) are both repository code, and CI keeps them aligned.
 Registered today: `REM-IFACE-ADMIN-ENABLE` v1 (`F-admin-state` intended-up, `ADMIN_STATE_MISMATCH`): `interface <X>` / `no shutdown`,
 derived with the Remove Configuration workflow, compensation = the captured `shutdown`.
 
+`REM-IFACE-MTU-DEFAULT` v1 (`F-mtu`, operation `mtu_change` / `intended_state: mtu_default`): `interface <X>` / `no mtu <N>`,
+derived with the same workflow (parser-validated `attribute:mtu`), compensation = the captured `mtu <N>`.  It only removes a drifted
+MTU override where the interface block of the tracked inventory template sets no `mtu` (`hc._intended_mtus` → `"default"`); an
+interface whose intent states an explicit MTU is `INTENT_DOES_NOT_REQUIRE_STATE`, and it never chooses an MTU value.  It is
+human-approval only: no standing policy may cover `mtu_change` (`governance.RECOVERY_OPERATIONS` is unchanged).  A script that is
+not an admin-state script states its own intent and observation (`RemediationScript.intended_state` / `observed_state`); the
+fact gates then compare those tokens and skip the admin/oper rules.
+
 ## Lifecycle of a scripted fix
 
 1. **Identify:** a runbook test (Python) proves the finding, or the intake classifies the fault deterministically.

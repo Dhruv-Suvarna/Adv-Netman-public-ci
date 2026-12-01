@@ -107,7 +107,7 @@ class ChangeAuthorizationTests(TestCase):
         for phrase in ("Remediation is NOT authored by you", "registered remediation scripts", "PREAUTHORIZED_AUTOMATED_RECOVERY",
                        "never invent a change", "runbook_gap", "Temporal proximity alone is not causation", "corrected toward intent"):
             self.assertIn(phrase, req["instructions"])
-        self.assertEqual([s["id"] for s in req["remediation_scripts"]], ["REM-IFACE-ADMIN-ENABLE"])
+        self.assertEqual([s["id"] for s in req["remediation_scripts"]], ["REM-IFACE-ADMIN-ENABLE", "REM-IFACE-MTU-DEFAULT"])
 
     def test_rollback_of_a_change_that_never_changed_the_device_is_rejected(self):
         self.assertIn("requires change_id", gov._rollback_target_problem({"kind": "config_rollback", "device": DEVICE}))
