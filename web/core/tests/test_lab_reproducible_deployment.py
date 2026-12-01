@@ -50,6 +50,13 @@ class RoutingTemplateTests(SimpleTestCase):
             self.assertIn("   redistribute ospf match internal route-map OSPF-INT-TO-RIP\n"
                           "   redistribute ospf match external route-map OSPF-TO-RIP\n", text)
 
+    def test_r2_carries_the_lab9_uplinks(self):
+        text = (REPO / "templates" / "R2.cfg.j2").read_text()
+        for line in ("interface Ethernet4\n   description LAB9_R8_UPLINK", "   ip address 10.254.82.1/29", "   ip helper-address 10.254.84.2",
+                     "   ipv6 address 2001:db8:254:82::1/64", "   ip ospf area 0.0.0.20", "   ipv6 ospf 10 area 0.0.0.20",
+                     "interface Ethernet5\n   description LAB9_ZTP_SVC", "   ip address 10.254.84.1/30"):
+            self.assertIn(line, text)
+
     def test_r4_frr_advertises_h5_lan_into_ospf_and_ospfv3(self):
         conf = frr_conf(render("R4"))
         for line in ("ip prefix-list LAB8-V4 seq 10 permit 10.254.10.0/24",

@@ -62,6 +62,23 @@ interface Ethernet1
    switchport mode trunk
    switchport trunk allowed vlan 103,104
 !
+! Lab 9 attachments (containerlab ext-container links): R8 uplink in OSPF/OSPFv3 area 20, ZTP service relay
+interface Ethernet4
+   description LAB9_R8_UPLINK
+   no switchport
+   ip address 10.254.82.1/29
+   ip helper-address 10.254.84.2
+   ipv6 address 2001:db8:254:82::1/64
+   ip ospf network point-to-point
+   ip ospf area 0.0.0.20
+   ipv6 ospf network point-to-point
+   ipv6 ospf 10 area 0.0.0.20
+!
+interface Ethernet5
+   description LAB9_ZTP_SVC
+   no switchport
+   ip address 10.254.84.1/30
+!
 route-map RIP-TO-OSPF permit 10
    set tag 200
 !
