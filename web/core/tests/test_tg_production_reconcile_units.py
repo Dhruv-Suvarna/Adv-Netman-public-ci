@@ -226,6 +226,21 @@ class Lab8CollectorScriptTests(SimpleTestCase):
         self.assertEqual(actions, ["collect-ssh", "push-grafana"])
         self.assertEqual(run.call_args_list[0].kwargs["env"]["NMAS_INFLUX_TOKEN"], "t0k")
 
+    def test_main_runs_in_the_web_root_named_by_nmas_web_root(self):
+        with mock.patch.dict("os.environ", {"NMAS_WEB_ROOT": "/srv/nmas/web"}):
+            script = _collector_script()                                   # WEB is resolved at import
+        self.assertEqual(script.WEB, Path("/srv/nmas/web"))
+        done = subprocess.CompletedProcess([], 0, "{}", "")
+        with mock.patch.dict(script.os.environ, self.ENV, clear=True), \
+                mock.patch.object(script.subprocess, "run", return_value=done) as run, mock.patch("builtins.print"):
+            script.main()
+        self.assertEqual({call.kwargs["cwd"] for call in run.call_args_list}, {Path("/srv/nmas/web")})
+
+    def test_main_without_nmas_web_root_uses_the_checkout_it_sits_in(self):
+        with mock.patch.dict("os.environ", {"NMAS_WEB_ROOT": "  "}):
+            script = _collector_script()
+        self.assertEqual(script.WEB, Path(settings.REPO_ROOT) / "web")
+
     def test_main_missing_ingest_credentials_refuses_to_run(self):
         script = _collector_script()
         with mock.patch.dict(script.os.environ, {}, clear=True), mock.patch.object(script.subprocess, "run") as run:

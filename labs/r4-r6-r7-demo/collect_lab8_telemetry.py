@@ -12,7 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-WEB = Path(__file__).resolve().parents[2] / "web"
+# The web runtime whose ``manage.py`` runs the collection: the checkout this file sits in, or NMAS_WEB_ROOT when the file is
+# installed as a versioned runtime (/opt/nmas-lab-runtime, deploy/scripts/install_lab_runtime.sh) apart from the web checkout.
+WEB = Path(os.environ.get("NMAS_WEB_ROOT", "").strip() or Path(__file__).resolve().parents[2] / "web")
 PYTHON = sys.executable
 
 
