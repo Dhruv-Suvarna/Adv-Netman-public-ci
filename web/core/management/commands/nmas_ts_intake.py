@@ -45,7 +45,8 @@ class Command(BaseCommand):
                                                          "decision": faults.decide(i.classification)["outcome"] if i.classification else None}
                                                         for i in incidents]}, default=str))
             return
-        self.stdout.write(f"intake: devices={'registry (dynamic)' if engine.cfg.dynamic_scope else engine.cfg.devices} confirm={engine.cfg.confirm_seconds}s cooldown={engine.cfg.cooldown_seconds}s "
+        dynamic = bool(getattr(engine.cfg, "dynamic_scope", False))       # an injected/legacy config without the field is a pinned list
+        self.stdout.write(f"intake: devices={'registry (dynamic)' if dynamic else engine.cfg.devices} confirm={engine.cfg.confirm_seconds}s cooldown={engine.cfg.cooldown_seconds}s "
                           f"budget={engine.cfg.max_cases_per_hour}/h routing={engine.cfg.routing_devices or 'registry (dynamic)'} flap>={faults.FLAP_MIN_TRANSITIONS}/{faults.FLAP_WINDOW_SECONDS}s")
         while True:
             for row in engine.poll():
