@@ -104,17 +104,29 @@ class LiveProbeTests(SimpleTestCase):
             out = recovery.measure_flows([FLOW])["H1-H2-v4"]
         self.assertEqual((out["loss_pct"], out["coverage"], out["raw"]), (None, 0, "OSError"))
 
+    @staticmethod
+    def iface_json(name, status, protocol="up"):
+        return json.dumps({"interfaces": {name: {"name": name, "interfaceStatus": status, "lineProtocolStatus": protocol}}})
+
     def test_read_oper_state_returns_up_or_down(self):
-        rows = "Port       Name   Status       Vlan\nEt2        trunk  {}    trunk\n"
-        with ran(rows.format("connected")):
+        with ran(self.iface_json("Ethernet2", "connected")):
             self.assertEqual(recovery.read_oper_state({"device_container": "c"}, "Ethernet2"), "up")
-        with ran(rows.format("disabled ")):
+        with ran(self.iface_json("Ethernet2", "disabled", "down")):
             self.assertEqual(recovery.read_oper_state({"device_container": "c"}, "Ethernet2"), "down")
+        with ran(self.iface_json("Ethernet2", "connected", "lowerLayerDown")):
+            self.assertEqual(recovery.read_oper_state({"device_container": "c"}, "Ethernet2"), "down")
+
+    def test_read_oper_state_returns_up_for_a_vlan_interface(self):
+        with ran(self.iface_json("Vlan101", "connected")) as run:
+            self.assertEqual(recovery.read_oper_state({"device_container": "c"}, "Vlan101"), "up")
+        self.assertEqual(run.call_args.args[0][-1], "show interfaces Vlan101 | json")
 
     def test_read_oper_state_unreadable_is_unknown(self):
         with ran(exc=OSError("x")), self.subTest("an unrunnable read is unknown"):
             self.assertIsNone(recovery.read_oper_state({"device_container": "c"}, "Ethernet2"))
-        with ran("Port Name Status\nEt3 x connected\n"), self.subTest("an absent interface row is unknown"):
+        with ran(self.iface_json("Ethernet3", "connected")), self.subTest("an absent interface is unknown"):
+            self.assertIsNone(recovery.read_oper_state({"device_container": "c"}, "Ethernet2"))
+        with ran("% Interface is not of appropriate type for this operation"), self.subTest("non-JSON output is unknown"):
             self.assertIsNone(recovery.read_oper_state({"device_container": "c"}, "Ethernet2"))
 
 
