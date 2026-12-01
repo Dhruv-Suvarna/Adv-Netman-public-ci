@@ -46,6 +46,7 @@ UNIT = "nmas-troubleshooter-device-worker.service"
 WEB_ENV = Path("/etc/nmas/nmas-web.env")
 DEPLOY = Path("/home/student/Scripts/clab_dualstack_lab-deploy")
 PYTHON = Path("/home/student/Scripts/.venv/bin/python")
+RUNUSER = Path("/usr/sbin/runuser")      # absolute: the render environment's PATH (/usr/bin:/bin) has no sbin
 WEB_USER = "student"
 REF = re.compile(r"^runtime://device-credentials/([a-z0-9][a-z0-9_.-]{0,95})$")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/@-]{7,127}$")
@@ -89,7 +90,7 @@ def env_values(path: Path) -> dict[str, str]:
 def render_scope() -> dict:
     """``nmas_ts_diagnostic_scope`` as the web runtime user, with the web runtime's environment (read-only)."""
     env = {"PATH": "/usr/bin:/bin", "HOME": pwd.getpwnam(WEB_USER).pw_dir, **env_values(WEB_ENV)}
-    done = subprocess.run(["runuser", "-u", WEB_USER, "--", str(PYTHON), str(DEPLOY / "web" / "manage.py"), "nmas_ts_diagnostic_scope"],
+    done = subprocess.run([str(RUNUSER), "-u", WEB_USER, "--", str(PYTHON), str(DEPLOY / "web" / "manage.py"), "nmas_ts_diagnostic_scope"],
                           cwd=str(DEPLOY / "web"), env=env, capture_output=True, text=True, timeout=300, check=False)
     if done.returncode != 0:
         raise Refused(f"scope render failed rc={done.returncode}")
