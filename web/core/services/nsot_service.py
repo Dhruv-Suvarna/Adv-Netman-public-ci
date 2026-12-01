@@ -192,10 +192,16 @@ def get_device_detail(name: str, force_refresh: bool = False) -> dict:
             # NetBox is the authority for device names: an unknown device gets no drift, inventory, git or topology
             # lookups (the view answers 404).  With NetBox UNAVAILABLE the page still degrades to the other read-only sources.
             return {"status": "not_found", "message": detail.get("message"), "fetched_at": _now_iso(), "device": None}
-        drift = nsot_netbox.compare_device_facts(name)
         git_template = nsot_git.read_catalogued_file(f"templates/{name}.cfg.j2")
+        from .health import inventory as tracked
+
+        if name in (tracked.load_inventory().get("network_devices") or {}):
+            drift = nsot_netbox.compare_device_facts(name)
+        else:   # admitted through NMAS (Lab 8 R6/R7): no Git template exists to compare against -- not a NetBox outage
+            drift = {"status": "not_comparable", "data": None,
+                     "message": "Admitted through NMAS: no Git template; intended state is its governed Device Builder changes."}
         # Metadata only: rendering the page must never read secret material.
-        live_target = nsot_live.get_live_target_metadata(name)
+        live_target = nsot_live.get_live_target_metadata(name) or _admitted_read_metadata(name)
         monitoring_links = _monitoring_links_for(name)
         topology_neighbors = _topology_neighbors_for(name)
         return {
@@ -220,6 +226,20 @@ def get_device_detail(name: str, force_refresh: bool = False) -> dict:
     return _cached(
         f"nsot:device:{name}", settings.NSOT_CACHE_TTL_SECONDS, _load, force_refresh=force_refresh
     )
+
+
+def _admitted_read_metadata(name: str) -> dict | None:
+    """Public read-target metadata for an NMAS-admitted cEOS device (Lab 8 R6/R7: no inventory entry, reached only over its
+    pinned commissioning transport) -- the same READ gate the transport enforces, and no key material is loaded."""
+    try:
+        from .commissioning import transport
+
+        device = transport.device_for(name)
+        if device is None or transport.problems(device, purpose="READ"):
+            return None
+        return {"platform": "ceos", "address": transport.endpoint(device)["address"]}
+    except Exception:  # noqa: BLE001 - an unreadable registry means "not supported", never a broken page  # pylint: disable=broad-exception-caught
+        return None
 
 
 def _monitoring_links_for(device_name: str) -> dict:
@@ -325,6 +345,18 @@ def get_routing(force_refresh: bool = False) -> dict:
     return _cached("nsot:routing", settings.NSOT_CACHE_TTL_SECONDS, _load, force_refresh=force_refresh)
 
 
+def _platform_devices(platform: str, documented: str) -> str:
+    """Every managed device on ``platform`` from the shared managed-device resolver (the tracked inventory plus devices NMAS
+    admitted, e.g. Lab 8 R6/R7), in inventory order; the AGENTS.md-documented text when the resolver cannot answer."""
+    try:
+        from .health import inventory
+
+        names = [name for name, device in inventory.managed_devices().items() if device.get("platform") == platform]
+    except Exception:  # noqa: BLE001 - documentation context must never break the page  # pylint: disable=broad-exception-caught
+        names = []
+    return ", ".join(sorted(names, key=lambda n: (n.rstrip("0123456789"), int(n[len(n.rstrip("0123456789")):] or 0)))) or documented
+
+
 def get_platforms(force_refresh: bool = False) -> dict:
     from django.conf import settings
 
@@ -338,8 +370,8 @@ def get_platforms(force_refresh: bool = False) -> dict:
                 "source": "GIT",
                 "note": "Image versions are AGENTS.md-documented, not modeled as a NetBox field.",
                 "rows": [
-                    {"platform": "Arista cEOS", "image": "4.36.2F", "devices": "R1, R2, R5, S1-S4, mgmt_swt"},
-                    {"platform": "Ubuntu + FRRouting", "image": "24.04 / FRR 8.4.4", "devices": "R3, R4"},
+                    {"platform": "Arista cEOS", "image": "4.36.2F", "devices": _platform_devices("ceos", "R1, R2, R5, S1-S4, mgmt_swt")},
+                    {"platform": "Ubuntu + FRRouting", "image": "24.04 / FRR 8.4.4", "devices": _platform_devices("linux", "R3, R4")},
                 ],
             },
         }
@@ -399,6 +431,9 @@ def get_drift(force_refresh: bool = False) -> dict:
         if devices["status"] == "available":
             managed_names = [row["name"] for row in devices["data"] if row["managed"]]
             comparisons = nsot_netbox.compare_device_facts_many(managed_names)
+            from .health import inventory as tracked
+
+            git_templated = set(tracked.load_inventory().get("network_devices") or {})
             for row in devices["data"]:
                 if not row["managed"]:
                     checks.append(
@@ -411,7 +446,18 @@ def get_drift(force_refresh: bool = False) -> dict:
                     )
                     continue
                 result = comparisons[row["name"]]
-                if result["status"] != "available":
+                if row["name"] not in git_templated:
+                    # an NMAS-admitted device (Lab 8 R6/R7) has no Git template: its intended state is its governed
+                    # Device Builder changes, so there is nothing to compare here -- never report it as a NetBox outage
+                    checks.append(
+                        {
+                            "domain": f"netbox_vs_git:{row['name']}",
+                            "label": f"NetBox vs Git addressing -- {row['name']}",
+                            "status": DRIFT_NOT_COMPARABLE,
+                            "detail": "Admitted through NMAS: no Git template; intended state is its governed Device Builder changes.",
+                        }
+                    )
+                elif result["status"] != "available":
                     checks.append(
                         {
                             "domain": f"netbox_vs_git:{row['name']}",

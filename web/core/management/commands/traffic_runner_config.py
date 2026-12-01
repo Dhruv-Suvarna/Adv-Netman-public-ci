@@ -20,11 +20,20 @@ class Command(BaseCommand):
         parser.add_argument("--tools-image", required=True, help="Image ID of the tools image (sha256:<64 hex>), never a tag.")
         parser.add_argument("--peer-uid", required=True, type=int, action="append", help="uid of the website service account (repeatable).")
         parser.add_argument("--instance", default="nmas")
+        parser.add_argument("--pin", action="append", default=[], metavar="NAME=CONTAINER_ID",
+                            help="Immutable container ID of a declared demo host (the installer reads it; repeatable).")
 
     def handle(self, *args, **options):
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", options["tools_image"]):
             raise CommandError("--tools-image must be an image ID (sha256:<64 hex>)")
-        document = endpoints.runner_config(tools_image=options["tools_image"], allowed_peer_uids=options["peer_uid"], instance=options["instance"])
+        pinned = {}
+        for item in options["pin"]:
+            name, _, identity = item.partition("=")
+            if not re.fullmatch(r"[0-9a-f]{64}", identity):
+                raise CommandError(f"--pin {item!r}: expected NAME=<64 hex container id>")
+            pinned[name] = identity
+        document = endpoints.runner_config(tools_image=options["tools_image"], allowed_peer_uids=options["peer_uid"], instance=options["instance"],
+                                           container_ids=pinned)
         try:
             runner_config.parse(document)          # the runner's own parser must accept what the installer is about to install
         except runner_config.ConfigError as exc:

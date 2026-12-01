@@ -77,8 +77,13 @@ def _docker(args: list, *, timeout: float) -> Completed:
     return Completed(done.returncode, done.stdout, done.stderr)
 
 
-def inspect_endpoint(container: str, *, lab: str, node: str) -> str:
-    """The container ID of a RUNNING node ``node`` of Containerlab lab ``lab`` -- the identity the run is pinned to."""
+def inspect_endpoint(container: str, *, lab: str, node: str, container_id: str = "") -> str:
+    """The container ID of a RUNNING node ``node`` of Containerlab lab ``lab`` -- the identity the run is pinned to.
+
+    With ``container_id`` (a pinned host from the root-owned configuration, not a Containerlab node) the container must be running,
+    carry exactly that name, and BE exactly that container: its immutable ID must equal the pinned one."""
+    if container_id:
+        return _inspect_pinned(container, container_id)
     if not _ENDPOINT.fullmatch(container or ""):
         raise RuntimeFailure("ENDPOINT_INVALID")
     done = _docker(["inspect", "--type", "container", container], timeout=10)
@@ -94,6 +99,29 @@ def inspect_endpoint(container: str, *, lab: str, node: str) -> str:
     if not state.get("Running") or not _ID.fullmatch(identity):
         raise RuntimeFailure("ENDPOINT_NOT_RUNNING")
     if labels.get("containerlab") != lab or labels.get("clab-node-name") != node:
+        raise RuntimeFailure("ENDPOINT_WRONG_LAB")
+    return identity
+
+
+_PINNED_NAME = re.compile(r"^(?!clab-)[a-z0-9][a-z0-9_.-]{0,62}$")
+
+
+def _inspect_pinned(container: str, container_id: str) -> str:
+    if not _PINNED_NAME.fullmatch(container or "") or not re.fullmatch(r"[0-9a-f]{64}", container_id or ""):
+        raise RuntimeFailure("ENDPOINT_INVALID")
+    done = _docker(["inspect", "--type", "container", container], timeout=10)
+    if done.timed_out:
+        raise RuntimeFailure("RUNTIME_UNAVAILABLE")
+    if done.returncode:
+        raise RuntimeFailure("ENDPOINT_NOT_FOUND")
+    try:
+        document = json.loads(done.stdout)[0]
+        state, identity, name = document.get("State") or {}, str(document.get("Id") or ""), str(document.get("Name") or "")
+    except (ValueError, IndexError, TypeError, AttributeError) as exc:
+        raise RuntimeFailure("ENDPOINT_NOT_FOUND") from exc
+    if not state.get("Running") or not _ID.fullmatch(identity):
+        raise RuntimeFailure("ENDPOINT_NOT_RUNNING")
+    if identity != container_id or name != f"/{container}":
         raise RuntimeFailure("ENDPOINT_WRONG_LAB")
     return identity
 

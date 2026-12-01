@@ -46,6 +46,9 @@
             {% for d in detail.drift.data.differences %}<li>{{ d.category }}: legacy={{ d.legacy }} netbox={{ d.netbox }}</li>{% endfor %}
           </ul>
         {% endif %}
+      {% elif detail.drift.status == "not_comparable" %}
+        <span class="badge NOT_COMPARABLE">NOT_COMPARABLE</span>
+        <p style="color:var(--text-muted);">{{ detail.drift.message }}</p>
       {% else %}
         <span class="badge UNAVAILABLE">UNAVAILABLE</span>
       {% endif %}
