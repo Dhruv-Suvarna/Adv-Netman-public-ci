@@ -3,6 +3,8 @@
 #
 #   sudo deploy/scripts/install_traffic_runner.sh --deploy-root /home/student/Scripts/clab_dualstack_lab-deploy
 #   deploy/scripts/install_traffic_runner.sh --deploy-root <checkout> --render-only <dir>     # no root, installs nothing
+#   ... --pin-container H5=nmas-demo-h5     # a declared lab host outside Containerlab, pinned to the container ID it has NOW
+#                                           # (repeatable; re-run the installer if that container is ever recreated)
 #
 # Run it ONLY after the deployment checkout has been promoted to the merged code.  It does not touch nmas-web.service: the website
 # keeps NoNewPrivileges and gains no privilege -- it only connects to the runner's socket (root:<website group> 0660).
@@ -15,6 +17,7 @@ DEPLOY_ROOT=""
 RUN_USER="${SUDO_USER:-student}"
 VENV="/home/student/Scripts/.venv"
 RENDER_ONLY=""
+PINS=()
 LIB_DIR="/usr/local/lib/nmas-traffic-runner"
 CONFIG="/etc/nmas/traffic-runner.json"
 IMAGE_TAG="nmas-traffic-tools:1"
@@ -26,6 +29,7 @@ while [[ $# -gt 0 ]]; do
     --run-user) RUN_USER="$2"; shift 2 ;;
     --venv) VENV="$2"; shift 2 ;;
     --render-only) RENDER_ONLY="$2"; shift 2 ;;
+    --pin-container) PINS+=("$2"); shift 2 ;;
     -h|--help) usage ;;
     *) echo "unknown argument: $1" >&2; usage ;;
   esac
@@ -67,7 +71,15 @@ rm -rf "$LIB_DIR/nmas_traffic_runner.old"
 
 # 3. The endpoint catalogue, rendered from the tracked inventory by the website's own code and installed root-owned (no secret in it).
 install -d -m 0755 -o root -g root /etc/nmas
-sudo -u "$RUN_USER" bash -c "set -a; . /etc/nmas/nmas-web.env; set +a; cd '$DEPLOY_ROOT/web' && '$VENV/bin/python' manage.py traffic_runner_config --tools-image '$IMAGE_ID' --peer-uid '$RUN_UID'" > "$CONFIG.tmp"
+PIN_ARGS=""
+for pin in "${PINS[@]}"; do
+  name="${pin%%=*}"; container="${pin#*=}"
+  [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$ && "$container" =~ ^[a-z0-9][a-z0-9_.-]{0,62}$ ]] || { echo "--pin-container $pin: expected NAME=CONTAINER" >&2; exit 1; }
+  cid="$(docker inspect --type container --format '{{if .State.Running}}{{.Id}}{{end}}' "$container")"
+  [[ "$cid" =~ ^[0-9a-f]{64}$ ]] || { echo "--pin-container $pin: container is not running" >&2; exit 1; }
+  PIN_ARGS+=" --pin $name=$cid"
+done
+sudo -u "$RUN_USER" bash -c "set -a; . /etc/nmas/nmas-web.env; set +a; cd '$DEPLOY_ROOT/web' && '$VENV/bin/python' manage.py traffic_runner_config --tools-image '$IMAGE_ID' --peer-uid '$RUN_UID'$PIN_ARGS" > "$CONFIG.tmp"
 install -m 0644 -o root -g root "$CONFIG.tmp" "$CONFIG"; rm -f "$CONFIG.tmp"
 
 # 4. Units.

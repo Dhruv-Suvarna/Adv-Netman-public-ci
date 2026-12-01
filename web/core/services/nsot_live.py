@@ -268,7 +268,8 @@ def redact_config(text: str) -> str:
 def fetch_running_config(device_name: str) -> dict:
     """Explicit, bounded, read-only fetch. Never called automatically on
     page load -- only from the dedicated running-config route."""
-    target = get_live_target(device_name)
+    # this reader is cEOS-only, so it may also resolve an NMAS-admitted cEOS device over its pinned transport (Lab 8 R6/R7)
+    target = get_live_target(device_name, platform="ceos")
     if target is None:
         return {
             "status": "unavailable",

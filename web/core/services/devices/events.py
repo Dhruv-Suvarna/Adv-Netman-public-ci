@@ -87,6 +87,10 @@ def record(device, action: str, outcome: str, *, actor: str, actor_kind: str = H
            authorization: dict | None = None, blockers=(), evidence: dict | None = None, correlation_id: str = "",
            bootstrap_authorization=None, attachment=None, observation=None, head: str | None = None) -> models.DeviceLifecycleEvent:
     """Append one event to ``device``'s chain (call inside the caller's transaction) and mirror it as an AuditEvent."""
+    # A CLI/service principal (settings.NMAS_AUTOMATION_ACTORS) can invoke lifecycle services whose default actor_kind is HUMAN:
+    # the immutable event keeps the principal with its actual AUTOMATION kind; human approvals use their own authenticated actor.
+    if actor in getattr(settings, "NMAS_AUTOMATION_ACTORS", ()):
+        actor_kind = AUTOMATION
     if actor_kind not in (HUMAN, AUTOMATION):
         raise ValueError("actor_kind must be HUMAN or AUTOMATION.")
     previous = models.DeviceLifecycleEvent.objects.filter(device=device).order_by("-sequence").first()

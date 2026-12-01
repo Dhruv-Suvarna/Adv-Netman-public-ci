@@ -25,13 +25,16 @@ from . import runtime as docker_runtime
 from .policy import V4, V6
 from .runtime import RuntimeFailure
 
-MANAGEMENT_INTERFACES = frozenset({"lo", "eth0"})     # Containerlab's own management link is never a test path
+MANAGEMENT_INTERFACES = frozenset({"eth0"})           # Containerlab's own management link is never a test path
+SERVICE_INTERFACE = "lo"   # a GLOBAL address on loopback is the endpoint's routed service address (WebServer 172.30.50.10/32,
+                           # 2001:db8:3050::10/128): it is the target, ahead of transit links (127.0.0.1/::1 are host scope, never used)
 START_FAILED = (125, 126, 127)                        # the runtime could not create / start the tools container
 
 
 def parse_addresses(text: str) -> dict:
-    """``ip -j addr show`` -> {"IPV4": [...], "IPV6": [...]} global-scope addresses on data interfaces, in a stable order."""
-    result = {V4: [], V6: []}
+    """``ip -j addr show`` -> {"IPV4": [...], "IPV6": [...]} global-scope addresses on data interfaces, in a stable order:
+    service (loopback) addresses first, then every other data interface's."""
+    result, service = {V4: [], V6: []}, {V4: [], V6: []}
     try:
         links = json.loads(text or "[]")
     except ValueError:
@@ -46,8 +49,11 @@ def parse_addresses(text: str) -> dict:
                 address = ipaddress.ip_address(str(info.get("local")))
             except ValueError:
                 continue
-            result[V4 if address.version == 4 else V6].append(str(address))
-    return {family: sorted(set(values), key=lambda a: int(ipaddress.ip_address(a))) for family, values in result.items()}
+            (service if link.get("ifname") == SERVICE_INTERFACE else result)[V4 if address.version == 4 else V6].append(str(address))
+
+    def ordered(values):
+        return sorted(set(values), key=lambda a: int(ipaddress.ip_address(a)))
+    return {family: ordered(service[family]) + [a for a in ordered(values) if a not in service[family]] for family, values in result.items()}
 
 
 class _Failure(Exception):
@@ -144,7 +150,7 @@ class Engine:
         if not runtime.image_available(config.tools_image):
             raise _Failure("TOOLS_IMAGE_MISSING")
         for endpoint in (job.source, job.destination):
-            run.identity[endpoint] = runtime.inspect_endpoint(config.endpoints[endpoint].container, lab=config.lab, node=endpoint)
+            run.identity[endpoint] = _inspect(runtime, config, endpoint)
         if any(runtime.container_state(job.container_name(role)) is not None for role in sorted(docker_runtime.ROLES)):
             raise _Failure("RUN_ID_REPLAYED")              # nothing of that earlier run is touched: ``run.created`` is still empty
         mine = self._addresses(run, "asrc", job.source)[job.address_family]
@@ -176,7 +182,7 @@ class Engine:
 
     def _still_there(self, run: _Run, endpoint: str) -> None:
         try:
-            now = self.runtime.inspect_endpoint(self.config.endpoints[endpoint].container, lab=self.config.lab, node=endpoint)
+            now = _inspect(self.runtime, self.config, endpoint)
         except RuntimeFailure as exc:
             raise _Failure("ENDPOINT_LOST") from exc
         if now != run.identity[endpoint]:                 # same name, different container: not the endpoint this run was pinned to
@@ -266,3 +272,11 @@ def _ms(seconds: float) -> int:
 
 def _hex_to_uuid(text: str) -> str:
     return f"{text[:8]}-{text[8:12]}-{text[12:16]}-{text[16:20]}-{text[20:]}"
+
+
+def _inspect(runtime, config, endpoint: str) -> str:
+    """The container ID an endpoint resolves to now: a Containerlab node by lab + node labels, a pinned host by its pinned ID."""
+    entry = config.endpoints[endpoint]
+    if entry.container_id:
+        return runtime.inspect_endpoint(entry.container, lab=config.lab, node=endpoint, container_id=entry.container_id)
+    return runtime.inspect_endpoint(entry.container, lab=config.lab, node=endpoint)

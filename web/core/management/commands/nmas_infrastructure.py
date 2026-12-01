@@ -6,6 +6,8 @@
     manage.py nmas_infrastructure push-grafana --url URL --org ORG --bucket BUCKET   (token from NMAS_INFLUX_TOKEN only)
     manage.py nmas_infrastructure collect [--targets FILE] [--url URL --org ORG --bucket BUCKET]
         read every exported target over its management path (core.services.infrastructure.collector); push when --url is given
+    manage.py nmas_infrastructure collect-ssh --url URL --org ORG --bucket BUCKET
+        Lab 8 production telemetry: read the declared cEOS/FRR demo devices over SSH (core.services.infrastructure.ssh_telemetry)
 
 NetBox writes stay disabled unless settings.NMAS_NSOT_RECONCILE_WRITE is True (the projection is then PLANNED).
 """
@@ -16,7 +18,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from core.services.infrastructure import collector, dispatcher, grafana, monitoring
+from core.services.infrastructure import collector, dispatcher, grafana, monitoring, ssh_telemetry
 
 
 class Command(BaseCommand):
@@ -39,6 +41,10 @@ class Command(BaseCommand):
         collect.add_argument("--url", default=None)
         collect.add_argument("--org", default=None)
         collect.add_argument("--bucket", default=None)
+        sample = sub.add_parser("collect-ssh")
+        sample.add_argument("--url", required=True)
+        sample.add_argument("--org", required=True)
+        sample.add_argument("--bucket", required=True)
 
     def handle(self, *args, **options):
         action = options["action"]
@@ -70,3 +76,11 @@ class Command(BaseCommand):
             except collector.TargetFileError as exc:
                 raise CommandError(str(exc)) from None
             self.stdout.write(json.dumps(report, sort_keys=True))
+        elif action == "collect-ssh":
+            points, devices = ssh_telemetry.collect()
+            try:
+                pushed = grafana.push(points, url=options["url"], org=options["org"], bucket=options["bucket"])
+            except grafana.PushError as exc:
+                raise CommandError(str(exc)) from None
+            ssh_telemetry.write_status(devices)
+            self.stdout.write(json.dumps({"push": pushed, "devices": devices}, sort_keys=True))

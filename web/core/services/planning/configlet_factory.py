@@ -270,6 +270,8 @@ def _routing_instance(ctx, node):
              "networks": [{"prefix": row.get("prefix"), "area": row.get("area")} for row in
                           (instance.get("networks") or {}).values()
                           if row.get("prefix") not in set(shell.get("_bound_networks") or [])] if family == "ospf" else []}
+    if family == "rip" and not instance.get("enabled", True):
+        facts["enabled"] = False         # a disabled RIP intent is postchecked as an administratively shut down process
     return [_spec(ctx, node, node["type"], lines, facts=facts, capability_feature=routing_feature(family, instance))]
 
 
