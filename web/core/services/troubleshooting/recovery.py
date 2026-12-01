@@ -162,17 +162,19 @@ def _case_to(actor, case, state: str, why: str, now):
 
 
 def read_oper_state(raw: dict, interface: str) -> str | None:
-    """Read-only ``show interfaces <X> status`` -> "up" (connected) / "down" / None (unreadable)."""
-    argv = ["docker", "exec", raw["device_container"], "Cli", "-p", "15", "-c", f"show interfaces {interface} status"]
+    """Read-only ``show interfaces <X> | json`` -> "up" (connected, line protocol up) / "down" / None (unreadable).
+
+    The JSON form answers for every interface type; ``show interfaces <X> status`` refuses SVIs (``Vlan<N>``), loopbacks and
+    tunnels ("not of appropriate type"), which left a verified repair of such an interface unprovable."""
+    argv = ["docker", "exec", raw["device_container"], "Cli", "-p", "15", "-c", f"show interfaces {interface} | json"]
     try:
         out = subprocess.run(argv, capture_output=True, text=True, timeout=20, check=False).stdout
-    except (OSError, subprocess.SubprocessError):
+        row = (json.loads(out or "{}").get("interfaces") or {}).get(interface)
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
         return None
-    short = interface.replace("Ethernet", "Et")
-    row = next((line for line in out.splitlines() if line.split()[:1] == [short]), None)
-    if row is None:
+    if not isinstance(row, dict) or "interfaceStatus" not in row:
         return None
-    return "up" if " connected " in f" {row} " else "down"
+    return "up" if row.get("interfaceStatus") == "connected" and row.get("lineProtocolStatus") == "up" else "down"
 
 
 def wait_configuration_validation(change, *, timeout: float = 180.0, interval: float = 5.0) -> str:
