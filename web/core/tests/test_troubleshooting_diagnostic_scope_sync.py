@@ -139,7 +139,7 @@ class SyncInputTests(SimpleTestCase):
                 mock.patch.object(sync.subprocess, "run", return_value=done) as run:
             self.assertEqual(sync.render_scope(), doc)
         argv = run.call_args.args[0]
-        self.assertEqual((argv[:4], argv[-1]), (["runuser", "-u", sync.WEB_USER, "--"], "nmas_ts_diagnostic_scope"))
+        self.assertEqual((argv[:4], argv[-1]), (["/usr/sbin/runuser", "-u", sync.WEB_USER, "--"], "nmas_ts_diagnostic_scope"))
         self.assertEqual(run.call_args.kwargs["env"]["DJANGO_SETTINGS_MODULE"], "x")
 
     def test_render_scope_refuses_a_failed_command(self):
