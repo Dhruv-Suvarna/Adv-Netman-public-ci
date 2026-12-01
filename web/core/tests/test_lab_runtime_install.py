@@ -134,6 +134,23 @@ class InstallerRenderTests(SimpleTestCase):
             self.assertEqual(hashlib.sha256((release / name).read_bytes()).hexdigest(), digest)
             self.assertEqual(hashlib.sha256((REPO / name).read_bytes()).hexdigest(), digest)   # == the committed file (clean tree)
         self.assertFalse(os.access(release / FILES[1], os.W_OK))
+        self.assert_sealed(release)
+
+    def assert_sealed(self, release):
+        """Every directory 0555 and every file a+r, a-w: the units run as a non-root user (CHG-034: a 0500 root failed both)."""
+        for path, dirs, files in os.walk(release):
+            for name in [path, *(os.path.join(path, d) for d in dirs)]:
+                self.assertEqual(os.stat(name).st_mode & 0o777, 0o555, name)
+            for name in files:
+                mode = os.stat(os.path.join(path, name)).st_mode & 0o777
+                self.assertEqual((mode & 0o444, mode & 0o222), (0o444, 0), name)
+
+    def test_render_reseals_an_existing_release_whose_root_is_owner_only(self):
+        self.assertEqual(self.render().returncode, 0)
+        release = Path(self.tmp) / "releases" / self.commit
+        os.chmod(release, 0o500)                                                     # the mode CHG-034 first installed
+        self.assertEqual(self.render().returncode, 0)
+        self.assert_sealed(release)
         ensure = (Path(self.tmp) / "systemd" / "nmas-mgmt-vrf-ensure.service.d" / "zz-lab-runtime.conf").read_text()
         self.assertIn(f"ExecStart=\nExecStart=/usr/bin/python3 {self.tmp}/current/labs/r4-r6-r7-demo/mgmt_vrf_ensure.py", ensure)
         telemetry = (Path(self.tmp) / "systemd" / "nmas-demo-telemetry.service.d" / "zz-lab-runtime.conf").read_text()

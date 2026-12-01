@@ -44,12 +44,19 @@ render_dropins() {  # render_dropins <current-link> <dest-dir>
     "$WEB_ROOT" "$VENV" "$1" > "$2/$TELEMETRY_DROPIN"
 }
 
+# seal <release>: read-only for everyone, readable and traversable by the units' non-root users.  mktemp -d creates 0700, so
+# removing write bits alone left the release root 0500 and both units failed with "Permission denied" (CHG-034).
+seal() {
+  find "$1" -type d -exec chmod 0555 {} +
+  find "$1" -type f -exec chmod a+r,a-w {} +
+}
+
 stage_release() {  # stage_release <releases-dir> -> prints the release dir
   local commit dest tmp
   commit="$(git -C "$SRC" rev-parse --verify --quiet "${REF}^{commit}")" || { echo "unknown commit: $REF" >&2; return 1; }
   [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "unknown commit: $REF" >&2; return 1; }
   dest="$1/$commit"
-  if [[ -d "$dest" ]]; then echo "$dest"; return; fi
+  if [[ -d "$dest" ]]; then seal "$dest"; echo "$dest"; return; fi
   tmp="$(mktemp -d "$1/.staging.XXXXXX")"
   git -C "$SRC" archive "$commit" "${RUNTIME_FILES[@]}" | tar -x -C "$tmp"
   (cd "$tmp" && python3 - "$commit" "${RUNTIME_FILES[@]}" <<'PY' > MANIFEST.json
@@ -59,7 +66,7 @@ print(json.dumps({"schema": "nmas.lab-runtime/1", "commit": commit,
                   "files": {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for f in files}}, indent=1, sort_keys=True))
 PY
   )
-  chmod -R a-w "$tmp"; chmod u+w "$tmp"; mv "$tmp" "$dest"; chmod a-w "$dest"
+  mv "$tmp" "$dest"; seal "$dest"
   echo "$dest"
 }
 
