@@ -47,6 +47,7 @@ from typing import Any, Callable
 from django.conf import settings
 
 from ... import models
+from . import device_scope
 from . import faults
 from . import governance
 from . import notify
@@ -63,7 +64,8 @@ HANDOFF_ID = re.compile(r"^AIH-[0-9a-f]{12}$")
 DEFAULT_DEVICES = ("R1", "R2", "R3", "R4", "R5", "S1", "S2", "S3", "S4", "mgmt_swt")
 DEFAULT_ROUTING_DEVICES = ("R1", "R2", "R3", "R4", "R5", "S1", "S2")   # S1/S2: RIP + IS-IS; R3/R4: FRR (ospfd/ospf6d/bgpd)
 FRR_DEVICES = frozenset({"R3", "R4"})
-INCIDENT_CATEGORIES = (faults.ADMIN_STATE_MISMATCH, faults.OPERATIONAL_LINK_DOWN, faults.LINK_FLAPPING, faults.INTERFACE_DEGRADATION)
+INCIDENT_CATEGORIES = (faults.ADMIN_STATE_MISMATCH, faults.OPERATIONAL_LINK_DOWN, faults.LINK_FLAPPING, faults.INTERFACE_DEGRADATION,
+                       faults.MTU_DRIFT)
 ADJ_SECONDARY_GRACE_S = 300           # an adjacency loss this close to a link incident on the same device is treated as secondary
 DISPATCH_RETRY_SECONDS = 120
 DISPATCH_RETRY_MAX = 15
@@ -93,6 +95,9 @@ class IntakeConfig:
     route_intent_path: str = ""           # explicit reviewed source; empty preserves the existing intake
     topology_revision: str = ""           # trusted active-inventory revision, never inferred from an observed RIB
     route_intent_max_age_seconds: int = 60
+    # True (production default): ``devices`` / ``routing_devices`` are re-resolved from the NMAS registry on every pass
+    # (troubleshooting.device_scope) and each device is read through its own path (console container, else commissioning transport).
+    dynamic_scope: bool = False
 
     @classmethod
     def from_settings(cls) -> "IntakeConfig":
@@ -101,11 +106,12 @@ class IntakeConfig:
             if raw is None:
                 return default
             return tuple(d.strip() for d in str(raw).split(",") if d.strip())
-        return cls(devices=names("NMAS_TS_INTAKE_DEVICES", "") or DEFAULT_DEVICES,
+        pinned = names("NMAS_TS_INTAKE_DEVICES", "")
+        return cls(devices=pinned or DEFAULT_DEVICES, dynamic_scope=not pinned,
                    confirm_seconds=int(getattr(settings, "NMAS_TS_INTAKE_CONFIRM_SECONDS", 30)),
                    cooldown_seconds=int(getattr(settings, "NMAS_TS_INTAKE_COOLDOWN_SECONDS", 900)),
                    max_cases_per_hour=int(getattr(settings, "NMAS_TS_INTAKE_MAX_CASES_PER_HOUR", 4)),
-                   routing_devices=names("NMAS_TS_INTAKE_ROUTING_DEVICES", DEFAULT_ROUTING_DEVICES),
+                   routing_devices=names("NMAS_TS_INTAKE_ROUTING_DEVICES", "") or (() if not pinned else DEFAULT_ROUTING_DEVICES),
                    route_intent_path=str(getattr(settings, "NMAS_TS_ROUTE_INTENT_FILE", "") or ""),
                    topology_revision=str(getattr(settings, "NMAS_TS_TOPOLOGY_REVISION", "") or ""),
                    route_intent_max_age_seconds=int(getattr(settings, "NMAS_TS_ROUTE_INTENT_MAX_AGE_SECONDS", 60)))
@@ -121,20 +127,32 @@ def _cli_json(container: str, command: str) -> dict | None:
         return None
 
 
+def _console(device: str, cfg: IntakeConfig) -> str:
+    """The device's trusted console container: the resolver's record in dynamic scope ('' == none), else the configured prefix."""
+    return device_scope.console(device) if cfg.dynamic_scope else f"{cfg.container_prefix}{device}"
+
+
+def _device_json(device: str, cfg: IntakeConfig, command: str) -> dict | None:
+    """``<command> | json`` from the device's console, else (a registered device without one) its commissioning transport."""
+    container = _console(device, cfg)
+    return _cli_json(container, command) if container else device_scope.transport_json(device, command)
+
+
 def read_device(device: str, cfg: IntakeConfig) -> list[faults.InterfaceSample] | None:
-    """Read-only interface state + counters of one managed device (the same console read path the recovery service uses)."""
+    """Read-only interface state + counters of one managed device (console read path, else the commissioning transport)."""
     if device in FRR_DEVICES:
         try:
-            out = subprocess.run(["docker", "exec", f"{cfg.container_prefix}{device}", "ip", "-j", "-s", "link", "show"],
+            out = subprocess.run(["docker", "exec", _console(device, cfg) or f"{cfg.container_prefix}{device}", "ip", "-j", "-s", "link", "show"],
                                  capture_output=True, text=True, timeout=20, check=False)
             links = json.loads(out.stdout) if out.returncode == 0 else None
         except (OSError, subprocess.SubprocessError, ValueError):
             links = None
         return None if not isinstance(links, list) else faults.linux_interface_samples(device, links, datetime.now(timezone.utc))
-    doc = _cli_json(f"{cfg.container_prefix}{device}", "show interfaces")
+    doc = _device_json(device, cfg, "show interfaces")
     if not isinstance(doc, dict) or not isinstance(doc.get("interfaces"), dict):     # valid JSON of another shape is unreadable too
         return None
-    return faults.interface_samples(device, doc, datetime.now(timezone.utc))
+    source = "ceos:show interfaces | json" + ("" if _console(device, cfg) else " (commissioning transport, READ)")
+    return faults.interface_samples(device, doc, datetime.now(timezone.utc), source=source)
 
 
 ADJACENCY_COMMANDS = {"ospf": "show ip ospf neighbor", "ospf3": "show ipv6 ospf neighbor",
@@ -167,14 +185,14 @@ def _frr_route_counts(doc: dict | None, af: str) -> dict[str, int] | None:
 
 
 def read_adjacencies(device: str, cfg: IntakeConfig) -> list[faults.AdjacencySample] | None:
-    container = f"{cfg.container_prefix}{device}"
+    container = _console(device, cfg)
     if device in FRR_DEVICES:
         docs = {"ospf": _vtysh_json(container, "show ip ospf neighbor"), "ospf6": _vtysh_json(container, "show ipv6 ospf6 neighbor"),
                 "bgp": _vtysh_json(container, "show bgp summary")}
         if all(d is None for d in docs.values()):
             return None
         return routing.frr_adjacency_samples(device, docs, datetime.now(timezone.utc))
-    docs = {key: _cli_json(container, cmd) for key, cmd in ADJACENCY_COMMANDS.items()}
+    docs = {key: _device_json(device, cfg, cmd) for key, cmd in ADJACENCY_COMMANDS.items()}
     if all(d is None for d in docs.values()):
         return None
     return routing.ceos_adjacency_samples(device, docs, datetime.now(timezone.utc))
@@ -182,13 +200,13 @@ def read_adjacencies(device: str, cfg: IntakeConfig) -> list[faults.AdjacencySam
 
 def read_route_sources(device: str, cfg: IntakeConfig) -> dict[str, dict[str, int] | None] | None:
     """Normalised per-protocol route counts from the IPv4 and IPv6 route summaries (two small read-only documents)."""
-    container = f"{cfg.container_prefix}{device}"
+    container = _console(device, cfg)
     if device in FRR_DEVICES:
         out = {"ipv4": _frr_route_counts(_vtysh_json(container, "show ip route"), "ipv4"),
                "ipv6": _frr_route_counts(_vtysh_json(container, "show ipv6 route"), "ipv6")}
         return None if all(v is None for v in out.values()) else out
-    out = {"ipv4": routing.ceos_summary_counts(_cli_json(container, "show ip route summary"), "ipv4"),
-           "ipv6": routing.ceos_summary_counts(_cli_json(container, "show ipv6 route summary"), "ipv6")}
+    out = {"ipv4": routing.ceos_summary_counts(_device_json(device, cfg, "show ip route summary"), "ipv4"),
+           "ipv6": routing.ceos_summary_counts(_device_json(device, cfg, "show ipv6 route summary"), "ipv6")}
     return None if all(v is None for v in out.values()) else out
 
 
@@ -573,9 +591,10 @@ def fingerprint_ends(fp: str, prefix: str = "") -> list[tuple[str, str]]:
 
 def read_config_admin(device: str, interface: str, cfg: IntakeConfig) -> str | None:
     """Administrative state from the running configuration (``shutdown`` present -> down).  Read-only; None if unreadable."""
-    if not re.fullmatch(r"Ethernet[0-9/]{1,8}", interface):
-        return None
-    argv = ["docker", "exec", f"{cfg.container_prefix}{device}", "Cli", "-p", "15", "-c", f"show running-config interfaces {interface}"]
+    container = _console(device, cfg)
+    if not re.fullmatch(r"Ethernet[0-9/]{1,8}", interface) or not container:
+        return None                                   # no console: no running-config cross-check (the status read stands)
+    argv = ["docker", "exec", container, "Cli", "-p", "15", "-c", f"show running-config interfaces {interface}"]
     try:
         out = subprocess.run(argv, capture_output=True, text=True, timeout=20, check=False)
     except (OSError, subprocess.SubprocessError):
@@ -729,7 +748,8 @@ def open_incident(incident: Incident, deps: IntakeDeps | None = None, *, now: da
     actor = repo.Actor(ACTOR_NAME, "system", tenant="default", devices=frozenset(incident.devices))
     title_kind = {faults.ADMIN_STATE_MISMATCH: "interface intent violation", faults.OPERATIONAL_LINK_DOWN: "operational link down",
                   faults.LINK_FLAPPING: "link flapping", faults.INTERFACE_DEGRADATION: "interface degradation",
-                  faults.ROUTING_ADJACENCY_FAILURE: "routing adjacency failure"}.get(incident.category, incident.category)
+                  faults.ROUTING_ADJACENCY_FAILURE: "routing adjacency failure",
+                  faults.MTU_DRIFT: "interface MTU contrary to intent"}.get(incident.category, incident.category)
     is_route_intent = incident.route_evidence is not None
     case = repo.open_case(
         actor, trigger_source=TRIGGER_SOURCE, trigger_ref=incident.fingerprint, severity="HIGH",
@@ -835,6 +855,7 @@ class Intake:
     cfg: IntakeConfig = field(default_factory=IntakeConfig.from_settings)
     reader: Callable[[str, IntakeConfig], list | None] = read_device
     intent: Callable[[str], dict | None] = hc._intended_admin_states
+    mtu_intent: Callable[[str], dict | None] = hc._intended_mtus
     deps: IntakeDeps = field(default_factory=IntakeDeps)
     first_seen: dict[tuple[str, str], datetime] = field(default_factory=dict)
     suppressed: set[tuple[str, str]] = field(default_factory=set)
@@ -859,11 +880,23 @@ class Intake:
     passes: int = 0
     last_classes: dict = field(default_factory=dict)
 
+    # ------------------------------------------------------------------------------------------------------------ scope
+    def scope_devices(self) -> tuple[str, ...]:
+        """The devices read this pass: every device NMAS manages (re-resolved each pass) unless the deployment pins a list."""
+        return device_scope.devices() if self.cfg.dynamic_scope else tuple(self.cfg.devices)
+
+    def routing_scope(self) -> tuple[str, ...]:
+        """Routing-read devices: the pinned list, else (dynamic scope) every in-scope device that runs routing -- the Lab 1 routers
+        and every registry device read through its transport -- minus removed devices."""
+        if self.cfg.routing_devices or not self.cfg.dynamic_scope:
+            return tuple(self.cfg.routing_devices)
+        return tuple(d for d in self.scope_devices() if d in DEFAULT_ROUTING_DEVICES or not device_scope.console(d))
+
     # ------------------------------------------------------------------------------------------------ interface incidents
     def _interface_incidents(self, now: datetime) -> tuple[list[Incident], dict, set[str]]:
         samples: dict[tuple[str, str], faults.InterfaceSample] = {}
         unread: set[str] = set()
-        for device in self.cfg.devices:
+        for device in self.scope_devices():
             rows = self.reader(device, self.cfg)
             if rows is None:
                 unread.add(device)            # unreadable is NOT healthy: keep its pending state, decide nothing new
@@ -879,11 +912,14 @@ class Intake:
                 samples[(s.device, s.interface)] = s
                 self.history.setdefault((s.device, s.interface), faults.LinkHistory()).update(s)
         intents: dict[str, dict] = {}
+        mtus: dict[str, dict] = {}
         classes: dict[tuple[str, str], faults.Classification] = {}
         abnormal: dict[tuple[str, str], faults.InterfaceSample] = {}
         for key, s in samples.items():
             want = intents.setdefault(s.device, self.intent(s.device) or {})
-            cl = faults.classify_interface(s, want.get(s.interface), self.history.get(key), now=now, confirm_seconds=self.cfg.confirm_seconds)
+            mtu_want = mtus.setdefault(s.device, (self.mtu_intent(s.device) if self.mtu_intent else None) or {})
+            cl = faults.classify_interface(s, want.get(s.interface), self.history.get(key), now=now, confirm_seconds=self.cfg.confirm_seconds,
+                                           intended_mtu=mtu_want.get(s.interface))
             classes[key] = cl
             bad_state = want.get(s.interface) == "up" and (s.admin != "up" or s.oper != "up")
             if bad_state or cl.category in INCIDENT_CATEGORIES:
@@ -914,10 +950,11 @@ class Intake:
 
     # ------------------------------------------------------------------------------------------------ routing incidents
     def _adjacency_incidents(self, now: datetime) -> list[Incident]:
-        if not self.cfg.routing_devices or self.passes % max(1, self.cfg.routing_every):
+        routing_devices = self.routing_scope()
+        if not routing_devices or self.passes % max(1, self.cfg.routing_every):
             return []
         out = []
-        for device in self.cfg.routing_devices:
+        for device in routing_devices:
             rows = self.adjacency_reader(device, self.cfg)
             if rows is None:
                 continue                                          # unreadable: decide nothing for this device
@@ -950,10 +987,11 @@ class Intake:
 
     def _route_incidents(self, now: datetime) -> list[Incident]:
         """Learned-baseline route-source collapse (RIP / OSPF / OSPF externals / OSPFv3 / IS-IS / BGP, both families)."""
-        if self.route_reader is None or not self.cfg.routing_devices or self.passes % max(1, self.cfg.routing_every):
+        routing_devices = self.routing_scope()
+        if self.route_reader is None or not routing_devices or self.passes % max(1, self.cfg.routing_every):
             return []
         out = []
-        for device in self.cfg.routing_devices:
+        for device in routing_devices:
             fams = self.route_reader(device, self.cfg)
             if fams is None:
                 continue                                          # unreadable: decide nothing for this device
@@ -1122,7 +1160,7 @@ class Intake:
     def poll(self, now: datetime | None = None) -> list[dict]:
         now = now or datetime.now(timezone.utc)
         if self._peers is None:
-            self._peers = peers(set(self.cfg.devices))
+            self._peers = peers(set(self.scope_devices()))
         incidents, samples, unread = self._interface_incidents(now)
         adj = self._adjacency_incidents(now)
         adj += self._route_incidents(now)
