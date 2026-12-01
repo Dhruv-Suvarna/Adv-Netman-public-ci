@@ -120,7 +120,7 @@ class SyncInputTests(SimpleTestCase):
         path = self.env_file('ACTIVATION_ID="CHG-BASE-0001"\nTARGETS=tcp:192.168.200.2:22 tcp:192.168.200.3:22\n')
         self.assertEqual(sync.env_values(path), {"ACTIVATION_ID": "CHG-BASE-0001", "TARGETS": "tcp:192.168.200.2:22 tcp:192.168.200.3:22"})
 
-    def test_env_values_never_returns_comments_or_lines_without_a_key(self):
+    def test_env_values_is_empty_without_a_key_value_line(self):
         path = self.env_file("# ACTIVATION_ID=commented\n\njust words\n")
         self.assertEqual(sync.env_values(path), {})
 
