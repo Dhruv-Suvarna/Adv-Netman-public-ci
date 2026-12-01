@@ -57,6 +57,7 @@ class RecoveryDeps:
     """Injectable I/O (tests use fakes; production defaults are live)."""
     snapshot: Callable[[str, str], tuple] = lambda device, actor: snapshots.capture_snapshot(device, actor=actor)
     intent: Callable[[str], dict | None] = hc._intended_admin_states
+    mtu_intent: Callable[[str], dict | None] = hc._intended_mtus       # REM-IFACE-MTU-DEFAULT: intended MTU per interface
     flows: Callable[[list], bool] = None            # type: ignore[assignment]
     oper_state: Callable[[dict, str], str | None] = None  # type: ignore[assignment]
     execute: Callable[..., Any] = execution_service.execute_change
@@ -316,9 +317,9 @@ def prepare_scripted(plan_id: str, *, deps: RecoveryDeps | None = None) -> dict:
     except ScriptRefused as exc:
         return block(exc.code, [exc.detail or exc.code])
     pre = script.observe(snapshot, scope)
-    intents = deps.intent(device) or {}
+    intended, observed = script_states(script, deps, scope, pre)
     ctx = gov.RecoveryContext(
-        now=deps.now(), executions=(), authoritative_intent={"up": "admin_up", "down": "admin_down"}.get(intents.get(scope["interface"], "")),
+        now=deps.now(), executions=(), authoritative_intent=intended, observed_state=observed,
         observed_admin_state=pre.get("admin"), observed_at=snapshot.captured_at,
         maintenance_active=bool(eligibility._maintenance_conflicts([device])), conflicting_change=_conflicting_change(device),
         management_path_healthy=True, protected_flows_healthy=deps.flows(list(deps.protected_flows() or [])), rollback_ready=True,
@@ -343,6 +344,24 @@ def prepare_scripted(plan_id: str, *, deps: RecoveryDeps | None = None) -> dict:
                 "executes it through the Change Engine and verifies the result.\n")
     out.update(result="AWAITING_APPROVAL", delta=list(derivation.delta))
     return out
+
+
+NOT_MUTATED_OUTCOMES = (models.ExecutionOutcome.BLOCKED, models.ExecutionOutcome.FAILED_NO_MUTATION)
+
+
+def _blocker_codes(result) -> list[str]:
+    """Blocker codes of a Change Engine result (``run.summary["blockers"]``), best effort, for the audit text only."""
+    summary = getattr(getattr(result, "run", None), "summary", None) or {}
+    return [str(b.get("code", b)) if isinstance(b, dict) else str(b) for b in summary.get("blockers") or []] or ["no blocker detail"]
+
+
+def script_states(script, deps: RecoveryDeps, scope: dict, pre: dict) -> tuple[str | None, str | None]:
+    """(authoritative intended state, observed state) of ``scope`` for ``script``.  Admin-state scripts: the tracked admin intent
+    (``admin_up`` | ``admin_down``) and the observed ``admin`` pre-state; other scripts state both themselves."""
+    if script.intended_state is None:
+        intents = deps.intent(scope["device"]) or {}
+        return {"up": "admin_up", "down": "admin_down"}.get(intents.get(scope.get("interface"), "")), None
+    return script.intended_state(deps, scope), script.observed_state(pre) if script.observed_state else None
 
 
 def _defaults(deps: RecoveryDeps | None) -> RecoveryDeps:
@@ -395,10 +414,10 @@ def _run(plan, op: dict, script, auth: _Authority, deps: RecoveryDeps) -> dict:
 
     def facts(snapshot, pre: dict, *, rollback_ready: bool) -> gov.RecoveryContext:
         oper = deps.oper_state(raw, iface) if snapshot is not None else None
-        intents = deps.intent(device) or {}
-        intended = {"up": "admin_up", "down": "admin_down"}.get(intents.get(iface, ""))
+        intended, observed = script_states(script, deps, scope, pre)
         return gov.RecoveryContext(
             now=deps.now(), executions=_executions(pol.id) if pol else (), authoritative_intent=intended,
+            observed_state=observed if snapshot is not None else None,
             observed_admin_state=pre.get("admin") if snapshot is not None else None,
             observed_at=snapshot.captured_at if snapshot is not None else None,
             maintenance_active=bool(eligibility._maintenance_conflicts([device])), conflicting_change=_conflicting_change(device),
@@ -429,7 +448,8 @@ def _run(plan, op: dict, script, auth: _Authority, deps: RecoveryDeps) -> dict:
 
     # 3. a real Change, bound to case, plan, script, authority and evidence; never recorded as a human approval unless it is one
     change = script.build_change(snapshot, derivation, actor_name, f"{'Automated recovery' if pol else 'Approved remediation'}: "
-                                                                    f"{device} {iface} admin up ({case.case_id})")
+                                                                    f"{device} {iface} {'admin up' if script.intended_state is None else script.title} "
+                                                                    f"({case.case_id})")
     change.description = (f"{auth.mode} via remediation script {script.id} v{script.version}: {auth.label()}; Troubleshooter case "
                           f"{case.case_id}, plan {plan.record_id}. Risk {plan.risk} retained.")
     change.execution_mode = models.ExecutionMode.COMPLETE
@@ -502,7 +522,9 @@ def _run(plan, op: dict, script, auth: _Authority, deps: RecoveryDeps) -> dict:
     applied = outcome == models.ExecutionOutcome.SUCCEEDED
     ex.observed_effect = {"execution_outcome": outcome, "run": str(getattr(result.run, "run_id", "")), "admin": "up" if admin_up else "down",
                           "oper": oper, "observed_at": deps.now().isoformat()}
-    ex.status = "APPLIED" if applied else ("ABORTED_RESTORED" if "ROLLED_BACK" in outcome else "ABORTED_UNRESTORED")
+    not_applied = outcome in NOT_MUTATED_OUTCOMES                # refused before any device write: nothing to restore
+    ex.status = "APPLIED" if applied else ("NOT_APPLIED" if not_applied else
+                                           "ABORTED_RESTORED" if "ROLLED_BACK" in outcome else "ABORTED_UNRESTORED")
     ex.stop_reason = "" if applied else outcome[:255]
     ex.save()
     record = None
@@ -518,7 +540,8 @@ def _run(plan, op: dict, script, auth: _Authority, deps: RecoveryDeps) -> dict:
         ev_oper = repo.store_evidence(actor, case, source_type="cli", device=device, command_or_api=f"show interfaces {iface} status",
                                       adapter="nmas-recovery", raw=f"{iface} oper_state={oper}")
         checks = [
-            {"name": f"{device} {iface} admin up (running-config)", "passed": admin_up, "observed": "up" if admin_up else "down",
+            {"name": f"{device} {iface} {'admin up' if script.intended_state is None else script.id + ' fault cleared'} (running-config)",
+             "passed": admin_up, "observed": ("up" if admin_up else "down") if script.intended_state is None else str(admin_up),
              "evidence_ids": [ev_admin.evidence_id]},
             {"name": f"{device} {iface} oper up", "passed": oper == "up", "observed": oper, "evidence_ids": [ev_oper.evidence_id]},
         ]
@@ -535,6 +558,9 @@ def _run(plan, op: dict, script, auth: _Authority, deps: RecoveryDeps) -> dict:
         record = verification.verify(actor, plan.record_id, ports, service_checks=lambda: checks, surrounding_flows=surrounding, now=deps.now())
         if record.outcome == "FAILED":
             verification.abort_failed_verification(actor, plan.record_id, ports, now=deps.now())
+    elif not_applied:
+        gov._set_status(actor, plan, "BLOCKED", f"NOT_APPLIED: {outcome} before any device write "
+                        f"({', '.join(_blocker_codes(result))})"[:250], now=deps.now())
     elif "ROLLED_BACK" in outcome:
         gov._set_status(actor, plan, "ABORTED_RESTORED", f"{outcome}: compensated to the captured pre-change state", now=deps.now())
     else:

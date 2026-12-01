@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from .base import EXPECTED, EXTERNAL, JUDGEMENT, NOT_SCRIPTED, PHYSICAL, SYMPTOM, Manual, RemediationScript
 from .interface_admin_enable import SCRIPT as _IFACE_ADMIN_ENABLE
+from .interface_mtu_default import SCRIPT as _IFACE_MTU_DEFAULT
 
-SCRIPTS: dict[str, RemediationScript] = {s.id: s for s in (_IFACE_ADMIN_ENABLE,)}
+SCRIPTS: dict[str, RemediationScript] = {s.id: s for s in (_IFACE_ADMIN_ENABLE, _IFACE_MTU_DEFAULT)}
 
 
 def _m(kind: str, reason: str) -> Manual:
@@ -25,6 +26,7 @@ def _m(kind: str, reason: str) -> Manual:
 COVERAGE: dict[str, str | Manual] = {
     # ---- scripted ---------------------------------------------------------------------------------------------------------
     "F-admin-state": _IFACE_ADMIN_ENABLE.id,
+    "F-mtu": _IFACE_MTU_DEFAULT.id,
     # ---- expected behaviour ---------------------------------------------------------------------------------------------------
     "F-planned": _m(EXPECTED, "planned administrative/maintenance transitions: observe until the work ends; never revert it"),
     "F-maintenance": _m(EXPECTED, "intentional maintenance or drain explains the disruption"),
@@ -105,7 +107,6 @@ COVERAGE: dict[str, str | Manual] = {
     "F-vlan": _m(NOT_SCRIPTED, "restore VLAN membership/port mode from intent"),
     "F-acl-deny": _m(NOT_SCRIPTED, "restore the ACL entry from intent so the production flow is permitted"),
     "F-qos-drop": _m(NOT_SCRIPTED, "restore the QoS policy from intent"),
-    "F-mtu": _m(NOT_SCRIPTED, "restore interface MTU from intent"),
     "F-pmtud": _m(NOT_SCRIPTED, "restore interface MTU from intent (PMTUD black hole)"),
     "F-pmtu-limit": _m(NOT_SCRIPTED, "raise the limiting hop's MTU or clamp MSS per intent"),
     "F-path-mtu": _m(NOT_SCRIPTED, "restore the limiting hop/tunnel MTU from intent"),

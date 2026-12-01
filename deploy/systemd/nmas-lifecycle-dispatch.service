@@ -1,0 +1,28 @@
+# NMAS lifecycle outbox dispatcher: ONE drain pass.  Rendered by deploy/scripts/install_lifecycle_dispatch_timer.sh.
+#
+# Delivers due lifecycle facts (core.services.infrastructure.dispatcher.drain) to the NetBox / topology / monitoring
+# consumers.  Every event is applied at most once (row lock + per-device sequence + acknowledgement in the consumer's own
+# transaction); a failed delivery is retried with exponential backoff, and after NMAS_OUTBOX_MAX_ATTEMPTS failures it is a
+# dead letter (`manage.py nmas_infrastructure dead-letters` / `requeue`).  Consumers write NMAS projections only; NetBox
+# is written only when settings.NMAS_NSOT_RECONCILE_WRITE is on.  No consumer contacts a network device.
+# Secrets are NOT in this file: the protected EnvironmentFile of the website (outside Git) also sets the settings module.
+[Unit]
+Description=NMAS lifecycle outbox dispatcher (one drain pass)
+Documentation=file://@DEPLOY_ROOT@/docs/V2_DYNAMIC_INFRASTRUCTURE.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@RUN_USER@
+Group=@RUN_GROUP@
+WorkingDirectory=@DEPLOY_ROOT@/web
+EnvironmentFile=/etc/nmas/nmas-web.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@VENV@/bin/python manage.py nmas_infrastructure drain --batch 100 --max-batches 20
+TimeoutStartSec=900
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+UMask=0027

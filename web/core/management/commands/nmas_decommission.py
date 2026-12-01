@@ -7,6 +7,8 @@
     execute   --record DCM-000001 --actor U --confirm <plan hash>
     cancel    --record DCM-000001 --actor U --reason T
     reconcile --record DCM-000001 --actor U
+    retired-access [--actor U --apply]         every DECOMMISSIONED record whose device still holds a management path / open ZTP
+                                               session (read-only); --apply closes them (reconcile_retired_access, idempotent)
 
 There is deliberately no ``approve``: the second-person approval of the plan hash is made in the website
 (``/automation/provisioning/decommission/<device>/``) by an authenticated approver, never from a shell on the operator's behalf.
@@ -53,6 +55,9 @@ class Command(BaseCommand):
         sub = parser.add_subparsers(dest="action", required=True)
         p = sub.add_parser("status")
         p.add_argument("--device", required=True)
+        p = sub.add_parser("retired-access")
+        p.add_argument("--actor", default="")
+        p.add_argument("--apply", action="store_true", help="close what is still open (needs --actor); default is a read-only report")
         p = sub.add_parser("outage")
         p.add_argument("--device", required=True)
         p.add_argument("--requested-by", required=True)
@@ -72,6 +77,24 @@ class Command(BaseCommand):
     def _emit(self, payload: dict) -> None:
         self.stdout.write(json.dumps(payload, indent=1, sort_keys=True, default=str))
 
+    def _retired_access(self, options) -> None:
+        if options["apply"] and not options["actor"].strip():
+            raise CommandError("refused: --apply needs --actor")
+        rows, failed = [], False
+        for record in models.DecommissionRecord.objects.filter(state=models.DecommissionState.DECOMMISSIONED).order_by("pk"):
+            pending = service.retired_access_pending(record)
+            row = {"record": record.record_id, "device": record.device.device_id, "name": record.device.name,
+                   "retire_only": bool(((record.plan or {}).get("facts") or {}).get("retire_only")), "pending": pending}
+            if options["apply"] and (pending["management_paths"] or pending["ztp_sessions"]):
+                result = service.reconcile_retired_access(record, actor=options["actor"])
+                row.update(ok=result.ok, codes=result.codes, retired=result.detail.get("retired"))
+                failed = failed or not result.ok
+            rows.append(row)
+        open_rows = [r for r in rows if r["pending"]["management_paths"] or r["pending"]["ztp_sessions"]]
+        self._emit({"records": rows, "with_open_access": len(open_rows), "applied": bool(options["apply"])})
+        if failed:
+            raise SystemExit(3)
+
     def handle(self, *args, **options):
         action = options["action"]
         if action == "status":
@@ -80,6 +103,9 @@ class Command(BaseCommand):
                 raise CommandError("refused: DEVICE_UNKNOWN")
             records = [_summary(r) for r in device.decommissions.order_by("-pk")[:3]]
             self._emit({"device": device.device_id, "lifecycle_state": device.lifecycle_state, "records": records})
+            return
+        if action == "retired-access":
+            self._retired_access(options)
             return
         if action == "outage":
             authorization, problems = outage.authorize(options["device"], requested_by=options["requested_by"])
