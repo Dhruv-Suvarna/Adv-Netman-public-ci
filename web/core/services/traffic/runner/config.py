@@ -19,8 +19,12 @@ from dataclasses import dataclass
 from .policy import ADDRESS_FAMILIES
 
 _NAME = re.compile(r"^[A-Za-z0-9_]{1,32}$")
+# a pinned demo host keeps its exact lab name, which may carry a hyphen (Lab 9 "H1-1"); a Containerlab node name stays strict
+_PINNED_ENDPOINT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$")
 _INSTANCE = re.compile(r"^[a-z0-9]{1,16}$")
 _IMAGE = re.compile(r"^sha256:[0-9a-f]{64}$")           # an image ID: immutable content, never a tag that can be re-pointed
+_PINNED_NAME = re.compile(r"^(?!clab-)[a-z0-9][a-z0-9_.-]{0,62}$")   # a lab node can never be declared as a pinned host
+_CONTAINER_ID = re.compile(r"^[0-9a-f]{64}$")
 
 
 class ConfigError(Exception):
@@ -32,6 +36,7 @@ class Endpoint:
     name: str
     container: str
     families: tuple
+    container_id: str = ""      # set only for a PINNED host (not a Containerlab node): the exact container the installer saw
 
 
 @dataclass(frozen=True)
@@ -61,14 +66,23 @@ def parse(document) -> Config:
         raise ConfigError("endpoints")
     endpoints = {}
     for name, entry in raw.items():
-        if not isinstance(name, str) or not _NAME.fullmatch(name) or not isinstance(entry, dict) or set(entry) != {"container", "families"}:
+        pattern = _PINNED_ENDPOINT if isinstance(entry, dict) and "container_id" in entry else _NAME
+        if not isinstance(name, str) or not pattern.fullmatch(name) or not isinstance(entry, dict) \
+                or set(entry) not in ({"container", "families"}, {"container", "families", "container_id"}):
             raise ConfigError(f"endpoint {name!r}")
         families = entry["families"]
-        if entry["container"] != f"clab-{lab}-{name}":     # an endpoint is a node of the lab: never an arbitrary container
-            raise ConfigError(f"endpoint {name!r} container")
+        pinned = entry.get("container_id")
+        if pinned is None:
+            if entry["container"] != f"clab-{lab}-{name}":     # an endpoint is a node of the lab: never an arbitrary container
+                raise ConfigError(f"endpoint {name!r} container")
+        # a disposable lab host outside Containerlab (Lab 8 H5): pinned to the exact name AND immutable container ID the
+        # installer observed -- a recreated or substituted container has another ID and is refused at run time
+        elif not isinstance(entry["container"], str) or not _PINNED_NAME.fullmatch(entry["container"]) \
+                or not isinstance(pinned, str) or not _CONTAINER_ID.fullmatch(pinned):
+            raise ConfigError(f"endpoint {name!r} pinned container")
         if not isinstance(families, list) or not families or any(f not in ADDRESS_FAMILIES for f in families):
             raise ConfigError(f"endpoint {name!r} families")
-        endpoints[name] = Endpoint(name, entry["container"], tuple(families))
+        endpoints[name] = Endpoint(name, entry["container"], tuple(families), pinned or "")
     return Config(instance, lab, image, frozenset(uids), endpoints)
 
 

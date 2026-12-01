@@ -72,8 +72,12 @@ class World:
         self.inspected: list = []
 
     # --- the runtime interface ---------------------------------------------------------------------------------------------------
-    def inspect_endpoint(self, container, *, lab, node):
+    def inspect_endpoint(self, container, *, lab, node, container_id=""):
         self.inspected.append(container)
+        if container_id:                       # a pinned host: exactly that container, whatever the lab
+            if container in self.missing or IDS.get(container) != container_id:
+                raise runtime.RuntimeFailure("ENDPOINT_NOT_FOUND")
+            return container_id
         if lab != "srlceos01":
             raise runtime.RuntimeFailure("ENDPOINT_WRONG_LAB")
         if container in self.missing or container not in IDS:
