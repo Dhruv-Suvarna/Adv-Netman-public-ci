@@ -88,6 +88,13 @@ class ReferenceAndBrokerTests(SimpleTestCase):
             self.assertNotIn("network-admin", text)
             self.assertIn(f"username {da.USERNAME} role network-operator secret unit-test-secret", text)
 
+    def test_render_ceos_enforces_command_authorization(self):
+        self.assertIn("aaa authorization commands all default local", da.render_ceos("unit-test-secret").splitlines())
+
+    def test_container_returns_the_lab8_container_for_r6_and_r7(self):
+        self.assertEqual((da.container("R6"), da.container("R7"), da.container("R1")),
+                         ("nmas-demo-r6", "nmas-demo-r7", "clab-srlceos01-R1"))
+
 
 class SecretProvisioningTests(SimpleTestCase):
     def test_ensure_password_creates_then_reuses_and_rotation_stages(self):

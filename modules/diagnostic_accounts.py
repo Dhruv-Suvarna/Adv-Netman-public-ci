@@ -2,9 +2,10 @@
 
 One account per device, never shared, never write-capable:
 
-* **Arista cEOS** (R1, R2, S1, S2, S3, S4, mgmt_swt): ``username nmas-diag role network-operator secret <unique>`` rendered
-  from ``templates/monitoring/ceos_diag_user.j2``.  The devices run ``aaa authorization commands all default local``, so the
-  built-in ``network-operator`` role is *enforced* (configuration mode is denied); ``verify_ceos`` proves that live.
+* **Arista cEOS** (R1, R2, S1, S2, S3, S4, mgmt_swt, and the Lab 8 R6/R7): ``username nmas-diag role network-operator secret
+  <unique>`` rendered from ``templates/monitoring/ceos_diag_user.j2`` together with ``aaa authorization commands all default
+  local``, so the built-in ``network-operator`` role is *enforced* (configuration mode is denied even after ``enable``; roles
+  such as ``network-admin`` are unaffected); ``verify_ceos`` / ``verify_ceos_escalation`` prove that live.
 * **Ubuntu/FRR** (R3, R4): a locked-password account whose only key is pinned to a forced command
   (``restrict,command="/usr/local/libexec/nmas-diag-broker"``).  The broker compares the requested command string with a
   root-owned allowlist generated from the Troubleshooter's read-only Linux catalogue
@@ -37,9 +38,10 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 BASE = Path(__file__).resolve().parent.parent
 USERNAME = "nmas-diag"
-CEOS_DEVICES = ("R1", "R2", "S1", "S2", "S3", "S4", "mgmt_swt")
+CEOS_DEVICES = ("R1", "R2", "S1", "S2", "S3", "S4", "mgmt_swt", "R6", "R7")
 FRR_DEVICES = ("R3", "R4")
 CONTAINER_PREFIX = "clab-srlceos01-"
+CONTAINERS = {"R6": "nmas-demo-r6", "R7": "nmas-demo-r7"}          # Lab 8 routers are not Containerlab srlceos01 nodes
 NMAS_SOURCE = "192.168.200.100"
 BROKER_PATH = "/usr/local/libexec/nmas-diag-broker"
 ALLOWLIST_PATH = "/etc/nmas-diag/allowlist"
@@ -62,7 +64,7 @@ def key_ref(device: str) -> str:
 
 
 def container(device: str) -> str:
-    return CONTAINER_PREFIX + device
+    return CONTAINERS.get(device, CONTAINER_PREFIX + device)
 
 
 # ------------------------------------------------------------------------------------------------------------------ broker
