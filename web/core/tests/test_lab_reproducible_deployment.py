@@ -392,3 +392,32 @@ class HostIntegrationCaseTests(SimpleTestCase):
         with mock.patch.object(att, "NM_TARGET", target), mock.patch.object(att, "_run", side_effect=run):
             with self.assertRaises(RuntimeError):
                 att.ensure_networkmanager_exclusion("nmas-mgmt")
+
+
+class WebServerHttpsTests(SimpleTestCase):
+    def setUp(self):
+        import hostserv
+        self.hostserv = hostserv
+
+    def test_https_returns_after_verifying_both_families_with_the_pinned_certificate(self):
+        docker = mock.Mock(return_value=subprocess.CompletedProcess([], 0, "", ""))
+        with mock.patch.object(node_identity, "push", return_value=2) as push, \
+                mock.patch.object(node_identity, "pull", return_value=0) as pull:
+            self.hostserv.ensure_webserver_https("srlceos01", "WebServer", docker, log=None)
+        push.assert_called_once_with("clab-srlceos01-WebServer", "https-tls", "/etc/ssl/nmas-web")
+        pull.assert_called_once()
+        script = docker.call_args.args[0][-1]
+        self.assertIn("subjectAltName=DNS:WebServer,IP:172.30.50.10,IP:2001:db8:3050::10", script)
+        self.assertIn("curl -fsS --cacert \"$D/server.crt\" https://172.30.50.10/", script)
+        self.assertIn("--cacert \"$D/server.crt\" 'https://[2001:db8:3050::10]/'", script)
+        self.assertNotIn(" -k ", script)
+        self.assertNotIn("--insecure", script)
+        self.assertIn("apache2ctl graceful", script)
+        self.assertNotIn("addr flush", script)          # safe on a running lab: addressing untouched
+
+    def test_https_fails_when_the_local_verification_fails(self):
+        docker = mock.Mock(side_effect=RuntimeError("curl: (60) SSL certificate problem"))
+        with mock.patch.object(node_identity, "push", return_value=0), mock.patch.object(node_identity, "pull") as pull:
+            with self.assertRaises(RuntimeError):
+                self.hostserv.ensure_webserver_https("srlceos01", "WebServer", docker)
+        pull.assert_not_called()
