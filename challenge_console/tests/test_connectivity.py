@@ -87,7 +87,8 @@ class CollectorTests(ConsoleTestCase):
         self.assertEqual((rows["H4->H1/IPV6"].source_address, rows["H4->H1/IPV6"].target_address), ("2001:db8:30::18e5", "2001:db8:10::2001"))
         pings = [call for call in self.runner.calls if "ping" in call]
         self.assertEqual(len(pings), 18)
-        self.assertFalse([call for call in pings if "-I" in call])                                   # hosts ping from their own address
+        h1 = [call for call in pings if call[2] == "clab-lab-H1" and call[-1] == "192.168.20.101"]
+        self.assertEqual(h1[0][-3:-1], ("-I", "192.168.10.102"))                                    # sourced from the data-plane address
         self.assertFalse([call for call in pings if call[2].endswith("-H4") and "-4" in call])       # H4 never sends an IPv4 probe
         self.assertFalse([call for call in pings if call[-1].startswith("172.20.20.")])              # never the Containerlab mgmt address
         for call in pings:                                                                           # bounded: one packet, one second
