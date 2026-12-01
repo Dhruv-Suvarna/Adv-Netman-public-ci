@@ -66,3 +66,37 @@ syslog:
   # the Linux/FRR forwarder's "if $syslogseverity <= 2" rule. See
   # docs/SYSLOG_IMPLEMENTATION.md for the severity policy rationale.
   max_severity: 2
+
+# Lab 8 / Lab 9 attachments: restored by master.py (modules/lab_attachments.py) after containerlab re-creates the
+# ext-container links in srlceos01.clab.yml.  Values are the verified working state of 2026-12-01 (LAB-REQ-20261201).
+lab_attachments:
+  peers:
+    nmas-demo-svc:
+      nmas-ztp0:
+        addresses: [10.254.92.2/30]
+        routes:
+          - {to: 10.254.90.0/29, via: 10.254.92.1}
+          - {to: 10.254.96.0/29, via: 10.254.92.1}
+          - {to: 10.254.98.0/29, via: 10.254.92.1}
+          - {to: 10.254.99.0/29, via: 10.254.92.1}
+          - {to: 192.168.200.100/32, via: 10.254.92.1}
+      nmas-ztp9:
+        addresses: [10.254.84.2/30]
+        routes:
+          - {to: 10.254.82.0/29, via: 10.254.84.1}
+          - {to: 10.254.85.0/29, via: 10.254.84.1}
+  ceos:
+    - {container: nmas-demo-r6, interface: Ethernet1}
+    - {container: nmas-lab9-r8, interface: Ethernet1}
+  host_routes:
+    - {to: 10.254.82.2/32, via: 192.168.200.2, dev: nmas-mgmt, src: 192.168.200.100}
+    - {to: 10.254.84.2/32, via: 192.168.200.2, dev: nmas-mgmt, src: 192.168.200.100}
+    - {to: 10.254.85.2/32, via: 192.168.200.2, dev: nmas-mgmt, src: 192.168.200.100}
+    - {to: 10.254.90.2/32, via: 192.168.200.4, dev: nmas-mgmt, src: 192.168.200.100}
+    - {to: 10.254.92.2/32, via: 192.168.200.4, dev: nmas-mgmt}
+    - {to: 10.254.96.2/32, via: 192.168.200.4, dev: nmas-mgmt, src: 192.168.200.100}
+    - {to: 10.254.251.0/29, via: 192.168.200.4, dev: nmas-mgmt, src: 192.168.200.100}
+  nic_offload_off:
+    - {container: nmas-lab9-h1-1, interface: eth1}
+    - {container: nmas-lab9-h6, interface: eth1}
+  restart_services: [isc-dhcp-server, isc-dhcp-server6, nmas-mgmt-vrf-ensure.service]
