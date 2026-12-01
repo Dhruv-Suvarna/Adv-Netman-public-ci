@@ -155,8 +155,6 @@ def get_topology_summary() -> dict:
             "node_count": 0,
             "edge_count": 0,
         }
-    from django.conf import settings
-
     if getattr(settings, "DEMO_RUNTIME", None):  # the Lab 8 demo instance only; every other instance keeps the baseline graph
         _overlay_commissioned(payload)
     nodes = payload["graph"]["nodes"]

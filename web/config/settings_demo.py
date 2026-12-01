@@ -7,7 +7,7 @@ only the isolated service container, never the host's existing DHCP service.
 import os
 from pathlib import Path
 
-from .settings import *  # noqa: F401,F403 - start with the ordinary NMAS configuration
+from .settings import *  # noqa: F401,F403 - start with the ordinary NMAS configuration  # pylint: disable=wildcard-import,unused-wildcard-import
 
 # The Lab 8 runtime directory (ZTP enrollment store, DHCP, declared end hosts, and the R6/R7 flash the containers bind-mount).
 # NMAS_DEMO_RUNTIME lets the production checkout use the one directory the running containers already depend on.
