@@ -342,7 +342,8 @@ def _routing_process(req, ctx):
             continue
         if facts.get("router_id") and row["router_id"] != facts["router_id"]:
             continue
-        if not row["enabled"]:
+        # the intended administrative state: a disabled (shut down) RIP intent matches only a disabled process
+        if bool(row["enabled"]) != bool(facts.get("enabled", True)):
             continue
         if any(want not in row["networks"] for want in facts.get("networks") or []):
             continue

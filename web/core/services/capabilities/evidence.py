@@ -42,9 +42,28 @@ def record_evidence(*, platform: str, feature: str, axis: str, status: str, sour
 
 
 def latest_evidence() -> dict[tuple[str, str, str], models.CapabilityEvidence]:
-    """Strongest then newest row per cell/axis; a later static result cannot mask live evidence."""
+    """Strongest then newest row per cell/axis; a later static result cannot mask live evidence.
+
+    A failed post-push run caused solely by a physically absent port is an
+    attachment failure, not evidence that the NOS lacks an otherwise proven
+    feature.  Keep those append-only rows and their failed Change visible,
+    but do not let a plan-wide failure erase an earlier real live PASS for
+    every feature in that plan.
+    """
     latest: dict[tuple[str, str, str], models.CapabilityEvidence] = {}
+    attachment_failures: dict[str, bool] = {}
     for row in models.CapabilityEvidence.objects.order_by("-recorded_at", "-id").iterator():
+        if row.status == EvidenceStatus.FAILED.value and row.source == "network-config-live" and row.evidence_ref:
+            if row.evidence_ref not in attachment_failures:
+                run = models.NetworkConfigValidationRun.objects.filter(run_id=row.evidence_ref.replace("-", "")).first()
+                errors = list((run.errors or [])) if run is not None else []
+                codes = {str(item.get("check") or "") for item in errors if isinstance(item, dict)}
+                attachment_failures[row.evidence_ref] = bool(
+                    run is not None and run.status == "FAIL" and "LIVE_INTERFACE_MISSING" in codes
+                    and codes <= {"LIVE_INTERFACE_MISSING", "LIVE_ADDRESS_MISSING", "LIVE_POSTCHECK_REQUIREMENT_FAILED"}
+                )
+            if attachment_failures[row.evidence_ref]:
+                continue
         key = (row.platform, row.feature, row.axis)
         current = latest.get(key)
         row_strength = EVIDENCE_TYPE_STRENGTH.get(EvidenceType(row.evidence_type), 0)
