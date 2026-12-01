@@ -200,6 +200,53 @@ curl -g -fsS 'http://[2001:db8:3050::10]/' \
     print("WebServer: configuration and local HTTP OK")
 
 
+WEB_TLS_DIR = "/etc/ssl/nmas-web"
+
+
+def ensure_webserver_https(lab, node, docker, log=None):
+    """HTTPS on the WebServer service addresses (IPv4 + IPv6), with a persistent certificate whose SANs are those
+    addresses, so clients verify it (``curl --cacert``) instead of skipping verification.  The keypair lives in the
+    node-identity store and is restored on rebuild.  Only touches Apache's TLS site (graceful reload): HTTP and the
+    WebServer addressing are left alone, so it is safe on a running lab."""
+    name = f"clab-{lab}-{node}"
+    node_identity.push(name, "https-tls", WEB_TLS_DIR)
+    cmd = r"""
+set -e
+export DEBIAN_FRONTEND=noninteractive
+command -v openssl >/dev/null 2>&1 || { apt-get update -qq; apt-get install -y -qq openssl; }
+D=/etc/ssl/nmas-web
+mkdir -p -m 0700 "$D"
+if [ ! -s "$D/server.crt" ] || [ ! -s "$D/server.key" ]; then
+    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout "$D/server.key" -out "$D/server.crt" \
+        -subj /CN=WebServer \
+        -addext "subjectAltName=DNS:WebServer,IP:172.30.50.10,IP:2001:db8:3050::10" 2>/dev/null
+fi
+chmod 0600 "$D/server.key"; chmod 0644 "$D/server.crt"
+openssl x509 -checkend 86400 -noout -in "$D/server.crt"
+cat > /etc/apache2/sites-available/nmas-https.conf <<'CONF'
+<VirtualHost *:443>
+    ServerName WebServer
+    DocumentRoot /var/www/html
+    SSLEngine on
+    SSLCertificateFile /etc/ssl/nmas-web/server.crt
+    SSLCertificateKeyFile /etc/ssl/nmas-web/server.key
+</VirtualHost>
+CONF
+a2enmod -q ssl >/dev/null
+a2ensite -q nmas-https >/dev/null
+apache2ctl configtest
+if pgrep -x apache2 >/dev/null 2>&1; then apache2ctl graceful; else apache2ctl start; fi
+sleep 1
+curl -fsS --cacert "$D/server.crt" https://172.30.50.10/ | grep -q 'Hello world'
+curl -g -fsS --cacert "$D/server.crt" 'https://[2001:db8:3050::10]/' | grep -q 'Hello world'
+"""
+    out = console_exec(lab, node, docker, cmd)
+    node_identity.pull(name, "https-tls", WEB_TLS_DIR, ("server.crt", "server.key"))
+    if log:
+        log("WebServer HTTPS", out)
+    print("WebServer: HTTPS (verified certificate, IPv4 + IPv6) OK")
+
+
 def _wait_for_address(lab, node, docker, family, timeout=20):
     if family == 4:
         test = "ip -4 -o addr show dev eth1 scope global"

@@ -20,7 +20,7 @@ from modules.topology import ensure_topology_infrastructure
 import yaml
 from netmiko import ConnectHandler
 from modules.lab_attachments import ensure_lab_attachments, ensure_networkmanager_exclusion
-from hostserv import bootstrap_linux_ssh, configure_host, configure_webserver, verify_linux
+from hostserv import bootstrap_linux_ssh, configure_host, configure_webserver, ensure_webserver_https, verify_linux
 from modules.eos_render import eos_commands, render
 from modules.device_credentials import FileSecretProvider, SecretProviderError, ceos_access_profiles, ssh_auth_kwargs
 from modules.ipam_context import (
@@ -395,6 +395,7 @@ def main():
 
     if toggles.get("include_webserver", True):
         configure_webserver(lab, "WebServer", docker, log)
+        ensure_webserver_https(lab, "WebServer", docker, log)
 
     if toggles.get("configure_hosts", True):
         for node, meta in inv["hosts"].items():

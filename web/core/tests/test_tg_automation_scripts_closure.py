@@ -188,7 +188,7 @@ class MasterMainTests(ScriptCase):
         inv = master.load_inventory()
         names = ("setup_nmas", "push_eos", "push_linux_router", "bootstrap_linux_ssh", "configure_webserver", "configure_host", "verify_eos",
                  "verify_linux_router", "verify_linux", "ensure_nmas_infrastructure", "ensure_snmp_infrastructure", "ensure_syslog_infrastructure",
-                 "ensure_telemetry_infrastructure", "ensure_grafana_infrastructure", "ensure_topology_infrastructure", "ensure_lab_attachments")
+                 "ensure_telemetry_infrastructure", "ensure_grafana_infrastructure", "ensure_topology_infrastructure", "ensure_lab_attachments", "ensure_webserver_https")
         fakes = {}
         with mock.patch.object(master, "load_inventory", return_value=inv), \
                 mock.patch.object(master, "discover_ip", side_effect=lambda lab, node: f"ip-{node}"), \
