@@ -30,6 +30,9 @@ class ConsoleConfig:
     inventory_path: Path = REPO_ROOT / "inventory.yml"
     topology_policy_path: Path = REPO_ROOT / "monitoring/config/topology.yml"
     deploy_root: Path = Path("/home/student/Scripts/clab_dualstack_lab-deploy")
+    webserver_name: str = "WebServer"             # probed and probing endpoint, by its fixed service addresses ("" = leave it out)
+    webserver_ipv4: str = "172.30.50.10"
+    webserver_ipv6: str = "2001:db8:3050::10"
     endpoint_mgmt_interface: str = "eth0"          # Containerlab's own management NIC inside an endpoint; never a probe address
     container_runtime: str = "docker"
 

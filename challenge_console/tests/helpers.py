@@ -128,7 +128,7 @@ class ConsoleTestCase(unittest.TestCase):
         policy = self.tmp / "topology.yml"
         policy.write_text("healthy_seconds: 60\nstale_seconds: 120\n")
         self.config = ConsoleConfig(
-            lab_name="lab", repo_root=self.tmp, inventory_path=inventory, topology_policy_path=policy, deploy_root=self.tmp / "deploy",
+            lab_name="lab", webserver_name="", repo_root=self.tmp, inventory_path=inventory, topology_policy_path=policy, deploy_root=self.tmp / "deploy",
             netbox_url="http://netbox.test", save_dir=self.tmp / "sessions", spool_dir=self.tmp / "spool",
             connectivity_interval=0.02, counters_interval=0.02, services_interval=0.02, automation_interval=0.02, nsot_interval=0.02,
             address_refresh_interval=3600, command_timeout=1.0, http_timeout=1.0, max_backoff=0.2, join_timeout=3.0, stall_factor=3.0)
