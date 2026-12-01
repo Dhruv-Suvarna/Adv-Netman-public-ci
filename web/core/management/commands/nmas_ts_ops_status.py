@@ -95,7 +95,7 @@ def status() -> dict:
                          "note": "PAUSED = no eligible provider (broker down, unauthenticated or quota exhausted); idle cases are emailed"},
         "global_ai_lease": lease,
         "recovery_policies": recovery.policy_status(),
-        "intake": {"devices": list(intake.Intake(cfg=cfg).scope_devices()), "dynamic_scope": cfg.dynamic_scope, "confirm_seconds": cfg.confirm_seconds, "cooldown_seconds": cfg.cooldown_seconds,
+        "intake": {"devices": list(intake.Intake(cfg=cfg).scope_devices()), "dynamic_scope": bool(getattr(cfg, "dynamic_scope", False)), "confirm_seconds": cfg.confirm_seconds, "cooldown_seconds": cfg.cooldown_seconds,
                    "max_cases_per_hour": cfg.max_cases_per_hour, "open_monitoring_cases": open_cases,
                    "monitoring_cases_last_hour": m.TsCase.objects.filter(trigger_source=intake.TRIGGER_SOURCE,
                                                                           opened_at__gte=now - timedelta(hours=1)).count(),
