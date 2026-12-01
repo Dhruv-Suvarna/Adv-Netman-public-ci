@@ -430,8 +430,11 @@ class LibraryUnitTests(ApprovalHarness):
 
     def test_script_derivation_exception_returns_its_code_and_detail(self):
         exc = base.ScriptRefused("SCOPE_VIOLATION", "broader delta")
-        self.assertEqual((exc.code, exc.detail, str(exc), str(base.ScriptRefused("NOOP"))),
-                         ("SCOPE_VIOLATION", "broader delta", "SCOPE_VIOLATION: broader delta", "NOOP"))
+        self.assertEqual((exc.code, exc.detail, str(exc)), ("SCOPE_VIOLATION", "broader delta", "SCOPE_VIOLATION: broader delta"))
+
+    def test_script_refusal_without_a_detail_has_no_separator(self):
+        exc = base.ScriptRefused("NOOP")
+        self.assertEqual((exc.code, exc.detail, str(exc)), ("NOOP", "", "NOOP"))
 
     def test_script_derive_refuses_an_interface_that_is_not_shut(self):
         from core.services.config_workbench import snapshots  # noqa: PLC0415
