@@ -108,6 +108,48 @@ class DiagnosticScopeSyncTests(SimpleTestCase):
 
 
 
+class SyncInputTests(SimpleTestCase):
+    def env_file(self, text):
+        handle = tempfile.NamedTemporaryFile("w", suffix=".env", delete=False, encoding="utf-8")
+        with handle:
+            handle.write(text)
+        self.addCleanup(Path(handle.name).unlink)
+        return Path(handle.name)
+
+    def test_env_values_returns_keys_and_unquoted_values(self):
+        path = self.env_file('ACTIVATION_ID="CHG-BASE-0001"\nTARGETS=tcp:192.168.200.2:22 tcp:192.168.200.3:22\n')
+        self.assertEqual(sync.env_values(path), {"ACTIVATION_ID": "CHG-BASE-0001", "TARGETS": "tcp:192.168.200.2:22 tcp:192.168.200.3:22"})
+
+    def test_env_values_never_returns_comments_or_lines_without_a_key(self):
+        path = self.env_file("# ACTIVATION_ID=commented\n\njust words\n")
+        self.assertEqual(sync.env_values(path), {})
+
+    def test_base_returns_the_active_namespace_targets(self):
+        values = {"ACTIVATION_ID": "CHG-BASE-0001", "TARGETS": "tcp:192.168.200.2:22 tcp:192.168.200.3:22"}
+        state = {"status": "active", "activation_id": "CHG-BASE-0001", "config_digest": "b" * 64}
+        with mock.patch.object(sync, "env_values", return_value=values), mock.patch.object(sync, "_root_json", return_value=state):
+            self.assertEqual(sync.base(), {"activation_id": "CHG-BASE-0001", "config_digest": "b" * 64,
+                                           "targets": {"192.168.200.2", "192.168.200.3"}})
+
+    def test_render_scope_returns_the_command_json_run_as_the_web_user(self):
+        doc = scope(["192.168.200.1"], ["runtime://device-credentials/r1-nmas-diag"])
+        done = mock.Mock(returncode=0, stdout="warning line\n" + json.dumps(doc) + "\n")
+        with mock.patch.object(sync, "env_values", return_value={"DJANGO_SETTINGS_MODULE": "x"}), \
+                mock.patch.object(sync.pwd, "getpwnam", return_value=mock.Mock(pw_dir="/home/student")), \
+                mock.patch.object(sync.subprocess, "run", return_value=done) as run:
+            self.assertEqual(sync.render_scope(), doc)
+        argv = run.call_args.args[0]
+        self.assertEqual((argv[:4], argv[-1]), (["runuser", "-u", sync.WEB_USER, "--"], "nmas_ts_diagnostic_scope"))
+        self.assertEqual(run.call_args.kwargs["env"]["DJANGO_SETTINGS_MODULE"], "x")
+
+    def test_render_scope_refuses_a_failed_command(self):
+        with mock.patch.object(sync, "env_values", return_value={}), \
+                mock.patch.object(sync.pwd, "getpwnam", return_value=mock.Mock(pw_dir="/home/student")), \
+                mock.patch.object(sync.subprocess, "run", return_value=mock.Mock(returncode=1, stdout="")):
+            with self.assertRaises(sync.Refused):
+                sync.render_scope()
+
+
 class OverlayPruneTests(SimpleTestCase):
     def patched(self, elements, routes):
         return (mock.patch.object(overlay, "_base", return_value=({}, "10.255.250.1")),
