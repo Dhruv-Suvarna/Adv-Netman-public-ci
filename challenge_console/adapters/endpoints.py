@@ -69,8 +69,10 @@ def parse_ping(text: str, returncode: int | None) -> tuple[bool, float | None, s
     return False, None, "PROBE_ERROR" if returncode not in (0, 1) else "TIMEOUT"
 
 
-def ping(container: str, address: str, family: str, *, runner=process.run, wait: int = 1, timeout: float = 8.0) -> tuple[bool, float | None, str]:
-    argv = ("docker", "exec", container, "ping", "-n", "-c", "1", "-W", str(int(wait)), "-6" if family == V6 else "-4", address)
+def ping(container: str, address: str, family: str, *, runner=process.run, wait: int = 1, timeout: float = 8.0,
+         source: str = "") -> tuple[bool, float | None, str]:
+    argv = ("docker", "exec", container, "ping", "-n", "-c", "1", "-W", str(int(wait)), "-6" if family == V6 else "-4",
+            *(("-I", source) if source else ()), address)
     result = runner(argv, timeout=timeout)
     if result.error:
         return False, None, result.error               # TIMEOUT (of the command itself) / RUNTIME_UNAVAILABLE

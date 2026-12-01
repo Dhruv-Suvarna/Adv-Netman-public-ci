@@ -62,7 +62,7 @@ class Event:
 # --- connectivity -------------------------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ProbeSpec:
-    """One required row of the matrix: ``source`` must reach ``destination`` over ``family``."""
+    """One required row of the full-mesh matrix: ``source`` must reach ``destination`` over ``family``."""
 
     source: str
     family: str
@@ -70,7 +70,7 @@ class ProbeSpec:
 
     @property
     def key(self) -> str:
-        return f"{self.source}/{self.family}"
+        return f"{self.source}->{self.destination}/{self.family}"
 
 
 @dataclass(frozen=True)

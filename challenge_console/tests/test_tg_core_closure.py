@@ -19,7 +19,7 @@ T0 = datetime(2026, 10, 19, 12, 0, 0, tzinfo=timezone.utc)
 
 
 def sample(ok=True, *, ts=T0, key_source="H1", family=m.V4):
-    return m.ProbeSample(ts, f"{key_source}/{family}", key_source, family, "H2", "192.168.10.102", "192.168.20.101", ok, 3.0 if ok else None,
+    return m.ProbeSample(ts, f"{key_source}->H2/{family}", key_source, family, "H2", "192.168.10.102", "192.168.20.101", ok, 3.0 if ok else None,
                          "" if ok else "TIMEOUT")
 
 
@@ -162,7 +162,7 @@ class StateStoreTests(unittest.TestCase):
         self.store.set_probe_specs([m.ProbeSpec("H1", m.V4, "H2")])
         self.store.set_probe_specs([m.ProbeSpec("H1", m.V4, "H3")])
         self.assertEqual(self.store.version(m.CONNECTIVITY), 2)
-        self.assertEqual(self.store.probe_rows()[0].spec.destination, "H3")  # re-plan keeps the row, updates the spec
+        self.assertEqual({row.spec.destination for row in self.store.probe_rows()}, {"H2", "H3"})  # a re-plan never drops a row's history
 
     def test_record_event_counts_per_collector_and_recent_events_filters(self):
         self.store.register_collector(m.NSOT, 30)
@@ -205,14 +205,14 @@ class StateStoreTests(unittest.TestCase):
     def test_add_probe_sample_for_an_unplanned_row_creates_it_and_old_samples_expire(self):
         self.assertIsNone(self.store.add_probe_sample(sample(False, ts=T0, key_source="H3")))
         self.store.add_probe_sample(sample(False, ts=T0 + timedelta(seconds=120), key_source="H3"))
-        self.assertEqual(len(self.store.probe_history("H3/IPV4")), 1)  # the first is beyond the 60 s retention
-        self.assertEqual(self.store.history_span_seconds("H3/IPV4"), 0.0)
+        self.assertEqual(len(self.store.probe_history("H3->H2/IPV4")), 1)  # the first is beyond the 60 s retention
+        self.assertEqual(self.store.history_span_seconds("H3->H2/IPV4"), 0.0)
 
     def test_recent_samples_returns_newest_first_and_failures_only(self):
         for i, ok in enumerate((True, False, True)):
             self.store.add_probe_sample(sample(ok, ts=T0 + timedelta(seconds=i)))
         self.assertEqual([s.ts.second for s in self.store.recent_samples()], [2, 1, 0])
-        self.assertEqual([s.success for s in self.store.recent_samples(key="H1/IPV4", limit=2)], [True, False])
+        self.assertEqual([s.success for s in self.store.recent_samples(key="H1->H2/IPV4", limit=2)], [True, False])
 
     def test_recent_samples_failures_only_without_failures_is_empty(self):
         self.store.add_probe_sample(sample(True))
