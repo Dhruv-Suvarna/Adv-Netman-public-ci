@@ -64,7 +64,11 @@ BASE = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = BASE / "templates"
 SHADOW_RUNTIME_DIR = BASE / "netbox" / "runtime" / "shadow"
 
+# The frozen Lab 1 core this IaC renders from templates (shadow rendering, Lab 1 reservations).  NetBox must hold every one of
+# them; it may hold more: devices admitted later through the NMAS lifecycle (Lab 8/9 R6/R7/R8/S5, and whatever is admitted
+# next) carry ADMITTED_DEVICE_TAG and are accepted without editing this tuple.  A managed device with neither is refused.
 MANAGED_DEVICES = ("R1", "R2", "R3", "R4", "S1", "S2", "S3", "S4", "mgmt_swt")
+ADMITTED_DEVICE_TAG = "nmas-provisioning"   # == web/core/services/provisioning/ipam.PROVISIONING_TAG
 
 # ---------------------------------------------------------------------------
 # Step 13: NetBox validation gate.
@@ -83,6 +87,13 @@ def validate_netbox_ready(client=None) -> dict:
     auth, the expected managed-device set, and every managed device having
     at least a management interface address -- not every field Phase 2
     modeled.
+
+    Scales with admissions: the managed set must CONTAIN the Lab 1 core
+    (MANAGED_DEVICES, each with a primary address); every additional
+    managed device must carry ADMITTED_DEVICE_TAG, i.e. have come in
+    through the NMAS lifecycle.  Anything else (a device marked managed by
+    hand) still fails closed.  Additional devices are reported, never
+    rendered by the Lab 1 core paths.
     """
     config = nb.load_config()
     nb.check_status(config)
@@ -90,17 +101,26 @@ def validate_netbox_ready(client=None) -> dict:
         nb.verify_authentication(config)
     client = client or nb.build_client()
 
-    managed = nb.get_managed_devices(client)
-    expected = set(MANAGED_DEVICES)
-    if set(managed) != expected:
+    tags = nb.get_managed_device_tags(client)
+    managed = sorted(tags)
+    missing = sorted(set(MANAGED_DEVICES) - set(managed))
+    if missing:
         raise nb.NetboxModelError(
-            f"NetBox managed-device set does not match Phase 3A's expected set.\n"
-            f"  expected: {sorted(expected)}\n  found:    {sorted(managed)}"
+            f"NetBox is missing managed device(s) of the Lab 1 core: {missing}\n"
+            f"  required: {sorted(MANAGED_DEVICES)}\n  found:    {managed}"
+        )
+    additional = sorted(set(managed) - set(MANAGED_DEVICES))
+    unadmitted = [device for device in additional if ADMITTED_DEVICE_TAG not in tags[device]]
+    if unadmitted:
+        raise nb.NetboxModelError(
+            f"Managed device(s) outside the Lab 1 core without the {ADMITTED_DEVICE_TAG!r} tag (not admitted through the "
+            f"NMAS lifecycle): {unadmitted}"
         )
     for device in MANAGED_DEVICES:
         if nb.get_primary_address(device, 4, client) is None and nb.get_primary_address(device, 6, client) is None:
             raise nb.NetboxModelError(f"{device}: no primary IPv4 or IPv6 address in NetBox -- model is incomplete")
-    return {"managed_devices": managed, "status": "ready"}
+    return {"managed_devices": managed, "core_devices": list(MANAGED_DEVICES), "admitted_devices": additional,
+            "status": "ready"}
 
 
 # ---------------------------------------------------------------------------

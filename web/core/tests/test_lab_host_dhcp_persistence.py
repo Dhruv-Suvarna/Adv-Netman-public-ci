@@ -183,16 +183,78 @@ class LinkTests(SimpleTestCase):
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        patcher = mock.patch.multiple(ens, RESTART_STAMP=str(self.tmp / "{}.stamp"), PENDING=str(self.tmp / "{}.pending"))
+        patcher = mock.patch.multiple(ens, RESTART_STAMP=str(self.tmp / "{}.stamp"), PENDING=str(self.tmp / "{}.pending"),
+                                      STALE=str(self.tmp / "{}.stale"))
         patcher.start()
         self.addCleanup(patcher.stop)
         self.pending = Path(str(self.tmp / "{}.pending").format(H5["container"]))
 
     def test_routine_tick_with_a_connected_port_never_restarts_the_peer(self):
         with mock.patch.object(ens, "running_pid", return_value="9"), mock.patch.object(ens, "ceos_connected", return_value=True), \
-                mock.patch.object(ens, "run") as run:
+                mock.patch.object(ens, "stale_data_plane", return_value=False), mock.patch.object(ens, "run") as run:
             ens.ensure_peer_port(H5, "1", [])
         run.assert_not_called()
+
+    def test_stale_connected_port_without_a_marker_restarts_the_peer_once(self):
+        actions = []
+        leases = iter([False, True])
+        with mock.patch.object(ens, "running_pid", return_value="9"), mock.patch.object(ens, "unsaved_config", return_value=False), \
+                mock.patch.object(ens, "ceos_connected", return_value=True), mock.patch.object(ens, "stale_data_plane", return_value=True), \
+                mock.patch.object(ens, "run", return_value=proc()) as run, \
+                mock.patch.object(ens, "wait", side_effect=lambda pred, seconds: next(leases) if seconds != 300 else True):
+            ens.ensure_peer_port(H5, "1", actions)
+        run.assert_called_once_with(["docker", "exec", H5["peer"]["ceos"], "systemctl", "restart", "ProcMgr"])
+        self.assertEqual(actions, ["stale_data_plane_detected", "peer_eos_restarted"])
+        self.assertFalse(self.pending.exists())
+
+    def test_stale_connected_port_still_respects_the_peer_rate_limit(self):
+        Path(ens.RESTART_STAMP.format(H5["peer"]["ceos"])).touch()
+        with mock.patch.object(ens, "running_pid", return_value="9"), mock.patch.object(ens, "ceos_connected", return_value=True), \
+                mock.patch.object(ens, "stale_data_plane", return_value=True), mock.patch.object(ens, "run") as run, \
+                mock.patch.object(ens, "wait", return_value=False):
+            with self.assertRaisesRegex(ens.EnsureError, "RATE_LIMITED"):
+                ens.ensure_peer_port(H5, "1", [])
+        run.assert_not_called()
+        self.assertTrue(self.pending.exists())                  # the repair is retried after the window
+
+    def stale_ticks(self, *, leased=False, learned=False, ticks=ens.STALE_TICKS):
+        with mock.patch.object(ens, "gateway_ok", return_value=leased), mock.patch.object(ens, "peer_learned_mac", return_value=learned):
+            return [ens.stale_data_plane(H5, "1") for _ in range(ticks)]
+
+    def test_stale_data_plane_returns_true_only_after_consecutive_ticks_without_lease_or_mac(self):
+        self.assertEqual(self.stale_ticks(), [False] * (ens.STALE_TICKS - 1) + [True])
+        self.assertFalse(Path(ens.STALE.format(H5["container"])).exists())      # the count restarts after escalating
+
+    def test_stale_data_plane_never_counts_a_dhcp_outage_where_the_mac_is_learned(self):
+        self.assertEqual(self.stale_ticks(learned=True, ticks=5), [False] * 5)
+
+    def test_stale_data_plane_never_counts_a_leased_host_or_an_unreadable_mac_table(self):
+        self.assertEqual(self.stale_ticks(leased=True, ticks=5), [False] * 5)
+        self.assertEqual(self.stale_ticks(learned=None, ticks=5), [False] * 5)
+
+    def test_stale_data_plane_resets_the_count_when_the_mac_is_learned_again(self):
+        self.stale_ticks(ticks=ens.STALE_TICKS - 1)
+        self.stale_ticks(learned=True, ticks=1)
+        self.assertEqual(self.stale_ticks(ticks=ens.STALE_TICKS - 1), [False] * (ens.STALE_TICKS - 1))
+
+    def test_stale_data_plane_treats_a_corrupt_counter_as_the_first_tick(self):
+        Path(ens.STALE.format(H5["container"])).write_text("garbage")
+        self.assertEqual(self.stale_ticks(ticks=1), [False])
+        self.assertEqual(Path(ens.STALE.format(H5["container"])).read_text(), "1")
+
+    def test_peer_learned_mac_returns_true_for_the_host_port_only(self):
+        table = {"unicastTable": {"tableEntries": [{"interface": H5["peer"]["ceos_interface"], "vlanId": 10}]}}
+        with mock.patch.object(ens, "run", return_value=proc(json.dumps(table))) as run:
+            self.assertTrue(ens.peer_learned_mac(H5))
+        self.assertIn("show mac address-table address cadd.232d.10ca | json", run.call_args.args[0])
+        other = {"unicastTable": {"tableEntries": [{"interface": "Ethernet9", "vlanId": 10}]}}
+        with mock.patch.object(ens, "run", return_value=proc(json.dumps(other))):
+            self.assertFalse(ens.peer_learned_mac(H5))
+
+    def test_peer_learned_mac_is_unknown_when_the_table_cannot_be_read(self):
+        for output in ("", "% Invalid input", json.dumps({"unicastTable": {}})):
+            with mock.patch.object(ens, "run", return_value=proc(output, rc=1)):
+                self.assertIsNone(ens.peer_learned_mac(H5))
 
     def test_pending_link_is_retried_on_a_later_tick_and_cleared_once_leased(self):
         self.pending.touch()
