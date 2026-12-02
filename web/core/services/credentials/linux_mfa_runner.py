@@ -226,13 +226,19 @@ class LinuxMfaRunner:
         health = health_verdict(report)
         fetched, _message = config_import.fetch_sanitized_running_config(self.device)
         nsot = nsot_service.get_device_detail(self.device, force_refresh=True)
-        from .. import nsot_live
-        route = nsot_live.get_live_target_metadata(self.device, purpose="WRITE") or {}
+        # The account NMAS's Linux executors would actually use: linux_ssh.target() resolves the inventory account over the
+        # LEGACY route or over a registered, approved, HEALTHY management path to the declared address, and refuses anything
+        # else.  (Path-managed metadata deliberately carries no account, so reading it directly reported no identity.)
+        from ..management import linux_ssh
+        try:
+            route = linux_ssh.target(self.device, purpose="WRITE")
+        except linux_ssh.ExecutorError:
+            route = {}
         return {
             "health": health["ok"], "health_status": report.get("status"), "health_blocking": health["blocking"],
             "health_tolerated_warnings": health["tolerated_warnings"],
             "config_retrieval": fetched is not None, "nsot": nsot.get("status") == "available",
-            "identity": route.get("username"), "ssh_key_ref": route.get("ssh_key_ref"),
+            "identity": route.get("username", ""), "ssh_key_ref": route.get("ssh_key_ref", ""),
         }
 
     def precheck(self) -> dict:
