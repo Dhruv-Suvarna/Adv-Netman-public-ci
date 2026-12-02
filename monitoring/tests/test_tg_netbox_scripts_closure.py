@@ -37,6 +37,7 @@ def load(name):
 token = load("ensure_api_token")
 pin = load("pin_stable_identities")
 shadow = load("shadow_render")
+reservations = load("verify_reservations")
 macs = load("sync_interface_macs")
 
 
@@ -236,3 +237,31 @@ class SyncInterfaceMacsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def reservation_row(device, mode):
+    return {"device": device, "platform": "cEOS", "interface": "Ethernet1", "mac_address": None, "mac_identity_status": None,
+            "ipv4": f"10.0.0.{len(device) + ord(device[-1])}", "ipv4_mode": mode, "ipv6": None, "ipv6_mode": "none" if mode else None,
+            "dhcpv6_duid": None, "dhcpv6_iaid": None, "dhcpv6_identity_status": None}
+
+
+class VerifyReservationsTests(unittest.TestCase):
+    """verify_reservations validates every managed device NetBox holds (Lab 1 core + NMAS-admitted); an interface with no
+    recorded assignment mode is printed and FAILS -- it never crashes the report or passes as static."""
+
+    def main(self, rows, managed):
+        ready = {"managed_devices": managed, "core_devices": ["R1"], "admitted_devices": managed[1:], "status": "ready"}
+        with patch.object(ic, "validate_netbox_ready", return_value=ready), patch.object(nb, "build_client", return_value=object()), \
+                patch.object(ic, "get_address_reservations", return_value=rows), patch.object(nb, "get_dhcp_ranges", return_value=[]):
+            return captured(reservations.main, [])
+
+    def test_main_passes_static_rows_of_core_and_admitted_devices(self):
+        code, out, err = self.main([reservation_row("R1", "static"), reservation_row("R6", "static")], ["R1", "R6"])
+        self.assertEqual((code, err), (0, ""))
+        self.assertNotIn("unmanaged-provisioning-target", out)
+        self.assertTrue(out.rstrip().endswith("Overall: READY"))
+
+    def test_main_reports_a_missing_assignment_mode_as_fail_without_crashing(self):
+        code, out, _err = self.main([reservation_row("R6", None)], ["R1", "R6"])
+        self.assertEqual(code, 3)
+        self.assertIn("[invalid-assignment-mode] R6/Ethernet1: ipv4_mode=None", out)

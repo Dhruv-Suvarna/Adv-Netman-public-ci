@@ -579,10 +579,11 @@ class _Prefix:
 
 
 class _Vlan:
-    def __init__(self, id, vid, name, role_slug="client"):
+    def __init__(self, id, vid, name, role_slug="client", site="csci5840-dualstack-lab"):
         self.id = id
         self.vid = vid
         self.name = name
+        self.site = site          # Lab 1 VLAN lookups are site-scoped (VLAN IDs are unique only per site)
         self.role = _Related(400 + id, role_slug)
 
 
@@ -758,6 +759,17 @@ class GetManagedDevicesTests(unittest.TestCase):
         r1.custom_fields["iac_managed"] = False
         with self.assertRaises(netbox_ipam.NetboxModelError):
             netbox_ipam.get_managed_devices(client)
+
+    def test_managed_device_tags_returns_each_managed_device_with_its_tags(self):
+        tags = netbox_ipam.get_managed_device_tags(FakeNetboxClient())
+        self.assertEqual(sorted(tags), ["R1", "S1"])
+        self.assertTrue(all("managed" in value for value in tags.values()))
+
+    def test_managed_device_tags_refuses_a_tag_and_custom_field_disagreement(self):
+        client = FakeNetboxClient()
+        next(d for d in client._devices if d.name == "S1").custom_fields["iac_managed"] = False
+        with self.assertRaises(netbox_ipam.NetboxModelError):
+            netbox_ipam.get_managed_device_tags(client)
 
     def test_device_tagged_both_managed_and_unmanaged_is_a_model_error(self):
         client = FakeNetboxClient()

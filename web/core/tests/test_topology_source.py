@@ -12,6 +12,8 @@ INVENTORY = Path(settings.REPO_ROOT) / "inventory.yml"
 RUNTIME_TOPOLOGY = Path("/home/student/clab-quickstart/srlceos01.clab.yml")
 MANAGED = {"R1", "R2", "R3", "R4", "S1", "S2", "S3", "S4", "mgmt_swt"}
 OUT_OF_SCOPE = {"R5", "WebServer", "H1", "H2", "H3", "H4"}
+# Lab 8/9 containers owned by their own workflows; srlceos01 only (re)creates the links into them (ext-container)
+ATTACHMENTS = {"nmas-demo-r6-ns", "lab9-r8-ns", "nmas-demo-svc"}
 _KIND = {"ceos": "arista_ceos", "linux": "linux"}
 
 
@@ -43,7 +45,8 @@ class TopologySourceTests(SimpleTestCase):
                 mgmt_peers |= {e.split(":")[0] for e in endpoints if not e.startswith("mgmt_swt:")}
         self.assertEqual(mgmt_peers, MANAGED - {"mgmt_swt"})
         self.assertFalse(mgmt_peers & OUT_OF_SCOPE)
-        self.assertEqual(set(self.topo["topology"]["nodes"]), MANAGED | OUT_OF_SCOPE)
+        self.assertEqual(set(self.topo["topology"]["nodes"]), MANAGED | OUT_OF_SCOPE | ATTACHMENTS)
+        self.assertEqual({n for n, v in self.topo["topology"]["nodes"].items() if v.get("kind") == "ext-container"}, ATTACHMENTS)
 
     @unittest.skipUnless(RUNTIME_TOPOLOGY.exists(), "runtime topology only present on the lab host")
     def test_tracked_topology_equals_runtime_definition(self):

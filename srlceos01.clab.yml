@@ -17,23 +17,30 @@ name: srlceos01
 
 topology:
   nodes:
-    R1: {kind: arista_ceos, image: ceos:4.36.2F}
-    R2: {kind: arista_ceos, image: ceos:4.36.2F}
-    R3: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
-    R4: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
-    R5: {kind: arista_ceos, image: ceos:4.36.2F}
-    S1: {kind: arista_ceos, image: ceos:4.36.2F}
-    S2: {kind: arista_ceos, image: ceos:4.36.2F}
-    S3: {kind: arista_ceos, image: ceos:4.36.2F}
-    S4: {kind: arista_ceos, image: ceos:4.36.2F}
-    mgmt_swt: {kind: arista_ceos, image: ceos:4.36.2F}
+    R1: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.9, mgmt-ipv6: 3fff:172:20:20::9}
+    R2: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.8, mgmt-ipv6: 3fff:172:20:20::8}
+    R3: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.4, mgmt-ipv6: 3fff:172:20:20::4}
+    R4: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.12, mgmt-ipv6: 3fff:172:20:20::c}
+    R5: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.14, mgmt-ipv6: 3fff:172:20:20::e}
+    S1: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.7, mgmt-ipv6: 3fff:172:20:20::7}
+    S2: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.3, mgmt-ipv6: 3fff:172:20:20::3}
+    S3: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.16, mgmt-ipv6: 3fff:172:20:20::10}
+    S4: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.2, mgmt-ipv6: 3fff:172:20:20::2}
+    mgmt_swt: {kind: arista_ceos, image: ceos:4.36.2F, mgmt-ipv4: 172.20.20.10, mgmt-ipv6: 3fff:172:20:20::a}
 
-    H1: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
-    H2: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
-    H3: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
-    H4: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
-    WebServer: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity}
+    H1: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.11, mgmt-ipv6: 3fff:172:20:20::b}
+    H2: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.6, mgmt-ipv6: 3fff:172:20:20::6}
+    H3: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.13, mgmt-ipv6: 3fff:172:20:20::d}
+    H4: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.5, mgmt-ipv6: 3fff:172:20:20::5}
+    WebServer: {kind: linux, image: ubuntu:24.04, cmd: sleep infinity, mgmt-ipv4: 172.20.20.15, mgmt-ipv6: 3fff:172:20:20::f}
 
+    # Lab 8 / Lab 9 attachments.  These containers are created and owned by the Lab 8/9 workflows (they are not
+    # deployed or destroyed here); containerlab only (re)creates the veths into their network namespaces, so the
+    # R2/R4 sides and their peers come back on every redeploy.  master.py's lab-attachment stage then restores the
+    # peer-side addressing and lets the external cEOS rediscover the re-created port.
+    nmas-demo-r6-ns: {kind: ext-container}
+    lab9-r8-ns: {kind: ext-container}
+    nmas-demo-svc: {kind: ext-container}
   links:
     - endpoints: ["R3:eth1", "S3:eth1"]
     - endpoints: ["R4:eth1", "S4:eth1"]
@@ -67,3 +74,8 @@ topology:
         node: mgmt_swt
         interface: eth9
       host-interface: nmas-mgmt
+    # Lab 8 / Lab 9 attachments (see the ext-container nodes above)
+    - endpoints: ["R4:eth4", "nmas-demo-r6-ns:eth1"]
+    - endpoints: ["R4:eth5", "nmas-demo-svc:nmas-ztp0"]
+    - endpoints: ["R2:eth4", "lab9-r8-ns:eth1"]
+    - endpoints: ["R2:eth5", "nmas-demo-svc:nmas-ztp9"]

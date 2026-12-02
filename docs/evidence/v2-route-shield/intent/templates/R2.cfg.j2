@@ -62,6 +62,23 @@ interface Ethernet1
    switchport mode trunk
    switchport trunk allowed vlan 103,104
 !
+! Lab 9 attachments (containerlab ext-container links): R8 uplink in OSPF/OSPFv3 area 20, ZTP service relay
+interface Ethernet4
+   description LAB9_R8_UPLINK
+   no switchport
+   ip address 10.254.82.1/29
+   ip helper-address 10.254.84.2
+   ipv6 address 2001:db8:254:82::1/64
+   ip ospf network point-to-point
+   ip ospf area 0.0.0.20
+   ipv6 ospf network point-to-point
+   ipv6 ospf 10 area 0.0.0.20
+!
+interface Ethernet5
+   description LAB9_ZTP_SVC
+   no switchport
+   ip address 10.254.84.1/30
+!
 route-map RIP-TO-OSPF permit 10
    set tag 200
 !
@@ -69,6 +86,14 @@ route-map OSPF-TO-RIP deny 10
    match tag 200
 !
 route-map OSPF-TO-RIP permit 100
+!
+! Lab 8/9 host LANs (internal OSPF via R2-R8 / external via R4) -> RIP, so S1/S2 route them on the lab
+! fabric instead of their Management0 (Docker) default.
+ip prefix-list LAB89-V4 seq 10 permit 10.254.10.0/24
+ip prefix-list LAB89-V4 seq 20 permit 10.254.20.0/24
+!
+route-map OSPF-INT-TO-RIP permit 10
+   match ip address prefix-list LAB89-V4
 !
 ipv6 prefix-list CLIENT-V6
    seq 10 permit 2001:db8:10::/64
@@ -79,6 +104,7 @@ ipv6 prefix-list CLIENT-V6
 router rip
    no network 192.168.254.2/32
    network 192.168.110.2/31
+   redistribute ospf match internal route-map OSPF-INT-TO-RIP
    redistribute ospf match external route-map OSPF-TO-RIP
 !
 router ospf 10

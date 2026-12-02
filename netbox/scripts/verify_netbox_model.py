@@ -108,7 +108,7 @@ def verify(manifest: dict, client) -> Check:
     # 3. VLANs present. -------------------------------------------------------
     vlans_by_vid = {}
     for entry in manifest["vlans"]:
-        obj = client.ipam.vlans.get(vid=entry["vid"])
+        obj = client.ipam.vlans.get(vid=entry["vid"], site=manifest["site"]["slug"])
         if obj is None:
             check.fail(f"VLAN{entry['vid']}: missing from NetBox")
             continue

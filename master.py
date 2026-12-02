@@ -19,7 +19,8 @@ from modules.topology import ensure_topology_infrastructure
 
 import yaml
 from netmiko import ConnectHandler
-from hostserv import bootstrap_linux_ssh, configure_host, configure_webserver, verify_linux
+from modules.lab_attachments import ensure_lab_attachments, ensure_networkmanager_exclusion
+from hostserv import bootstrap_linux_ssh, configure_host, configure_webserver, ensure_webserver_https, verify_linux
 from modules.eos_render import eos_commands, render
 from modules.device_credentials import FileSecretProvider, SecretProviderError, ceos_access_profiles, ssh_auth_kwargs
 from modules.ipam_context import (
@@ -208,6 +209,8 @@ def setup_nmas(inv):
     mgmt = inv["management"]
     iface = mgmt["host_interface"]
     print("NMAS: configuring management/DHCP...")
+    # before addressing: NetworkManager must never DHCP / flush the containerlab-created management interface
+    print(f"NMAS: NetworkManager {iface}: {ensure_networkmanager_exclusion(iface)}")
     run(["sudo", "ip", "link", "set", iface, "up"])
     run(["sudo", "ip", "addr", "replace", mgmt["nmas_ipv4"], "dev", iface])
     run(["sudo", "ip", "-6", "addr", "replace", mgmt["nmas_ipv6"], "dev", iface])
@@ -376,7 +379,7 @@ def main():
     for node in ("R3", "R4"):
         if node in ips:
             print(f"{node}: enabling SSH...")
-            bootstrap_linux_ssh(lab, node, docker, log)
+            bootstrap_linux_ssh(lab, node, docker, log, persist_identity=True)
             time.sleep(1)
 
     for node in order:
@@ -392,10 +395,14 @@ def main():
 
     if toggles.get("include_webserver", True):
         configure_webserver(lab, "WebServer", docker, log)
+        ensure_webserver_https(lab, "WebServer", docker, log)
 
     if toggles.get("configure_hosts", True):
         for node, meta in inv["hosts"].items():
             configure_host(lab, node, docker, meta["ipv4"], meta["ipv6"], log)
+
+    print("Lab 8/9 attachments: restoring ...", flush=True)
+    ensure_lab_attachments(inv, log)
 
     ensure_nmas_infrastructure(verbose="--verbose" in sys.argv, prepared=True)
     ensure_snmp_infrastructure(verbose="--verbose" in sys.argv)
