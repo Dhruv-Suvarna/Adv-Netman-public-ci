@@ -316,3 +316,23 @@ table ip EDGE_PAT {
 EOF
 
 echo "R3 configuration complete."
+
+# ============================================================
+# DEVICE BUILDER PAT (Lab 8/9 LANs -> WebServer over IPv4)
+#
+# Same table and rules NMAS's device-builder change installed; reapplied on every converge so the NAT
+# survives a container rebuild.  IPv6 stays native.
+# ============================================================
+
+nft delete table ip DEVICE_BUILDER_PAT 2>/dev/null || true
+
+nft -f - <<'EOF'
+table ip DEVICE_BUILDER_PAT {
+    chain postrouting {
+        type nat hook postrouting priority srcnat;
+        policy accept;
+
+        oifname "eth2" ip saddr 10.254.20.0/24 masquerade
+    }
+}
+EOF

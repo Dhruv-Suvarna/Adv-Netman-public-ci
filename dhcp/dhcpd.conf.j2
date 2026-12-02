@@ -13,3 +13,18 @@ subnet {{ subnet.network }} netmask {{ subnet.netmask }} {
   option subnet-mask {{ subnet.netmask }};
 }
 {% endfor %}
+{% for subnet in dhcp.lab_ipv4_subnets | default([]) %}
+
+# {{ subnet.description or subnet.prefix }} -- NetBox tag dhcp-lab-client (netbox/lab_clients.yml), relayed by its gateway.
+subnet {{ subnet.network }} netmask {{ subnet.netmask }} {
+  range {{ subnet.start }} {{ subnet.end }};
+  option routers {{ subnet.gateway }};
+  option subnet-mask {{ subnet.netmask }};
+}
+{% for host in subnet.reservations %}
+host lab-{{ host.name }} {
+  hardware ethernet {{ host.mac }};
+  fixed-address {{ host.address }};
+}
+{% endfor %}
+{% endfor %}

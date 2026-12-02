@@ -10,8 +10,15 @@ files -> prints/writes the candidates. This script NEVER installs a file
 under /etc/dhcp, NEVER restarts a service, and NEVER touches NMAS's actual
 running configuration.
 
+Scales with the network: the pre-render gate requires the Lab 1 core and
+accepts every device admitted through the NMAS lifecycle (validate_netbox_ready);
+lab client segments come from NetBox (tag dhcp-lab-client, IPAM intent
+netbox/lab_clients.yml), so a new segment or host reservation is a NetBox
+change, never a template or script change.  --diff-installed shows exactly
+what installing the candidate would change.
+
 Usage:
-    python3 netbox/scripts/render_nmas_dhcp.py [-v] [--write]
+    python3 netbox/scripts/render_nmas_dhcp.py [-v] [--write] [--diff-installed]
 
 Exit codes:
     0  both candidates rendered, validated safe, and passed ISC syntax check
@@ -22,6 +29,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import difflib
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +54,19 @@ OUT_DIR = BASE / "netbox" / "runtime" / "nmas_dhcp"
 # service.
 _CANDIDATE_V4 = Path("/etc/dhcp/dhcpd.conf.render-candidate")
 _CANDIDATE_V6 = Path("/etc/dhcp/dhcpd6.conf.render-candidate")
+INSTALLED = {"dhcpd.conf": Path("/etc/dhcp/dhcpd.conf"), "dhcpd6.conf": Path("/etc/dhcp/dhcpd6.conf")}
+
+
+def diff_installed(name: str, candidate: str, installed: Path) -> tuple[int, int, str]:
+    """(added, removed, unified diff) of `candidate` against the installed file (read-only)."""
+    try:
+        current = installed.read_text()
+    except OSError as exc:
+        return 0, 0, f"cannot read {installed}: {exc}"
+    lines = list(difflib.unified_diff(current.splitlines(), candidate.splitlines(), str(installed), f"candidate {name}", lineterm=""))
+    added = sum(1 for line in lines if line.startswith("+") and not line.startswith("+++"))
+    removed = sum(1 for line in lines if line.startswith("-") and not line.startswith("---"))
+    return added, removed, "\n".join(lines)
 
 
 def _syntax_check_via_etc_dhcp(candidate_path: Path, text: str, dhcpd_args: list[str]) -> tuple[bool, str]:
@@ -70,16 +91,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("--write", action="store_true", help=f"Also write the candidates under {OUT_DIR}")
+    parser.add_argument("--diff-installed", action="store_true", help="Also show the diff against the installed /etc/dhcp files")
     args = parser.parse_args(argv)
 
     try:
-        ic.validate_netbox_ready()
+        readiness = ic.validate_netbox_ready()
         client = nb.build_client()
         dhcp_context = ic.build_and_validate_nmas_dhcp_context(client)
     except nb.NetboxError as exc:
         print(f"FAIL: NetBox/DHCP-context pre-render gate failed: {exc}", file=sys.stderr)
         return 1
-    print(f"Pool safety + context build: PASS ({len(dhcp_context['ipv4_subnets'])} IPv4 + {len(dhcp_context['ipv6_subnets'])} IPv6 primary subnets)")
+    lab = dhcp_context.get("lab_ipv4_subnets", [])
+    print(f"NetBox ready: Lab 1 core {len(readiness['core_devices'])} + admitted {readiness['admitted_devices']}")
+    print(f"Pool safety + context build: PASS ({len(dhcp_context['ipv4_subnets'])} IPv4 + {len(dhcp_context['ipv6_subnets'])} IPv6 primary subnets, "
+          f"{len(lab)} lab client subnets, {sum(len(seg['reservations']) for seg in lab)} reservations)")
 
     if args.verbose:
         print("\nPrimary (NMAS) pools:")
@@ -87,6 +112,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  VLAN{subnet['vlan']} IPv4: {subnet['network']}/{subnet['netmask']} range {subnet['start']}-{subnet['end']} gateway={subnet['gateway']}")
         for subnet in dhcp_context["ipv6_subnets"]:
             print(f"  VLAN{subnet['vlan']} IPv6: {subnet['prefix']} range {subnet['start']}-{subnet['end']}")
+        for seg in lab:
+            print(f"  lab {seg['prefix']} range {seg['start']}-{seg['end']} gateway={seg['gateway']} "
+                  f"reservations={[(r['name'], r['address']) for r in seg['reservations']]}")
 
     candidate_v4 = render("dhcp/dhcpd.conf.j2", {"management": {}, "dhcp": dhcp_context}, base=BASE)
     candidate_v6 = render("dhcp/dhcpd6.conf.j2", {"management": {}, "dhcp": dhcp_context}, base=BASE)
@@ -110,6 +138,13 @@ def main(argv: list[str] | None = None) -> int:
     print(candidate_v4)
     print("--- candidate dhcp/dhcpd6.conf.j2 render ---\n")
     print(candidate_v6)
+
+    if args.diff_installed:
+        for name, text in (("dhcpd.conf", candidate_v4), ("dhcpd6.conf", candidate_v6)):
+            added, removed, diff = diff_installed(name, text, INSTALLED[name])
+            print(f"\n--- {name} vs installed: +{added} -{removed} ---")
+            if diff:
+                print(diff)
 
     if args.write:
         OUT_DIR.mkdir(parents=True, exist_ok=True)

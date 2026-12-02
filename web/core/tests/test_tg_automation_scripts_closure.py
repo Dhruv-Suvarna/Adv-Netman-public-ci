@@ -188,7 +188,7 @@ class MasterMainTests(ScriptCase):
         inv = master.load_inventory()
         names = ("setup_nmas", "push_eos", "push_linux_router", "bootstrap_linux_ssh", "configure_webserver", "configure_host", "verify_eos",
                  "verify_linux_router", "verify_linux", "ensure_nmas_infrastructure", "ensure_snmp_infrastructure", "ensure_syslog_infrastructure",
-                 "ensure_telemetry_infrastructure", "ensure_grafana_infrastructure", "ensure_topology_infrastructure")
+                 "ensure_telemetry_infrastructure", "ensure_grafana_infrastructure", "ensure_topology_infrastructure", "ensure_lab_attachments", "ensure_webserver_https")
         fakes = {}
         with mock.patch.object(master, "load_inventory", return_value=inv), \
                 mock.patch.object(master, "discover_ip", side_effect=lambda lab, node: f"ip-{node}"), \
@@ -204,6 +204,7 @@ class MasterMainTests(ScriptCase):
         self.assertEqual([c.args[0] for c in fakes["push_linux_router"].call_args_list], ["R3", "R4"])
         fakes["setup_nmas"].assert_called_once_with(inv)
         fakes["configure_webserver"].assert_called_once()
+        fakes["ensure_lab_attachments"].assert_called_once_with(inv, mock.ANY)
         self.assertEqual([c.args[1] for c in fakes["verify_linux"].call_args_list], ["H1", "H2", "H3", "H4"])
         self.assertEqual(report.call_args.args[0][1], str(master.BASE / "address_report.py"))
 

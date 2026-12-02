@@ -36,7 +36,8 @@ class ExtractLegacyFactsTests(unittest.TestCase):
         facts = ic.extract_legacy_facts("R3")
         self.assertIn("172.20.5.1", facts.peer_candidates)
         self.assertIn("2001:db8:205:1::2", facts.peer_candidates)
-        self.assertEqual(facts.nat_sources, {"192.168.10.0/24", "192.168.20.0/24"})
+        # client VLANs (EDGE_PAT) + the Lab 9 client LAN (DEVICE_BUILDER_PAT, templates/R3.cfg.j2)
+        self.assertEqual(facts.nat_sources, {"192.168.10.0/24", "192.168.20.0/24", "10.254.20.0/24"})
 
     def test_r3_uses_bash_style_addr_add(self):
         facts = ic.extract_legacy_facts("R3")
@@ -232,7 +233,7 @@ class ValidateNetboxReadyTests(unittest.TestCase):
         with patch.object(nb, "load_config", return_value=self.NO_AUTH_CONFIG), \
              patch.object(nb, "check_status"), \
              patch.object(nb, "build_client", return_value=object()), \
-             patch.object(nb, "get_managed_devices", return_value=list(ic.MANAGED_DEVICES)), \
+             patch.object(nb, "get_managed_device_tags", return_value=dict.fromkeys(ic.MANAGED_DEVICES, ["managed"])), \
              patch.object(nb, "get_primary_address", return_value={"address": "x"}):
             result = ic.validate_netbox_ready()
         self.assertEqual(result["status"], "ready")
@@ -255,15 +256,36 @@ class ValidateNetboxReadyTests(unittest.TestCase):
         with patch.object(nb, "load_config", return_value=self.NO_AUTH_CONFIG), \
              patch.object(nb, "check_status"), \
              patch.object(nb, "build_client", return_value=object()), \
-             patch.object(nb, "get_managed_devices", return_value=["R1"]):  # missing everyone else
-            with self.assertRaises(nb.NetboxModelError):
+             patch.object(nb, "get_managed_device_tags", return_value={"R1": ["managed"]}):  # missing everyone else
+            with self.assertRaisesRegex(nb.NetboxModelError, "missing managed device"):
+                ic.validate_netbox_ready()
+
+    def test_ready_accepts_and_reports_devices_admitted_through_the_nmas_lifecycle(self):
+        admitted = {"R6": ["managed", ic.ADMITTED_DEVICE_TAG], "S5": ["managed", ic.ADMITTED_DEVICE_TAG]}
+        with patch.object(nb, "load_config", return_value=self.NO_AUTH_CONFIG), \
+             patch.object(nb, "check_status"), \
+             patch.object(nb, "build_client", return_value=object()), \
+             patch.object(nb, "get_managed_device_tags", return_value={**dict.fromkeys(ic.MANAGED_DEVICES, ["managed"]), **admitted}), \
+             patch.object(nb, "get_primary_address", side_effect=lambda device, family, client: None if device in admitted else {"address": "x"}):
+            result = ic.validate_netbox_ready()
+        self.assertEqual((result["status"], result["admitted_devices"]), ("ready", ["R6", "S5"]))
+        self.assertEqual(result["core_devices"], list(ic.MANAGED_DEVICES))
+        self.assertEqual(len(result["managed_devices"]), len(ic.MANAGED_DEVICES) + 2)
+
+    def test_fails_closed_on_a_managed_device_that_was_not_admitted_through_the_lifecycle(self):
+        with patch.object(nb, "load_config", return_value=self.NO_AUTH_CONFIG), \
+             patch.object(nb, "check_status"), \
+             patch.object(nb, "build_client", return_value=object()), \
+             patch.object(nb, "get_managed_device_tags", return_value={**dict.fromkeys(ic.MANAGED_DEVICES, ["managed"]), "R9": ["managed"]}), \
+             patch.object(nb, "get_primary_address", return_value={"address": "x"}):
+            with self.assertRaisesRegex(nb.NetboxModelError, r"not admitted.*\['R9'\]"):
                 ic.validate_netbox_ready()
 
     def test_fails_closed_when_a_managed_device_has_no_primary_address(self):
         with patch.object(nb, "load_config", return_value=self.NO_AUTH_CONFIG), \
              patch.object(nb, "check_status"), \
              patch.object(nb, "build_client", return_value=object()), \
-             patch.object(nb, "get_managed_devices", return_value=list(ic.MANAGED_DEVICES)), \
+             patch.object(nb, "get_managed_device_tags", return_value=dict.fromkeys(ic.MANAGED_DEVICES, ["managed"])), \
              patch.object(nb, "get_primary_address", return_value=None):
             with self.assertRaises(nb.NetboxModelError):
                 ic.validate_netbox_ready()
@@ -1095,14 +1117,16 @@ class BuildAndValidateNmasDhcpContextTests(unittest.TestCase):
     def test_returns_context_when_everything_is_safe(self):
         with patch.object(ic, "get_dhcp_pool_context", return_value=[]), \
              patch.object(ic, "get_nmas_dhcp_context", return_value=self._SENTINEL), \
+             patch.object(ic, "get_lab_client_dhcp_context", return_value=[]), \
              patch.object(ic, "get_r2_protected_addresses", return_value=set()), \
              patch.object(ic, "validate_dhcp_pool_safety", return_value=[]):
             result = ic.build_and_validate_nmas_dhcp_context(client=object())
-        self.assertIs(result, self._SENTINEL)
+        self.assertEqual(result, {**self._SENTINEL, "lab_ipv4_subnets": []})   # + the Lab 8/9 client LANs (none here)
 
     def test_raises_when_pool_safety_finds_a_problem(self):
         with patch.object(ic, "get_dhcp_pool_context", return_value=[]), \
              patch.object(ic, "get_nmas_dhcp_context", return_value=self._SENTINEL), \
+             patch.object(ic, "get_lab_client_dhcp_context", return_value=[]), \
              patch.object(ic, "get_r2_protected_addresses", return_value=set()), \
              patch.object(ic, "validate_dhcp_pool_safety", return_value=["overlap detected"]):
             with self.assertRaises(nb.NetboxModelError):
@@ -1126,6 +1150,7 @@ class BuildAndValidateNmasDhcpContextTests(unittest.TestCase):
         pool_calls = []
         with patch.object(ic, "get_dhcp_pool_context", side_effect=lambda client=None: (pool_calls.append("pool"), [])[1]), \
              patch.object(ic, "get_nmas_dhcp_context", return_value=self._SENTINEL), \
+             patch.object(ic, "get_lab_client_dhcp_context", return_value=[]), \
              patch.object(ic, "get_r2_dhcp_context", return_value=self._SENTINEL), \
              patch.object(ic, "get_r2_protected_addresses", return_value=set()), \
              patch.object(ic, "validate_dhcp_pool_safety", return_value=[]) as mock_validate:
