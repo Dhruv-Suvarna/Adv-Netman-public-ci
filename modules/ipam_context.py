@@ -1132,6 +1132,72 @@ def get_nmas_dhcp_context(client=None) -> dict:
     }
 
 
+LAB_CLIENT_TAG = "dhcp-lab-client"
+LAB_GATEWAY_TAG = "dhcp-gateway"
+LAB_MAC_FIELD = "dhcp_client_mac"
+NMAS_DHCP_SERVER_V4 = "192.168.200.100"
+
+
+def _lab_problem(problems: list, message: str) -> None:
+    problems.append(message)
+
+
+def get_lab_client_dhcp_context(client=None) -> list[dict]:
+    """IPv4 DHCP context for the Lab 8/9 client LANs (netbox/lab_clients.yml -> NetBox), served by the SAME NMAS DHCP
+    service as VLAN10/20.  Prefix-keyed (not VLAN-keyed: these labs reuse local VLAN 10).  Every IPv4 prefix tagged
+    `dhcp-lab-client` must carry exactly one tagged range, one `dhcp-gateway` address outside it, NMAS among its relay
+    targets, and its host reservations (status `dhcp`, `dhcp_client_mac`) inside the prefix, outside the range, unique.
+    Fail-closed: raises NetboxModelError listing every problem; an empty list only when no such prefix exists."""
+    client = client or nb.build_client()
+    problems: list[str] = []
+    segments = []
+    ranges = list(client.ipam.ip_ranges.filter(tag=LAB_CLIENT_TAG))
+    for pfx in sorted(client.ipam.prefixes.filter(tag=LAB_CLIENT_TAG), key=lambda p: (ipaddress.ip_network(p.prefix).version, ipaddress.ip_network(p.prefix))):
+        network = ipaddress.ip_network(pfx.prefix)
+        if network.version != 4:
+            continue
+        inside = [r for r in ranges if ipaddress.ip_interface(r.start_address).ip in network]
+        if len(inside) != 1:
+            _lab_problem(problems, f"{network}: expected exactly one {LAB_CLIENT_TAG} range, found {len(inside)}")
+            continue
+        start, end = (ipaddress.ip_interface(inside[0].start_address).ip, ipaddress.ip_interface(inside[0].end_address).ip)
+        if end not in network or end < start:
+            _lab_problem(problems, f"{network}: range {start}-{end} outside the prefix or reversed")
+            continue
+        gateways = [ipaddress.ip_interface(a.address).ip
+                    for a in client.ipam.ip_addresses.filter(tag=LAB_GATEWAY_TAG, parent=str(network), family=4)]
+        if len(gateways) != 1 or start <= gateways[0] <= end:
+            _lab_problem(problems, f"{network}: expected one {LAB_GATEWAY_TAG} address outside the range, found {gateways}")
+            continue
+        relays = [t.strip() for t in str((pfx.custom_fields or {}).get("dhcp_relay_targets") or "").split(",") if t.strip()]
+        if NMAS_DHCP_SERVER_V4 not in relays:
+            _lab_problem(problems, f"{network}: NMAS ({NMAS_DHCP_SERVER_V4}) is not a relay target ({relays})")
+            continue
+        reservations, seen_mac, seen_ip = [], set(), set()
+        for rec in client.ipam.ip_addresses.filter(tag=LAB_CLIENT_TAG, parent=str(network), family=4, status="dhcp"):
+            address = ipaddress.ip_interface(rec.address).ip
+            mac = str((rec.custom_fields or {}).get(LAB_MAC_FIELD) or "").lower()
+            name = (rec.dns_name or "").strip()
+            if not mac or not name:
+                _lab_problem(problems, f"{address}: reservation without {LAB_MAC_FIELD} or dns_name")
+            elif start <= address <= end or address == gateways[0]:
+                _lab_problem(problems, f"{address} ({name}): reservation inside the dynamic range or equal to the gateway")
+            elif mac in seen_mac or address in seen_ip:
+                _lab_problem(problems, f"{address} ({name}): duplicate reservation MAC/address")
+            else:
+                seen_mac.add(mac)
+                seen_ip.add(address)
+                reservations.append({"name": name, "mac": mac, "address": str(address)})
+        segments.append({
+            "prefix": str(network), "network": str(network.network_address), "netmask": str(network.netmask),
+            "start": str(start), "end": str(end), "gateway": str(gateways[0]), "description": pfx.description or "",
+            "reservations": sorted(reservations, key=lambda r: ipaddress.ip_address(r["address"])),
+        })
+    if problems:
+        raise nb.NetboxModelError("Lab client DHCP validation failed:\n  - " + "\n  - ".join(problems))
+    return segments
+
+
 def build_and_validate_nmas_dhcp_context(client=None) -> dict:
     """The Step 18 fail-closed pre-render gate for NMAS -- mirrors
     `build_and_validate_r2_dhcp_context()` exactly, reusing the SAME
@@ -1154,4 +1220,9 @@ def build_and_validate_nmas_dhcp_context(client=None) -> dict:
     problems = validate_dhcp_pool_safety(all_pools, infrastructure_addresses=infra)
     if problems:
         raise nb.NetboxModelError("NMAS DHCP pool safety validation failed:\n  - " + "\n  - ".join(problems))
-    return nmas_context
+    lab = get_lab_client_dhcp_context(client)
+    lab1 = [ipaddress.ip_network(f"{s['network']}/{s['netmask']}") for s in nmas_context["ipv4_subnets"]]
+    overlap = [s["prefix"] for s in lab if any(ipaddress.ip_network(s["prefix"]).overlaps(n) for n in lab1)]
+    if overlap:
+        raise nb.NetboxModelError(f"Lab client DHCP prefixes overlap the Lab 1 client VLANs: {overlap}")
+    return {**nmas_context, "lab_ipv4_subnets": lab}

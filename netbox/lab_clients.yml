@@ -1,0 +1,43 @@
+# netbox/lab_clients.yml -- IPAM intent for the Lab 8 / Lab 9 client LANs and their end hosts (H5, H1-1, H6).
+#
+#   this file -> netbox/scripts/populate_lab_clients.py --apply -> NetBox (the runtime source of truth)
+#             -> modules/ipam_context.get_lab_client_dhcp_context() -> dhcp/dhcpd.conf.j2 (the NMAS DHCP service, the same
+#                service H1-H4 use) -> relayed by the segment gateways (R7 / R8 Vlan10 ip helper-address)
+#
+# Kept separate from netbox/ipam.yml on purpose: that manifest is the frozen, fail-closed Lab 1 model (unique VLAN IDs per
+# site); Lab 8/9 reuse local VLAN 10 and were modeled in NetBox by NMAS provisioning.  Nothing here touches a Lab 1 object.
+#
+# IPv4: DHCP from NMAS.  Each host has a reservation keyed by its (fixed) MAC, outside the dynamic range, so its address
+#       is stable and recorded here; any other client on the LAN gets an address from the range.
+# IPv6: SLAAC from the gateway's router advertisements; the address is the EUI-64 of the MAC, recorded with status `slaac`.
+
+schema: nmas.lab-clients/1
+
+tags:
+  segment: dhcp-lab-client          # prefixes, DHCP ranges and host records of these segments
+  gateway: dhcp-gateway             # the segment gateway address (DHCP option 3)
+
+segments:
+  - name: LAB8-CLIENTS
+    description: "Lab 8 client LAN (H5) behind R7 Vlan10"
+    prefix_v4: 10.254.10.0/24
+    prefix_v6: "2001:db8:254:10::/64"
+    gateway_v4: 10.254.10.1/24
+    gateway_v6: "2001:db8:254:10::1/64"
+    gateway_device: "R7 Vlan10"
+    dhcp_range: {start: 10.254.10.100, end: 10.254.10.179}
+    relay_targets: ["192.168.200.100"]
+  - name: LAB9-CLIENTS
+    description: "Lab 9 client LAN (H1-1, H6) behind R8 Vlan10 (S5 access)"
+    prefix_v4: 10.254.20.0/24
+    prefix_v6: "2001:db8:254:20::/64"
+    gateway_v4: 10.254.20.1/24
+    gateway_v6: "2001:db8:254:20::1/64"
+    gateway_device: "R8 Vlan10"
+    dhcp_range: {start: 10.254.20.100, end: 10.254.20.179}
+    relay_targets: ["192.168.200.100"]
+
+hosts:
+  - {name: H5, segment: LAB8-CLIENTS, mac: "ca:dd:23:2d:10:ca", ipv4: 10.254.10.10}
+  - {name: H1-1, segment: LAB9-CLIENTS, mac: "6e:ef:d9:c7:c2:15", ipv4: 10.254.20.11}
+  - {name: H6, segment: LAB9-CLIENTS, mac: "7e:84:f1:75:62:b5", ipv4: 10.254.20.12}

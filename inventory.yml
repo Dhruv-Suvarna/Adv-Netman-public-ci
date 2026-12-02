@@ -96,6 +96,16 @@ lab_attachments:
     - {to: 10.254.92.2/32, via: 192.168.200.4, dev: nmas-mgmt}
     - {to: 10.254.96.2/32, via: 192.168.200.4, dev: nmas-mgmt, src: 192.168.200.100}
     - {to: 10.254.251.0/29, via: 192.168.200.4, dev: nmas-mgmt, src: 192.168.200.100}
+    # Lab 8 / Lab 9 client LANs: DHCP replies from the NMAS DHCP service to the relaying gateways (and NMAS -> host reach)
+    - {to: 10.254.10.0/24, via: 192.168.200.4, dev: nmas-mgmt, src: 192.168.200.100}
+    - {to: 10.254.20.0/24, via: 192.168.200.2, dev: nmas-mgmt, src: 192.168.200.100}
+  # Lab 8/9 client LANs use the NMAS DHCP service (IPAM intent: netbox/lab_clients.yml): the gateways relay to it and
+  # the routers on the way know the server.  Applied only when missing, then saved (write memory).
+  eos_config:
+    - {container: nmas-demo-r7, interface: Vlan10, line: ip helper-address 192.168.200.100}
+    - {container: nmas-demo-r6, line: ip route 192.168.200.100/32 10.254.90.1}
+    - {container: nmas-lab9-r8, interface: Vlan10, line: ip helper-address 192.168.200.100}
+    - {container: nmas-lab9-r8, line: ip route 192.168.200.100/32 10.254.82.1}
   nic_offload_off:
     - {container: nmas-lab9-h1-1, interface: eth1}
     - {container: nmas-lab9-h6, interface: eth1}
