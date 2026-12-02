@@ -487,8 +487,14 @@ class LinuxTelemetryAdapterClosureTests(unittest.TestCase):
 
     def test_configure_sends_the_adapter_payload_through_docker_exec(self):
         out = io.StringIO()
-        with mock.patch.object(linux_telemetry_adapter, "docker", return_value="unchanged\n") as docker, contextlib.redirect_stdout(out):
+        identity = mock.Mock()
+        with mock.patch.object(linux_telemetry_adapter, "docker", return_value="unchanged\n") as docker, contextlib.redirect_stdout(out), \
+                mock.patch.object(linux_telemetry_adapter.node_identity, "push", identity.push), \
+                mock.patch.object(linux_telemetry_adapter.node_identity, "pull", identity.pull):
             self.assertIsNone(linux_telemetry_adapter.configure(self.LINUX, "nmas-telemetry", "pw-not-real"))
+        # the stored TLS keypair is restored before the provisioner runs and (re)stored after it
+        identity.push.assert_called_once_with("clab-R3", "telemetry-tls", "/etc/nmas-telemetry/tls")
+        identity.pull.assert_called_once_with("clab-R3", "telemetry-tls", "/etc/nmas-telemetry/tls", ("server.crt", "server.key"))
         args, kwargs = docker.call_args
         self.assertEqual(args[:5], ("exec", "-i", "clab-R3", "python3", "-c"))
         payload = json.loads(kwargs["data"])
@@ -498,9 +504,12 @@ class LinuxTelemetryAdapterClosureTests(unittest.TestCase):
         self.assertNotIn("pw-not-real", out.getvalue())
 
     def test_configure_refused_by_docker_raises(self):
-        with mock.patch.object(linux_telemetry_adapter, "docker", side_effect=subprocess.CalledProcessError(1, ["docker"])):
+        with mock.patch.object(linux_telemetry_adapter, "docker", side_effect=subprocess.CalledProcessError(1, ["docker"])), \
+                mock.patch.object(linux_telemetry_adapter.node_identity, "push"), \
+                mock.patch.object(linux_telemetry_adapter.node_identity, "pull") as pull:
             with self.assertRaises(subprocess.CalledProcessError):
                 linux_telemetry_adapter.configure(self.LINUX, "u", "p")
+        pull.assert_not_called()                     # a refused provisioner never overwrites the stored keypair
 
     def test_fetch_certificate_returns_the_written_world_readable_certificate(self):
         dest = temp_dir(self) / "tls/R3.crt"

@@ -63,6 +63,14 @@ route-map OSPF-TO-RIP deny 10
 !
 route-map OSPF-TO-RIP permit 100
 !
+! Lab 8/9 host LANs (internal OSPF via R2-R8 / external via R4) -> RIP, so S1/S2 route them on the lab
+! fabric instead of their Management0 (Docker) default.
+ip prefix-list LAB89-V4 seq 10 permit 10.254.10.0/24
+ip prefix-list LAB89-V4 seq 20 permit 10.254.20.0/24
+!
+route-map OSPF-INT-TO-RIP permit 10
+   match ip address prefix-list LAB89-V4
+!
 ipv6 prefix-list CLIENT-V6
    seq 10 permit 2001:db8:10::/64
    seq 20 permit 2001:db8:20::/64
@@ -72,6 +80,7 @@ ipv6 prefix-list CLIENT-V6
 router rip
    no network 192.168.254.1/32
    network 192.168.110.0/31
+   redistribute ospf match internal route-map OSPF-INT-TO-RIP
    redistribute ospf match external route-map OSPF-TO-RIP
 !
 router ospf 10
