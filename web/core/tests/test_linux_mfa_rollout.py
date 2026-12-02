@@ -556,6 +556,32 @@ class LinuxMfaRunnerSafetyTests(TestCase):
             CEOS_POSITIVE_EVIDENCE_STEP, ok=True, since=10.0,
         ))
 
+    def _reads_with(self, target):
+        from core.services.management import linux_ssh
+        from core.services.credentials import linux_mfa_runner as lr
+        health_report = {"status": "HEALTHY"}
+        with mock.patch.object(lr, "run_device_health", return_value=(None, health_report)), \
+             mock.patch.object(lr, "health_verdict", return_value={"ok": True, "blocking": [], "tolerated_warnings": []}), \
+             mock.patch.object(lr.config_import, "fetch_sanitized_running_config", return_value=("cfg", "")), \
+             mock.patch.object(lr.nsot_service, "get_device_detail", return_value={"status": "available"}), \
+             mock.patch.object(linux_ssh, "target", **target) as resolved:
+            reads = self.runner._reads()
+        resolved.assert_called_once_with("R3", purpose="WRITE")
+        return reads
+
+    def test_reads_identity_is_the_executor_account_over_a_verified_management_path(self):
+        reads = self._reads_with({"return_value": {"address": "192.168.200.3", "username": lm.SERVICE_USERNAME,
+                                                   "ssh_key_ref": self.runner.target.service_key_ref, "host_key": "SHA256:x",
+                                                   "port": 22, "privilege_wrapper": ""}})
+        self.assertEqual(reads["identity"], lm.SERVICE_USERNAME)
+        self.assertEqual(reads["ssh_key_ref"], self.runner.target.service_key_ref)
+
+    def test_reads_identity_is_empty_when_no_authorized_executor_route_exists(self):
+        from core.services.management import linux_ssh
+        reads = self._reads_with({"side_effect": linux_ssh.ExecutorError("NOT_CONFIGURED")})
+        self.assertEqual((reads["identity"], reads["ssh_key_ref"]), ("", ""))
+        self.assertTrue(reads["health"] and reads["nsot"] and reads["config_retrieval"])
+
     def test_activation_refuses_without_live_timer(self):
         self.record("linux-timer-armed")
         with mock.patch.object(lm, "timer_active", return_value=False), self.assertRaises(lm.LinuxMfaError):
