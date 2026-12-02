@@ -760,6 +760,17 @@ class GetManagedDevicesTests(unittest.TestCase):
         with self.assertRaises(netbox_ipam.NetboxModelError):
             netbox_ipam.get_managed_devices(client)
 
+    def test_managed_device_tags_returns_each_managed_device_with_its_tags(self):
+        tags = netbox_ipam.get_managed_device_tags(FakeNetboxClient())
+        self.assertEqual(sorted(tags), ["R1", "S1"])
+        self.assertTrue(all("managed" in value for value in tags.values()))
+
+    def test_managed_device_tags_refuses_a_tag_and_custom_field_disagreement(self):
+        client = FakeNetboxClient()
+        next(d for d in client._devices if d.name == "S1").custom_fields["iac_managed"] = False
+        with self.assertRaises(netbox_ipam.NetboxModelError):
+            netbox_ipam.get_managed_device_tags(client)
+
     def test_device_tagged_both_managed_and_unmanaged_is_a_model_error(self):
         client = FakeNetboxClient()
         r1 = next(d for d in client._devices if d.name == "R1")

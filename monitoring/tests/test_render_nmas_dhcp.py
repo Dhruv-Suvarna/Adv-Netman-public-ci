@@ -98,8 +98,16 @@ class MainEndToEndTests(unittest.TestCase):
 
     def test_never_installs_under_etc_dhcp_permanently_or_restarts(self):
         source = SCRIPT_PATH.read_text()
-        for forbidden in ("systemctl restart", "systemctl reload", "/etc/dhcp/dhcpd.conf\"", "/etc/dhcp/dhcpd6.conf\""):
+        for forbidden in ("systemctl restart", "systemctl reload", "install -m", "cp /etc", "shutil.copy"):
             self.assertNotIn(forbidden, source)
+        # The real files appear exactly once each: as the READ-ONLY --diff-installed source.  sudo is used only by
+        # _syntax_check_via_etc_dhcp, which main() calls only with the two .render-candidate paths (tested below).
+        for real in ("/etc/dhcp/dhcpd.conf\"", "/etc/dhcp/dhcpd6.conf\""):
+            self.assertEqual(source.count(real), 1, real)
+        self.assertEqual(set(nmas.INSTALLED.values()), {Path("/etc/dhcp/dhcpd.conf"), Path("/etc/dhcp/dhcpd6.conf")})
+        diff_body = source.split("def diff_installed")[1].split("\ndef ")[0]
+        self.assertNotIn("write", diff_body)
+        self.assertNotIn("sudo", diff_body)
 
 
 @unittest.skipUnless(_DHCPD_AVAILABLE, "dhcpd binary not installed on this host")
@@ -144,3 +152,60 @@ class SyntaxCheckTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+_LAB_CONTEXT = {**_FAKE_CONTEXT, "lab_ipv4_subnets": [
+    {"prefix": "10.254.10.0/24", "network": "10.254.10.0", "netmask": "255.255.255.0", "start": "10.254.10.100",
+     "end": "10.254.10.179", "gateway": "10.254.10.1", "description": "Lab 8",
+     "reservations": [{"name": "h5", "mac": "ca:dd:23:2d:10:ca", "address": "10.254.10.10"}]}]}
+_READY = {"managed_devices": ["R1", "R6"], "core_devices": ["R1"], "admitted_devices": ["R6"], "status": "ready"}
+
+
+class ScalableRenderTests(unittest.TestCase):
+    """The gate's admitted devices and NetBox's lab client segments flow through without code changes; --diff-installed
+    is read-only."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def run_main(self, argv, installed):
+        import contextlib
+        import io
+        with patch.object(ic, "validate_netbox_ready", return_value=_READY), \
+             patch.object(nb, "build_client", return_value=object()), \
+             patch.object(ic, "build_and_validate_nmas_dhcp_context", return_value=_LAB_CONTEXT), \
+             patch.object(nmas, "_syntax_check_via_etc_dhcp", return_value=(True, "")), \
+             patch.object(nmas, "INSTALLED", installed), contextlib.redirect_stdout(io.StringIO()) as out:
+            code = nmas.main(argv)
+        return code, out.getvalue()
+
+    def test_diff_installed_returns_added_and_removed_line_counts(self):
+        installed = self.tmp / "dhcpd.conf"
+        installed.write_text("a\nb\n")
+        added, removed, diff = nmas.diff_installed("dhcpd.conf", "a\nc\nd\n", installed)
+        self.assertEqual((added, removed), (2, 1))
+        self.assertIn("+c", diff)
+
+    def test_diff_installed_of_an_unreadable_installed_file_is_reported_not_raised(self):
+        added, removed, diff = nmas.diff_installed("dhcpd.conf", "a\n", self.tmp / "missing.conf")
+        self.assertEqual((added, removed), (0, 0))
+        self.assertIn("cannot read", diff)
+
+    def test_main_reports_admitted_devices_lab_subnets_and_the_installed_diff_read_only(self):
+        installed = {"dhcpd.conf": self.tmp / "dhcpd.conf", "dhcpd6.conf": self.tmp / "dhcpd6.conf"}
+        for path in installed.values():
+            path.write_text("old\n")
+        code, out = self.run_main(["-v", "--diff-installed"], installed)
+        self.assertEqual(code, 0)
+        self.assertIn("admitted ['R6']", out)
+        self.assertIn("1 lab client subnets, 1 reservations", out)
+        self.assertIn("reservations=[('h5', '10.254.10.10')]", out)
+        self.assertIn("host lab-h5", out)
+        self.assertRegex(out, r"dhcpd.conf vs installed: \+\d+ -1")
+        self.assertEqual([p.read_text() for p in installed.values()], ["old\n", "old\n"])   # never written
+
+    def test_main_without_diff_installed_never_reads_the_installed_files(self):
+        code, out = self.run_main([], {"dhcpd.conf": self.tmp / "nope", "dhcpd6.conf": self.tmp / "nope6"})
+        self.assertEqual(code, 0)
+        self.assertNotIn("vs installed", out)

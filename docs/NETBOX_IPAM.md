@@ -686,10 +686,14 @@ to treat it as a provisioning target
   path that has not been cut over yet.
 * `validate_netbox_ready()` is the explicit pre-flight gate
   `shadow_render.py` calls before rendering anything: connectivity, auth
-  (when a token is configured), the expected 9-device managed set, and
-  every managed device having at least one primary address. Any failure
-  raises immediately (fail-closed) rather than proceeding with a partially
-  available model.
+  (when a token is configured), the managed set CONTAINING the 9-device
+  Lab 1 core (`MANAGED_DEVICES`), every core device having at least one
+  primary address, and every additional managed device carrying the
+  `nmas-provisioning` tag (`ADMITTED_DEVICE_TAG`: admitted through the NMAS
+  lifecycle, e.g. Lab 8/9 R6/R7/R8/S5). A device marked managed by hand
+  without that tag, or a missing core device, raises immediately
+  (fail-closed). Admitted devices are reported (`admitted_devices`) and
+  need no code change; shadow rendering still renders only the core.
 
 ## Running shadow rendering
 
@@ -3268,10 +3272,29 @@ Changing a host's address means editing its reservation in `netbox/lab_clients.y
 re-rendering the DHCP service. The host takes the new address when it renews. A client that has no reservation
 gets an address from the segment's range.
 
-A peer cEOS restart (`systemctl restart ProcMgr`, only when a re-created port's data plane stays stale) reloads
-startup-config. So the ensure script refuses to restart a peer whose running-config differs from startup-config
-(`PEER_HAS_UNSAVED_CONFIG`). Restarts are limited to one per peer per 15 minutes, and a host whose data plane is
-not yet proven is retried on later timer ticks.
+A peer cEOS restart (`systemctl restart ProcMgr`) reloads startup-config. It happens only when a port's data plane
+is stale:
+- a re-created port whose host gets no lease (the pending marker), or
+- a port that reports "connected" while, for `STALE_TICKS` (3) consecutive timer ticks, the host has no lease AND
+  the peer has not learned the host's MAC on that port (`stale_data_plane`, action `stale_data_plane_detected`).
+  This covers a pending marker that was lost.  A DHCP-service outage never triggers it: the client's broadcasts
+  keep the MAC learned.  An unreadable MAC table resets the count.
+
+Either way the ensure script refuses to restart a peer whose running-config differs from startup-config
+(`PEER_HAS_UNSAVED_CONFIG`), restarts each peer at most once per 15 minutes, and retries a host whose data plane is
+not yet proven on later timer ticks.
+
+## Scaling: more segments, hosts and admitted devices
+
+- A new client segment or host is IPAM data only: add it to `netbox/lab_clients.yml`, run
+  `populate_lab_clients.py --apply`, then render. No template or script change.
+- `render_nmas_dhcp.py -v --diff-installed` prints the readiness (Lab 1 core + admitted devices), every lab subnet
+  and reservation, and the exact `+added -removed` diff against the installed `/etc/dhcp` files (read-only). Install
+  only a candidate whose diff is what you intended.
+- Devices admitted through the NMAS lifecycle (`nmas-provisioning` tag) pass the pre-render gate without code changes.
+- `verify_reservations.py` validates every managed device NetBox holds, the same scope as the NSOT page. An admitted
+  device's interface without Phase 3B assignment-mode metadata is reported as `invalid-assignment-mode` (FAIL),
+  never assumed static.
 
 The Lab 1 `VLAN` lookups are scoped to the Lab 1 site (`LAB1_SITE_SLUG`). VLAN IDs are unique only per site, and
 NMAS provisioning modeled Lab 8's local VLAN 10 in NetBox as well.
