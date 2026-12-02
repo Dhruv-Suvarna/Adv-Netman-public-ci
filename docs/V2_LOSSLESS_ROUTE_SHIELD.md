@@ -567,6 +567,12 @@ migration has succeeded they must stay `PRE_MIGRATION`. The updates that follow 
 verification, are listed in the runbook, section 7 (templates, the two `Vlan99` interface addresses in NetBox and
 `netbox/ipam.yml`, a new Golden bundle). R3 and R4 have no entry: covers are execution evidence only.
 
+**Amendment 2026-12-01 (PR #38, reproducible Labs 1/8/9).** The reviewed `R1.cfg.j2` and `R2.cfg.j2` copies were updated
+together with the tracked templates, with additions only: the `LAB89-V4` prefix-list and `OSPF-INT-TO-RIP` route-map plus
+`redistribute ospf match internal route-map OSPF-INT-TO-RIP` (Lab 8/9 host LANs into RIP), and on R2 the Lab 9 uplinks
+`Ethernet4` and `Ethernet5`. Nothing that the route-shield plan adds, supersedes or marks as temporary changed: the
+derivation and its state checks are unchanged. The pre-amendment copies remain in git history (`e0e85e6`).
+
 ### 10.6 Revert of a completed migration
 
 `create-revert --migration-run <run id>` creates a Change of kind `REVERT_COMPLETED_BASELINE_MIGRATION`. It is not a
