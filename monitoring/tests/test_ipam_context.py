@@ -36,7 +36,8 @@ class ExtractLegacyFactsTests(unittest.TestCase):
         facts = ic.extract_legacy_facts("R3")
         self.assertIn("172.20.5.1", facts.peer_candidates)
         self.assertIn("2001:db8:205:1::2", facts.peer_candidates)
-        self.assertEqual(facts.nat_sources, {"192.168.10.0/24", "192.168.20.0/24"})
+        # client VLANs (EDGE_PAT) + the Lab 9 client LAN (DEVICE_BUILDER_PAT, templates/R3.cfg.j2)
+        self.assertEqual(facts.nat_sources, {"192.168.10.0/24", "192.168.20.0/24", "10.254.20.0/24"})
 
     def test_r3_uses_bash_style_addr_add(self):
         facts = ic.extract_legacy_facts("R3")
