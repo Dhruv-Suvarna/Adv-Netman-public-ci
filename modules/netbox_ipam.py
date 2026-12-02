@@ -672,6 +672,9 @@ MANAGED_TAG_NAME = "managed"
 UNMANAGED_TAG_NAME = "unmanaged"
 MANAGED_CUSTOM_FIELD = "iac_managed"
 OWNERSHIP_TAG_FILTER = "csci5840-iac"
+#: The frozen Lab 1 site (netbox/ipam.yml `site.slug`).  Lab 1's client VLANs are looked up within it: VLAN IDs are only
+#: unique per site/group, and NMAS provisioning models other labs' VLANs with the same IDs (e.g. Lab 8 R7's access VLAN 10).
+LAB1_SITE_SLUG = "csci5840-dualstack-lab"
 # Phase 3C: distinguishes a primary (NMAS) DHCP pool boundary from a
 # secondary (R2) one on the same ipam.IPRange objects -- see
 # docs/NETBOX_IPAM.md "Phase 3C".
@@ -889,7 +892,7 @@ def get_vlan(vid: int, client=None) -> dict:
     """Normalized VLAN summary, including both its IPv4 and IPv6 prefixes
     where they exist (either may legitimately be None -- see VLAN30)."""
     client = client or build_client()
-    obj = _get_one(client.ipam.vlans, vid=vid)
+    obj = _get_one(client.ipam.vlans, vid=vid, site=LAB1_SITE_SLUG)
     if obj is None:
         raise NetboxModelError(f"No such VLAN in NetBox: {vid}")
     prefixes = _list(client.ipam.prefixes, vlan_id=obj.id)

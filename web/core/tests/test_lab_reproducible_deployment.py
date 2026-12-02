@@ -213,8 +213,17 @@ class LabAttachmentStageTests(SimpleTestCase):
                 mock.patch.object(att, "ensure_ceos_ports", return_value={}), \
                 mock.patch.object(att, "ensure_host_routes", return_value=[]), \
                 mock.patch.object(att, "ensure_host_nics", return_value={}), \
-                mock.patch.object(att, "ensure_services", return_value={}):
+                mock.patch.object(att, "ensure_services", return_value={}), \
+                mock.patch.object(att, "ensure_end_hosts", return_value={}):
             with self.assertRaisesRegex(RuntimeError, "did not converge"):
+                att.ensure_lab_attachments({"lab_attachments": {}}, log=lambda *a: None)
+
+    def test_end_host_that_did_not_converge_fails_the_stage(self):
+        with mock.patch.multiple(att, ensure_peers=mock.Mock(return_value={}), ensure_ceos_ports=mock.Mock(return_value={}),
+                                 ensure_host_routes=mock.Mock(return_value=[]), ensure_host_nics=mock.Mock(return_value={}),
+                                 ensure_services=mock.Mock(return_value={}), ensure_eos_config=mock.Mock(return_value={}),
+                                 ensure_end_hosts=mock.Mock(return_value={"H5": {"state": "FAILED"}})):
+            with self.assertRaisesRegex(RuntimeError, "H5"):
                 att.ensure_lab_attachments({"lab_attachments": {}}, log=lambda *a: None)
 
     def test_master_runs_the_attachment_stage_and_networkmanager_exclusion(self):
@@ -333,9 +342,12 @@ class LabAttachmentDirectCaseTests(SimpleTestCase):
                 mock.patch.object(att, "ensure_ceos_ports", return_value={"r6": "CONNECTED"}), \
                 mock.patch.object(att, "ensure_host_routes", return_value=["10.254.82.2/32"]), \
                 mock.patch.object(att, "ensure_host_nics", return_value={"h6": "TX_OFF"}), \
-                mock.patch.object(att, "ensure_services", return_value={"isc-dhcp-server": "OK"}):
+                mock.patch.object(att, "ensure_services", return_value={"isc-dhcp-server": "OK"}), \
+                mock.patch.object(att, "ensure_eos_config", return_value={"r7:Vlan10:helper": "PRESENT"}), \
+                mock.patch.object(att, "ensure_end_hosts", return_value={"H5": {"state": "OK"}}):
             result = att.ensure_lab_attachments({"lab_attachments": {}}, log=lambda *a: None)
         self.assertEqual(result["ceos"], {"r6": "CONNECTED"})
+        self.assertEqual(result["end_hosts"], {"H5": {"state": "OK"}})
 
 
 class NodeIdentityPullTests(SimpleTestCase):

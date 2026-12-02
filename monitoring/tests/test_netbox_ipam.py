@@ -579,10 +579,11 @@ class _Prefix:
 
 
 class _Vlan:
-    def __init__(self, id, vid, name, role_slug="client"):
+    def __init__(self, id, vid, name, role_slug="client", site="csci5840-dualstack-lab"):
         self.id = id
         self.vid = vid
         self.name = name
+        self.site = site          # Lab 1 VLAN lookups are site-scoped (VLAN IDs are unique only per site)
         self.role = _Related(400 + id, role_slug)
 
 
