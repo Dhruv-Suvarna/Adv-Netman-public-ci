@@ -121,6 +121,37 @@ def ensure_ceos_ports(spec: dict, *, wait: int = 300) -> dict:
     return out
 
 
+EOS_ERRORS = ("% Invalid input", "% Incomplete command", "% Ambiguous command", "% Error")
+
+
+def eos_line_present(container: str, item: dict) -> bool:
+    show = f"show running-config interfaces {item['interface']}" if item.get("interface") else "show running-config"
+    text = _run(["docker", "exec", container, "Cli", "-p", "15", "-c", show]).stdout
+    return any(line.strip() == item["line"] for line in text.splitlines())
+
+
+def ensure_eos_config(spec: dict) -> dict:
+    """Lines the Lab 8/9 cEOS devices need for the Lab 1 services they use (e.g. relaying their client LAN to the NMAS
+    DHCP service).  Only a missing line is configured (then `write memory`); a present one is never touched."""
+    out = {}
+    for item in spec.get("eos_config", []):
+        container, key = item["container"], f"{item['container']}:{item.get('interface', 'global')}:{item['line']}"
+        if not exists(container):
+            out[key] = "ABSENT"
+            continue
+        if eos_line_present(container, item):
+            out[key] = "PRESENT"
+            continue
+        commands = ["configure", *([f"interface {item['interface']}"] if item.get("interface") else []), item["line"], "end",
+                    "write memory"]
+        result = _run(["docker", "exec", "-i", container, "Cli", "-p", "15"], data="\n".join(commands) + "\n")
+        if any(marker in result.stdout for marker in EOS_ERRORS):
+            out[key] = "FAILED"
+            continue
+        out[key] = "APPLIED" if eos_line_present(container, item) else "FAILED"
+    return out
+
+
 def ensure_host_nics(spec: dict) -> dict:
     out = {}
     for item in spec.get("nic_offload_off", []):
@@ -145,17 +176,34 @@ def ensure_services(spec: dict) -> dict:
     return out
 
 
+LAB_HOSTS = BASE / "labs/lab-hosts/lab_hosts_ensure.py"
+
+
+def ensure_end_hosts() -> dict:
+    """Lab 8/9 end hosts (H5, H1-1, H6): holder namespace, link, addressing (labs/lab-hosts/lab_hosts_ensure.py, also run by
+    nmas-lab-hosts-ensure.timer)."""
+    import importlib.util  # pylint: disable=import-outside-toplevel
+    spec = importlib.util.spec_from_file_location("lab_hosts_ensure", LAB_HOSTS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.ensure_all()
+
+
 def ensure_lab_attachments(inv: dict, log=print) -> dict:
     spec = inv.get("lab_attachments") or {}
     result = {
         "peers": ensure_peers(spec),
         "ceos": ensure_ceos_ports(spec),
+        "eos_config": ensure_eos_config(spec),
+        "end_hosts": ensure_end_hosts(),
         "host_routes": ensure_host_routes(spec),
         "nics": ensure_host_nics(spec),
         "services": ensure_services(spec),
     }
     log("LAB ATTACHMENTS", json.dumps(result, indent=2))
-    bad = [k for k, v in {**result["peers"], **result["ceos"], **result["services"]}.items() if v in ("NO_LINK", "NOT_CONNECTED", "FAILED")]
+    bad = [k for k, v in {**result["peers"], **result["ceos"], **result["services"], **result["eos_config"]}.items()
+           if v in ("NO_LINK", "NOT_CONNECTED", "FAILED")]
+    bad += [k for k, v in result["end_hosts"].items() if v.get("state") == "FAILED"]
     if bad:
         raise RuntimeError(f"lab attachments did not converge: {bad}")
     return result

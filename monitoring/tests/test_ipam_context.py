@@ -1096,14 +1096,16 @@ class BuildAndValidateNmasDhcpContextTests(unittest.TestCase):
     def test_returns_context_when_everything_is_safe(self):
         with patch.object(ic, "get_dhcp_pool_context", return_value=[]), \
              patch.object(ic, "get_nmas_dhcp_context", return_value=self._SENTINEL), \
+             patch.object(ic, "get_lab_client_dhcp_context", return_value=[]), \
              patch.object(ic, "get_r2_protected_addresses", return_value=set()), \
              patch.object(ic, "validate_dhcp_pool_safety", return_value=[]):
             result = ic.build_and_validate_nmas_dhcp_context(client=object())
-        self.assertIs(result, self._SENTINEL)
+        self.assertEqual(result, {**self._SENTINEL, "lab_ipv4_subnets": []})   # + the Lab 8/9 client LANs (none here)
 
     def test_raises_when_pool_safety_finds_a_problem(self):
         with patch.object(ic, "get_dhcp_pool_context", return_value=[]), \
              patch.object(ic, "get_nmas_dhcp_context", return_value=self._SENTINEL), \
+             patch.object(ic, "get_lab_client_dhcp_context", return_value=[]), \
              patch.object(ic, "get_r2_protected_addresses", return_value=set()), \
              patch.object(ic, "validate_dhcp_pool_safety", return_value=["overlap detected"]):
             with self.assertRaises(nb.NetboxModelError):
@@ -1127,6 +1129,7 @@ class BuildAndValidateNmasDhcpContextTests(unittest.TestCase):
         pool_calls = []
         with patch.object(ic, "get_dhcp_pool_context", side_effect=lambda client=None: (pool_calls.append("pool"), [])[1]), \
              patch.object(ic, "get_nmas_dhcp_context", return_value=self._SENTINEL), \
+             patch.object(ic, "get_lab_client_dhcp_context", return_value=[]), \
              patch.object(ic, "get_r2_dhcp_context", return_value=self._SENTINEL), \
              patch.object(ic, "get_r2_protected_addresses", return_value=set()), \
              patch.object(ic, "validate_dhcp_pool_safety", return_value=[]) as mock_validate:

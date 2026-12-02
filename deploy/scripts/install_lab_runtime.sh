@@ -7,8 +7,9 @@
 #
 # The release is `git archive <commit>` of exactly RUNTIME_FILES, unpacked read-only to $ROOT/releases/<commit>/ with a
 # MANIFEST.json of sha256 digests; `current` is flipped atomically and `previous` remembers the release it replaced (rollback).
-# Drop-ins repoint ONLY nmas-mgmt-vrf-ensure.service and nmas-demo-telemetry.service (ExecStart); their timers keep firing them, so
+# Drop-ins repoint nmas-mgmt-vrf-ensure.service and nmas-demo-telemetry.service (ExecStart); their timers keep firing them, so
 # nothing is restarted: the next tick runs the new path.  The Management VRF behaviour is unchanged (same script, same flag file).
+# nmas-lab-hosts-ensure.{service,timer} (installed + timer enabled) keep the Lab 8/9 end hosts H5/H1-1/H6 attached across restarts.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -19,9 +20,11 @@ VENV="/home/student/Scripts/.venv"
 RENDER_ONLY=""
 ROLLBACK=""
 SRC="$(cd "$(dirname "$0")/../.." && pwd)"
-RUNTIME_FILES=(labs/r4-r6-r7-demo/management_vrf.py labs/r4-r6-r7-demo/mgmt_vrf_ensure.py labs/r4-r6-r7-demo/collect_lab8_telemetry.py)
+RUNTIME_FILES=(labs/r4-r6-r7-demo/management_vrf.py labs/r4-r6-r7-demo/mgmt_vrf_ensure.py labs/r4-r6-r7-demo/collect_lab8_telemetry.py
+               labs/lab-hosts/lab_hosts_ensure.py labs/lab-hosts/hosts.json)
 ENSURE_DROPIN="nmas-mgmt-vrf-ensure.service.d/zz-lab-runtime.conf"
-TELEMETRY_DROPIN="nmas-demo-telemetry.service.d/zz-lab-runtime.conf"   # sorts after production.conf, so its ExecStart wins
+TELEMETRY_DROPIN="nmas-demo-telemetry.service.d/zz-lab-runtime.conf"
+HOSTS_UNITS=(nmas-lab-hosts-ensure.service nmas-lab-hosts-ensure.timer)   # Lab 8/9 end hosts survive restarts   # sorts after production.conf, so its ExecStart wins
 
 usage() { sed -n '2,11p' "$0"; exit 2; }
 while [[ $# -gt 0 ]]; do
@@ -42,6 +45,29 @@ render_dropins() {  # render_dropins <current-link> <dest-dir>
   printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 %s/labs/r4-r6-r7-demo/mgmt_vrf_ensure.py\n' "$1" > "$2/$ENSURE_DROPIN"
   printf '[Service]\nEnvironment=NMAS_WEB_ROOT=%s\nExecStart=\nExecStart=%s/bin/python %s/labs/r4-r6-r7-demo/collect_lab8_telemetry.py\n' \
     "$WEB_ROOT" "$VENV" "$1" > "$2/$TELEMETRY_DROPIN"
+  cat > "$2/nmas-lab-hosts-ensure.service" <<UNIT
+[Unit]
+Description=NMAS Lab 8/9 end hosts (H5, H1-1, H6): holder namespace, link and addressing (idempotent)
+After=docker.service
+ConditionPathExists=!/etc/nmas/lab-hosts-ensure.disabled
+ConditionPathExists=$1/labs/lab-hosts/lab_hosts_ensure.py
+[Service]
+Type=oneshot
+User=student
+Group=student
+ExecStart=/usr/bin/python3 $1/labs/lab-hosts/lab_hosts_ensure.py
+TimeoutStartSec=600
+UNIT
+  cat > "$2/nmas-lab-hosts-ensure.timer" <<UNIT
+[Unit]
+Description=NMAS Lab 8/9 end-host re-convergence
+[Timer]
+OnBootSec=120s
+OnUnitInactiveSec=60s
+AccuracySec=10s
+[Install]
+WantedBy=timers.target
+UNIT
 }
 
 # seal <release>: read-only for everyone, readable and traversable by the units' non-root users.  mktemp -d creates 0700, so
@@ -105,15 +131,20 @@ import hashlib, json, sys
 m = json.load(open('MANIFEST.json'))
 bad = [f for f, d in m['files'].items() if hashlib.sha256(open(f, 'rb').read()).hexdigest() != d]
 sys.exit('manifest mismatch: %s' % bad if bad else 0)")
-/usr/bin/python3 -c "import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" "$release"/labs/r4-r6-r7-demo/*.py
+/usr/bin/python3 -c "import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" "$release"/labs/r4-r6-r7-demo/*.py "$release"/labs/lab-hosts/*.py
 activate "$ROOT" "$release"
 staging="$(mktemp -d)"
 render_dropins "$ROOT/current" "$staging"
 for dropin in "$ENSURE_DROPIN" "$TELEMETRY_DROPIN"; do
   install -D -m 0644 -o root -g root "$staging/$dropin" "/etc/systemd/system/$dropin"
 done
+for unit in "${HOSTS_UNITS[@]}"; do
+  install -D -m 0644 -o root -g root "$staging/$unit" "/etc/systemd/system/$unit"
+done
 rm -rf "$staging"
-systemd-analyze verify /etc/systemd/system/nmas-mgmt-vrf-ensure.service /etc/systemd/system/nmas-demo-telemetry.service 2>&1 | grep -v "^$" || true
+systemd-analyze verify /etc/systemd/system/nmas-mgmt-vrf-ensure.service /etc/systemd/system/nmas-demo-telemetry.service \
+  /etc/systemd/system/nmas-lab-hosts-ensure.service 2>&1 | grep -v "^$" || true
 systemctl daemon-reload
+systemctl enable --now nmas-lab-hosts-ensure.timer
 systemctl show -p ExecStart nmas-mgmt-vrf-ensure.service nmas-demo-telemetry.service | grep -o "argv\[\]=[^;]*"
 echo "active release: $(readlink "$ROOT/current")"

@@ -1,0 +1,64 @@
+{
+ "schema": "nmas.lab-hosts/1",
+ "comment": "Lab 8/9 end hosts. Each host runs in the network namespace of its own holder container, so a host restart keeps eth1; lab_hosts_ensure.py re-creates anything missing. IPv4 comes from the NMAS DHCP service (the host runs udhcpc; pools, gateways and per-MAC reservations are IPAM data: netbox/lab_clients.yml -> NetBox), IPv6 is SLAAC. No address is configured here: only the L2 identity (MAC) the reservations and SLAAC addresses are bound to.",
+ "image": "alpine:latest",
+ "hosts": [
+  {
+   "name": "H5",
+   "container": "nmas-demo-h5",
+   "holder": "nmas-demo-h5-ns",
+   "hostname": "H5",
+   "mac": "ca:dd:23:2d:10:ca",
+   "mtu": 1500,
+   "accept_ra": 1,
+   "tx_off": true,
+   "peer": {
+    "holder": "nmas-demo-r7-ns",
+    "interface": "eth2",
+    "mac": "be:8f:71:20:48:46",
+    "mtu": 9214,
+    "ceos": "nmas-demo-r7",
+    "ceos_interface": "Ethernet2"
+   },
+   "ipv4_mode": "dhcp"
+  },
+  {
+   "name": "H1-1",
+   "container": "nmas-lab9-h1-1",
+   "holder": "lab9-h1-1-ns",
+   "hostname": "H1-1",
+   "mac": "6e:ef:d9:c7:c2:15",
+   "mtu": 1500,
+   "accept_ra": 2,
+   "tx_off": true,
+   "peer": {
+    "holder": "lab9-s5-ns",
+    "interface": "eth3",
+    "mac": "9e:a9:27:9b:f1:05",
+    "mtu": 9214,
+    "ceos": "nmas-lab9-s5",
+    "ceos_interface": "Ethernet3"
+   },
+   "ipv4_mode": "dhcp"
+  },
+  {
+   "name": "H6",
+   "container": "nmas-lab9-h6",
+   "holder": "lab9-h6-ns",
+   "hostname": "H6",
+   "mac": "7e:84:f1:75:62:b5",
+   "mtu": 1500,
+   "accept_ra": 2,
+   "tx_off": true,
+   "peer": {
+    "holder": "lab9-s5-ns",
+    "interface": "eth4",
+    "mac": "82:57:c8:c6:69:80",
+    "mtu": 9214,
+    "ceos": "nmas-lab9-s5",
+    "ceos_interface": "Ethernet4"
+   },
+   "ipv4_mode": "dhcp"
+  }
+ ]
+}

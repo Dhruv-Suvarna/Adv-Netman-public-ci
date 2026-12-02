@@ -25,7 +25,8 @@ from django.test import SimpleTestCase
 
 REPO = Path(settings.REPO_ROOT)
 INSTALLER = REPO / "deploy" / "scripts" / "install_lab_runtime.sh"
-FILES = ("labs/r4-r6-r7-demo/management_vrf.py", "labs/r4-r6-r7-demo/mgmt_vrf_ensure.py", "labs/r4-r6-r7-demo/collect_lab8_telemetry.py")
+FILES = ("labs/r4-r6-r7-demo/management_vrf.py", "labs/r4-r6-r7-demo/mgmt_vrf_ensure.py", "labs/r4-r6-r7-demo/collect_lab8_telemetry.py",
+         "labs/lab-hosts/lab_hosts_ensure.py", "labs/lab-hosts/hosts.json")
 
 
 def _ensure():
@@ -156,6 +157,12 @@ class InstallerRenderTests(SimpleTestCase):
         telemetry = (Path(self.tmp) / "systemd" / "nmas-demo-telemetry.service.d" / "zz-lab-runtime.conf").read_text()
         self.assertIn("Environment=NMAS_WEB_ROOT=/srv/nmas/web", telemetry)
         self.assertIn(f"ExecStart=/srv/venv/bin/python {self.tmp}/current/labs/r4-r6-r7-demo/collect_lab8_telemetry.py", telemetry)
+        hosts = (Path(self.tmp) / "systemd" / "nmas-lab-hosts-ensure.service").read_text()
+        self.assertIn(f"ExecStart=/usr/bin/python3 {self.tmp}/current/labs/lab-hosts/lab_hosts_ensure.py", hosts)
+        self.assertIn("User=student", hosts)
+        self.assertIn("ConditionPathExists=!/etc/nmas/lab-hosts-ensure.disabled", hosts)
+        timer = (Path(self.tmp) / "systemd" / "nmas-lab-hosts-ensure.timer").read_text()
+        self.assertIn("OnUnitInactiveSec=60s", timer)
 
     def test_render_is_idempotent_and_refuses_an_unknown_commit(self):
         self.assertEqual(self.render().returncode, 0)
