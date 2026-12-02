@@ -12,7 +12,9 @@ whatever is missing, from ``hosts.json`` next to it:
 3. link    -- holder eth1 <-> the peer switch/router port (veth, fixed MACs, so SLAAC IPv6 addresses never change)
 4. address -- NONE configured here: IPv4 + gateway from the NMAS DHCP service (IPAM: netbox/lab_clients.yml), IPv6 by
               SLAAC; only the link is prepared (fixed MAC, RA acceptance, TX checksum offload off for HTTP over the veth)
-5. port    -- the peer cEOS sees its port connected (in-place EOS restart only when a re-created port stays undiscovered)
+5. port    -- the peer cEOS sees its port connected (in-place EOS restart only when a re-created port stays undiscovered,
+              or when a port that says "connected" has not learned the host's MAC for STALE_TICKS consecutive ticks while
+              the host has no lease: a stale data plane, told apart from a DHCP-service outage, where the MAC IS learned)
 
 Nothing is changed when everything holds.  Never deletes or renames a peer interface it did not just create.  Disabled while
 /etc/nmas/lab-hosts-ensure.disabled exists.  Run by master.py (lab-attachment stage) and by nmas-lab-hosts-ensure.timer from the
@@ -35,6 +37,8 @@ OK_STATES = ("OK", "REPAIRED", "PEER_ABSENT")
 RESTART_STAMP = "/tmp/nmas-lab-hosts-ensure.{}.restarted"
 RESTART_MIN_INTERVAL = 900   # never restart the same peer EOS more than once per 15 minutes
 PENDING = "/tmp/nmas-lab-hosts-ensure.{}.pending"   # a re-created link whose data plane is not yet proven (retried per tick)
+STALE = "/tmp/nmas-lab-hosts-ensure.{}.stale"         # consecutive ticks: no lease AND the peer has not learned the host MAC
+STALE_TICKS = 3              # ticks of that evidence before an unconfirmed-port repair (pending) is started
 LEASE_WAIT = 45              # seconds a (re)started DHCP client gets to obtain its lease
 UDHCPC_SCRIPT = "/usr/share/udhcpc/default.script"
 
@@ -215,6 +219,40 @@ def unsaved_config(ceos: str) -> bool:
     return result.returncode != 0 or bool(result.stdout.strip())
 
 
+def peer_learned_mac(host: dict) -> bool | None:
+    """Has the peer cEOS learned the host's MAC on the host's port?  None when that cannot be established (never escalates)."""
+    peer = host["peer"]
+    mac = host["mac"].replace(":", "").lower()
+    dotted = ".".join(mac[i:i + 4] for i in (0, 4, 8))
+    p = run(["docker", "exec", peer["ceos"], "Cli", "-p", "15", "-c", f"show mac address-table address {dotted} | json"],
+            check=False)
+    try:
+        entries = json.loads(p.stdout)["unicastTable"]["tableEntries"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return any(entry.get("interface") == peer["ceos_interface"] for entry in entries)
+
+
+def stale_data_plane(host: dict, pid: str) -> bool:
+    """A port can report "connected" while its data plane is dead (no MAC learning), and nothing re-created it in this run
+    (for example the pending marker of an earlier re-creation was lost).  Counted across ticks: True once the host has had
+    no lease AND the peer has not learned its MAC for STALE_TICKS consecutive ticks.  A DHCP-service outage alone never
+    counts (the client's broadcasts keep the MAC learned), and an unreadable MAC table resets the count."""
+    strikes = Path(STALE.format(host["container"]))
+    if gateway_ok(host, pid) or peer_learned_mac(host) is not False:
+        strikes.unlink(missing_ok=True)
+        return False
+    try:
+        count = int(strikes.read_text()) + 1
+    except (OSError, ValueError):
+        count = 1
+    if count < STALE_TICKS:
+        strikes.write_text(str(count))
+        return False
+    strikes.unlink(missing_ok=True)
+    return True
+
+
 def ensure_peer_port(host: dict, pid: str, actions: list, grace: int = LEASE_WAIT, restart_wait: int = 300) -> None:
     """A port re-created under a running cEOS can report "connected" while its data plane is still bound to the old veth
     (no MAC learning).  So after (re)creating the link the gateway must answer; if it does not within ``grace`` seconds the
@@ -230,7 +268,10 @@ def ensure_peer_port(host: dict, pid: str, actions: list, grace: int = LEASE_WAI
     if "link_created" in actions:
         pending.touch()                         # survives a failed/rate-limited tick, so the next tick retries
     if not pending.exists() and connected():
-        return                                  # nothing re-created and the port is up: never restart on a routine tick
+        if not stale_data_plane(host, pid):
+            return                              # nothing re-created and the port is up: never restart on a routine tick
+        actions.append("stale_data_plane_detected")
+        pending.touch()                         # from here on exactly the re-created-link repair (rate limit, unsaved guard)
     if wait(lambda: gateway_ok(host, pid), grace):   # lease obtained = data plane works
         pending.unlink(missing_ok=True)
         return

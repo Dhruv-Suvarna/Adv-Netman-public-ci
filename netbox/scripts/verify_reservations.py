@@ -54,8 +54,8 @@ def print_matrix(rows: list[dict], report: ic.ReservationReport) -> None:
         row_readiness = ",".join(states) if states else "STATIC/NONE"
         print(
             f"{row['device']:<10} {_fmt(row.get('platform')):<7} {row['interface']:<10} {_fmt(row['mac_address']):<18} "
-            f"{_fmt(row.get('mac_identity_status')):<21} {_fmt(row['ipv4']):<16} {row['ipv4_mode']:<14} "
-            f"{_fmt(row['ipv6']):<22} {row['ipv6_mode']:<17} {_fmt(row['dhcpv6_duid']):<30} "
+            f"{_fmt(row.get('mac_identity_status')):<21} {_fmt(row['ipv4']):<16} {_fmt(row['ipv4_mode']):<14} "
+            f"{_fmt(row['ipv6']):<22} {_fmt(row['ipv6_mode']):<17} {_fmt(row['dhcpv6_duid']):<30} "
             f"{_fmt(row.get('dhcpv6_identity_status')):<21} {_fmt(row['dhcpv6_iaid']):<12} {row_readiness}"
         )
 
@@ -80,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: could not read reservation data from NetBox: {exc}", file=sys.stderr)
         return 1
 
-    report = ic.validate_reservations(rows, dhcp_ranges=dhcp_ranges)
+    # Every managed device NetBox holds (the Lab 1 core and the NMAS-admitted devices) -- the same scope as the NSOT page.
+    report = ic.validate_reservations(rows, dhcp_ranges=dhcp_ranges, managed_devices=set(readiness["managed_devices"]))
     print_matrix(rows, report)
     print()
 

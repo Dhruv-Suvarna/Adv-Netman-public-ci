@@ -731,6 +731,12 @@ def get_managed_devices(client=None) -> list[str]:
     R5 and WebServer are excluded by this NetBox-authoritative check, not
     because this function happens to know their names.
     """
+    return sorted(get_managed_device_tags(client))
+
+
+def get_managed_device_tags(client=None) -> dict[str, list[str]]:
+    """{name: sorted tag slugs} for every managed device, in ONE NetBox query, with the same integrity rules as
+    `get_managed_devices()` (managed tag and iac_managed custom field must agree; managed+unmanaged is an error)."""
     client = client or build_client()
     all_devices = _list(client.dcim.devices, tag=OWNERSHIP_TAG_FILTER)
     tagged_managed = {d.name for d in all_devices if MANAGED_TAG_NAME in (_normalize(d.tags) or [])}
@@ -744,7 +750,7 @@ def get_managed_devices(client=None) -> list[str]:
             "The 'managed' tag and the iac_managed custom field disagree for: "
             f"{sorted(tagged_managed ^ flagged_managed)}"
         )
-    return sorted(tagged_managed)
+    return {d.name: sorted(_normalize(d.tags) or []) for d in all_devices if d.name in tagged_managed}
 
 
 def is_device_managed(name: str, client=None) -> bool:
