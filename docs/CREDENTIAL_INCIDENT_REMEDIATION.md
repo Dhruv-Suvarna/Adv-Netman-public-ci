@@ -15,14 +15,34 @@ initial privilege through local EXEC authorization.
 The reviewed candidate now includes:
 
 ```text
-aaa authorization exec default local none
+aaa authorization exec default local group NMAS-HUMAN-MFA none
 ```
 
+and the FreeRADIUS post-auth reply adds `Arista-AVPair += "shell:priv-lvl=15"`.
+
 `local` applies the configured privilege to local service and break-glass
-accounts. The `none` fallback preserves the existing shell path for an already
-authenticated non-local RADIUS user; command authorization continues to use
-the RADIUS-supplied role through `aaa authorization commands all default
-local`. Rollback removes the explicit EXEC list.
+accounts. The RADIUS group applies the `shell:priv-lvl` that FreeRADIUS returns
+for the authenticated human; `none` leaves an authenticated user without that
+attribute at privilege 1. Command authorization continues to use the
+RADIUS-supplied role through `aaa authorization commands all default local`.
+Rollback removes the explicit EXEC list.
+
+The first revision (`aaa authorization exec default local none`, without the
+reply attribute) fixed the local accounts but still started the RADIUS human at
+privilege 1, so the human verifier (`verify-positive`, `verify-logins`)
+correctly failed on R1 (2026-12-02, `AUTH_SUCCESS_PRIVILEGE_MISMATCH`).
+A disposable cEOS 4.36.2F + FreeRADIUS lab (isolated network, test users only)
+measured the initial `show privilege` level:
+
+| exec authorization | RADIUS, `roles` only | RADIUS, + `priv-lvl=15` | local, privilege 15 |
+|---|---|---|---|
+| (none) | 1 | 1 | 1 |
+| `local none` | 1 | 1 | 15 |
+| `local group NMAS-HUMAN-MFA none` | 1 | **15** | 15 |
+
+With the final form, a privilege-1 RADIUS user is still denied `show
+running-config` and `configure terminal`, and with the RADIUS server stopped
+RADIUS users are rejected while local accounts keep privilege 15.
 
 The login verifier now parses the exact numeric result of `show privilege`.
 Level 1 is a failure, not merely a different success banner, and raw command
