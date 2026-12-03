@@ -47,7 +47,7 @@ class CommandResult:
 def _check_inner(argv: tuple[str, ...]) -> None:
     head = argv[0] if argv else ""
     if head == "ping":
-        # ping -n -c 1 -W <1-5> [-4|-6] [-I <iface>] <literal address>
+        # ping -n -c 1 -W <1-5> [-4|-6] [-I <literal source address>] <literal address>
         options, address = argv[1:-1], argv[-1]
         ipaddress.ip_address(address.split("%")[0])
         allowed = iter(options)
@@ -58,6 +58,9 @@ def _check_inner(argv: tuple[str, ...]) -> None:
                 value = next(allowed, "")
                 if not value.isdigit() or not 1 <= int(value) <= 5:
                     raise CommandNotAllowed("ping count / wait out of bounds")
+                continue
+            if token == "-I":                       # source: a literal address only (the web server's service address)
+                ipaddress.ip_address(next(allowed, "").split("%")[0])
                 continue
             raise CommandNotAllowed("ping option not allowed")
         return

@@ -1,7 +1,7 @@
-"""Continuous connectivity: every required endpoint / family pair, probed every cycle, every result recorded.
+"""Continuous connectivity: every endpoint pings every other endpoint (full mesh, per family), every cycle, every result recorded.
 
-The matrix is the inventory's own endpoint policy (H1-H3 dual-stack, H4 IPv6 only): a family an endpoint does not have by design is
-not a row and is never probed.  Each cycle sends ONE echo request per row.  Every result -- pass, timeout, unreachable, or "the probe
+The endpoints are the inventory's hosts (H1-H3 dual-stack, H4 IPv6 only) plus the web server by its service addresses: a family an
+endpoint does not have by design is not a row and is never probed.  Each cycle sends ONE echo request per row.  Every result -- pass, timeout, unreachable, or "the probe
 itself could not run" -- becomes a timestamped sample in the row's ring and a line in the session log; a state change additionally
 produces a failure / recovery event.  Nothing is recorded only on transitions.
 """
@@ -34,11 +34,12 @@ class ConnectivityCollector(Collector):
 
     def setup(self) -> None:
         document = self._document if self._document is not None else inventory.load(self.config.inventory_path)
-        found = inventory.endpoints(document)
+        webserver = (self.config.webserver_name, self.config.webserver_ipv4, self.config.webserver_ipv6) if self.config.webserver_name else None
+        found = inventory.endpoints(document, webserver=webserver)
         self._endpoints = {endpoint.name: endpoint for endpoint in found}
         self._plan = inventory.probe_plan(found)
         self.store.set_probe_specs(self._plan)
-        self._pool = ThreadPoolExecutor(max_workers=max(2, len(self._plan)), thread_name_prefix="console-probe")
+        self._pool = ThreadPoolExecutor(max_workers=max(2, min(len(self._plan), 32)), thread_name_prefix="console-probe")
         self.emit("connectivity.plan", data={"rows": [{"source": s.source, "family": s.family, "destination": s.destination} for s in self._plan]})
 
     def teardown(self) -> None:
@@ -55,6 +56,9 @@ class ConnectivityCollector(Collector):
         for name, endpoint in self._endpoints.items():
             if self.stopping:
                 return
+            if endpoint.static:                          # fixed service addresses (web server): nothing to discover
+                self._addresses[name] = endpoint.static_addresses
+                continue
             try:
                 found = endpoint_adapter.discover(endpoint.container, runner=self._runner, timeout=self.config.command_timeout,
                                                   exclude_interface=self.config.endpoint_mgmt_interface)
@@ -81,9 +85,11 @@ class ConnectivityCollector(Collector):
         if not target_address:
             return m.ProbeSample(stamp, spec.key, spec.source, spec.family, spec.destination, source_address, "", False, None, "NO_TARGET_ADDRESS")
         try:
-            success, rtt, reason = endpoint_adapter.ping(self._endpoints[spec.source].container, target_address, spec.family,
+            source = self._endpoints[spec.source]
+            success, rtt, reason = endpoint_adapter.ping(source.container, target_address, spec.family,
                                                          runner=self._runner, wait=self.config.ping_wait_seconds,
-                                                         timeout=self.config.command_timeout)
+                                                         timeout=self.config.command_timeout,
+                                                         source=source_address)   # always the data-plane address: never the mgmt net
         except Exception:  # noqa: BLE001 - the probe failing to run is itself a recorded failure sample
             success, rtt, reason = False, None, "PROBE_ERROR"
         return m.ProbeSample(stamp, spec.key, spec.source, spec.family, spec.destination, source_address, target_address, success, rtt, reason)

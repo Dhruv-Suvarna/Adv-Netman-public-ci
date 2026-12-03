@@ -300,8 +300,9 @@ class ReadOnlySurfaceTests(UiTestCase):
             if isinstance(widget, (ttk.Button, tk.Button)):
                 self.assertFalse([word for word in forbidden if word in str(widget.cget("text")).lower()], widget.cget("text"))
         self.assertEqual(str(app.root.cget("menu")), "")                                             # no menu bar hiding an action either
-        nav = sorted(str(w.cget("text")) for w in self.walk(app.root) if isinstance(w, ttk.Button))
-        self.assertEqual(len(nav), 5)                                                                # the five navigation buttons, nothing else
+        self.assertEqual([w for w in self.walk(app.root) if isinstance(w, ttk.Button)], [])          # navigation is a drop-down, no buttons
+        self.assertEqual(list(app.screen_menu.cget("values")), list(app.nav.values()))               # the five screens, nothing else
+        self.assertEqual(len(app.nav), 5)
 
     def test_automation_view_shows_the_soak_without_any_promotion_action(self):
         app = self.app()
