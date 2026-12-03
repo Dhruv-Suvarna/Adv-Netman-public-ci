@@ -26,6 +26,7 @@ server nmas_human_mfa {
         update reply {
             Service-Type := NAS-Prompt-User
             Arista-AVPair := "shell:roles=network-admin"
+            Arista-AVPair += "shell:priv-lvl=15"
         }
     }
 }

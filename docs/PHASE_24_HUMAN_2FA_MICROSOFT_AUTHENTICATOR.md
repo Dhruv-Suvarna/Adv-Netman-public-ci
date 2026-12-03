@@ -115,7 +115,9 @@ and [NPS number-matching/TOTP behavior](https://learn.microsoft.com/en-us/entra/
    TOTP token. Disabled/locked users, invalid/expired/replayed OTPs, or either
    wrong factor produce rejection.
 7. On success FreeRADIUS returns Access-Accept with `Service-Type =
-   NAS-Prompt-User` and `Arista-AVPair = shell:roles=network-admin`.
+   NAS-Prompt-User`, `Arista-AVPair = shell:roles=network-admin` and
+   `Arista-AVPair = shell:priv-lvl=15` (EOS applies the level through
+   `aaa authorization exec default local group NMAS-HUMAN-MFA none`).
 8. EOS opens the SSH session.
 
 `Access-Challenge` is not required. Its EOS SSH behavior remains unproven and
