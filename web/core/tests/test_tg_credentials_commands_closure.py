@@ -39,7 +39,8 @@ from modules.device_credentials import FileSecretProvider, SecretProviderError, 
 FAKE_VALUE = "fake-Imported-value-83"
 CEOS_METHODS = {"precheck": "precheck", "validate": "validate", "status": "status", "checkpoint": "checkpoint", "stage1": "stage1",
                 "verify-logins": "verify", "stage2": "stage2", "confirm": "confirm", "persist": "persist", "replace": "replace",
-                "verify-positive": "verify_positive", "record-verification": "record_verification"}
+                "verify-positive": "verify_positive", "record-verification": "record_verification",
+                "reconcile": "reconcile", "reconcile-confirm": "reconcile_confirm"}
 LINUX_METHODS = {"stage-radius": "stage_radius", "install-module": "install_module", "precheck": "precheck", "backup": "backup",
                  "arm": "arm", "activate": "activate", "verify-machine-recovery": "verify_machine_recovery",
                  "verify-operational": "verify_operational", "verify-human": "verify_human", "finalize": "finalize", "status": "status"}

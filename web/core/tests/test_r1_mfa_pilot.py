@@ -714,6 +714,89 @@ class StagedApplyTests(PilotHarness):
         self.assertFalse(AuditEvent.objects.filter(event_type=AuditEventType.MFA_PILOT_STEP).exists())
 
 
+class ReconcileTests(PilotHarness):
+    """An already-active device that lacks an allowlisted reviewed line (the pre-14f783b fleet state)."""
+    EXEC = "aaa authorization exec default local group NMAS-HUMAN-MFA none"
+
+    def activate_then_drift(self, *, saved=True):
+        self.run_to_stage2()
+        self.assertTrue(self.runner.verify("post-stage2")["PASS"])
+        self.runner.confirm()
+        self.assertTrue(self.runner.persist()["ok"])
+        self.assertIn(self.EXEC, self.eos.running)
+        self.eos.running = [line for line in self.eos.running if line != self.EXEC]
+        if saved:
+            self.eos.startup = list(self.eos.running)
+        self.eos.sessions.clear()
+
+    def prove_human(self):
+        return PilotEvidence().record("verify:positive", ok=True, known=p.SecretSet(), at=self.clock(), actor="test")
+
+    def test_delta_returns_exactly_the_allowlisted_line_when_absent(self):
+        self.assertEqual(p.reconcile_delta(_staged().stage2, ""), [self.EXEC])
+
+    def test_delta_never_includes_a_present_or_secret_bearing_line(self):
+        staged = _staged()
+        self.assertEqual(p.reconcile_delta(staged.stage2, self.EXEC + "\n"), [])
+        self.assertFalse(any("<provider:" in line or "radius-server" in line for line in p.reconcile_delta(staged.stage2, "")))
+
+    def test_reconcile_arms_timer_and_confirm_persists_after_human_proof(self):
+        self.activate_then_drift()
+        armed = self.runner.reconcile()
+        self.assertEqual(armed["reconcile"]["lines"], [self.EXEC])
+        self.assertEqual(armed["timer"]["state"], p.TimerState.ARMED)
+        self.assertIn(f"configure session {p.reconcile_session('R1')} commit timer {p.COMMIT_TIMER}", self.inputs())
+        self.assertNotIn(self.EXEC, self.eos.startup)
+        self.prove_human()
+        done = self.runner.reconcile_confirm()
+        self.assertTrue(done["ok"], done)
+        self.assertIn(self.EXEC, self.eos.running)
+        self.assertIn(self.EXEC, self.eos.startup)
+        self.assertIsNone(self.eos.timer)
+        self.assertEqual(self.secrets_everywhere(), [])
+
+    def test_confirm_refused_without_human_proof_inside_the_timer(self):
+        self.activate_then_drift()
+        self.prove_human()                       # before arming: does not count
+        self.runner.reconcile()
+        with self.assertRaisesRegex(p.PilotError, "let the timer expire"):
+            self.runner.reconcile_confirm()
+        self.assertNotIn(self.EXEC, self.eos.startup)
+
+    def test_confirm_refused_when_timer_nearly_expired(self):
+        self.activate_then_drift()
+        self.runner.reconcile()
+        self.prove_human()
+        self.clock.now += p.COMMIT_TIMER_SECONDS
+        with self.assertRaisesRegex(p.PilotError, "refusing to confirm"):
+            self.runner.reconcile_confirm()
+
+    def test_refused_with_unsaved_configuration(self):
+        self.activate_then_drift(saved=False)
+        with self.assertRaisesRegex(p.PilotError, "unsaved configuration"):
+            self.runner.reconcile()
+        self.assertNotIn(f"configure session {p.reconcile_session('R1')}", self.inputs())
+
+    def test_refused_on_a_device_that_is_not_activated(self):
+        self.runner.validate()
+        with self.assertRaisesRegex(p.PilotError, "mfa_active"):
+            self.runner.reconcile()
+
+    def test_requires_the_approval_phrase(self):
+        self.activate_then_drift()
+        self.approval.return_value = "yes"
+        with self.assertRaisesRegex(p.PilotError, "Approval phrase"):
+            self.runner.reconcile()
+
+    def test_nothing_to_do_changes_nothing(self):
+        self.activate_then_drift()
+        self.eos.running.insert(len(self.eos.running) - 1, self.EXEC)
+        self.eos.startup = list(self.eos.running)
+        result = self.runner.reconcile()
+        self.assertEqual(result["next"], "nothing to reconcile")
+        self.assertNotIn(f"configure session {p.reconcile_session('R1')}", self.inputs())
+
+
 class HealthVerdictTests(SimpleTestCase):
     @staticmethod
     def report(*results, status="DEGRADED"):

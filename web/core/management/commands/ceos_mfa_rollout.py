@@ -14,7 +14,7 @@ from core.services.credentials.r1_pilot_runner import R1PilotRunner
 
 OPERATIONS = (
     "precheck", "validate", "status", "checkpoint", "stage1", "verify-logins",
-    "stage2", "confirm", "persist", "replace", "verify-positive", "record-verification",
+    "stage2", "confirm", "persist", "replace", "verify-positive", "record-verification", "reconcile", "reconcile-confirm",
 )
 
 
@@ -65,6 +65,10 @@ class Command(BaseCommand):
                 result = runner.verify_positive()
             elif operation == "record-verification":
                 result = runner.record_verification()
+            elif operation == "reconcile":
+                result = runner.reconcile()
+            elif operation == "reconcile-confirm":
+                result = runner.reconcile_confirm()
             else:
                 result = runner.replace(options["name"])
         except rollout.PilotError as exc:
