@@ -51,7 +51,7 @@ PILOT_DEVICE = "R1"
 PILOT_CONTAINER = "clab-srlceos01-R1"
 PILOT_MGMT_ADDRESS = "192.168.200.1"
 APPROVAL_PHRASE = "APPLY THE R1 2FA PILOT"
-REVIEWED_CANDIDATE_DIGEST = "43769c2e19ba0c491024540d69eaf40ab827ae0be95e641e415d38077139b88a"
+REVIEWED_CANDIDATE_DIGEST = "8156aa09bd78d94b7b2a330dee6051c8a8d81499ccc0d13e5253317a1779f5e0"
 REVIEWED_ORIGINAL_DIGEST = "148470d860acb4205d6ce74190737a5eb2db10311e96752266d284487af32693"
 STAGE1_SESSION = "NMAS-R1-2FA-STAGE1"
 STAGE2_SESSION = "R1-2FA-PILOT"
@@ -665,6 +665,23 @@ def rollback_pairing(staged: StagedCandidate, target: CeosMfaTarget | None = Non
 def diff_changed_lines(diff_output: str) -> list[str]:
     return [line for line in diff_output.splitlines()
             if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
+
+
+# --------------------------------------------------------------------------- reconcile (already-active devices)
+# Reviewed Stage-2 lines that may be applied to a device that already runs the activated candidate.  Only secret-free
+# AAA lines whose absence was proven harmful are listed; everything else still needs the staged rollout.
+RECONCILE_PREFIXES = ("aaa authorization exec default ",)
+
+
+def reconcile_session(device: str) -> str:
+    return f"NMAS-{device}-MFA-RECONCILE"
+
+
+def reconcile_delta(stage2_lines, config_text: str) -> list[str]:
+    """Allowlisted, secret-free reviewed lines that are absent verbatim from the running configuration."""
+    running = {line.rstrip() for line in config_text.splitlines()}
+    return [line for line in stage2_lines
+            if line.startswith(RECONCILE_PREFIXES) and "<provider:" not in line and line.rstrip() not in running]
 
 
 # --------------------------------------------------------------------------- commit timer

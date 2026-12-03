@@ -1,7 +1,7 @@
 """Operations for the reviewed R1 2FA pilot helper (``manage.py r1_mfa_pilot``).
 
 Read-only / non-persistent:  validate, status, verify-logins, verify-positive
-Mutating (approval + gates): checkpoint, stage1, stage2, confirm, replace
+Mutating (approval + gates): checkpoint, stage1, stage2, confirm, replace, reconcile, reconcile-confirm
 Metadata (approval + gates): record-verification (R1 policy row only; no device change)
 
 Every mutating operation first reads the operator's approval phrase from an
@@ -913,6 +913,67 @@ class R1PilotRunner:
         return self._record("persist", ok=ok, running_digest=digest, running_digest_after=after_digest,
                             startup_matches_running=p._normalized_config(startup) == p._normalized_config(after_config),
                             errors=result.errors)
+
+    # ---- reconcile (an already-active device lacks an allowlisted reviewed line; commit timer + human proof + persist)
+    def reconcile(self) -> dict:
+        self._require_device()
+        self._require_approval()
+        config, digest, sessions = self._state()
+        gates = self._gates(expected_digest=None, digest=digest, sessions=sessions)
+        users = set(p.local_usernames(config))
+        gates.check("mfa_active", p.ACTIVATION_MARKER in config and "admin" not in users and set(self.target.accounts) <= users,
+                    "device is not in the activated MFA state; use the staged rollout")
+        startup = self.t.show("show startup-config")
+        gates.check("startup_matches_running", p._normalized_config(startup) == p._normalized_config(config),
+                    "unsaved configuration is present and would be persisted by reconcile-confirm")
+        self._enforce(gates)
+        delta = p.reconcile_delta(self.deps.candidate().stage2, config)
+        if not delta:
+            return {"reconcile": self._record("reconcile-noop", ok=True, running_digest=digest), "next": "nothing to reconcile"}
+        session = p.reconcile_session(self.device)
+        armed_at = self.deps.clock()
+        opened, committed = self._two_phase(session, delta, p.SecretSet(), f"configure session {session} commit timer {p.COMMIT_TIMER}")
+        after_config, after, after_sessions = self._state()
+        present = {line.rstrip() for line in after_config.splitlines()}
+        armed = committed is not None and committed.clean and all(line in present for line in delta)
+        record = self._record("reconcile-armed", ok=armed, at=armed_at, lines=delta, running_digest_before=digest,
+                              running_digest_after=after, commit_timer=p.COMMIT_TIMER,
+                              parser_errors=opened.errors + (committed.errors if committed else []),
+                              session_state=(after_sessions.get(session) or {}).get("state"))
+        if not armed:
+            raise p.PilotError(f"Reconcile was not armed (session aborted or rejected); {self.device} is unchanged.")
+        return {"reconcile": record, "timer": self._reconcile_timer(record),
+                "next": "Run `verify-positive`; run `reconcile-confirm` only if it passes, otherwise let the timer expire."}
+
+    def _reconcile_timer(self, armed: dict) -> dict:
+        config, _, sessions = self._state()
+        return p.timer_state(sessions=sessions, config_text=config, armed_at=armed["at"], confirmed_at=None, now=self.deps.clock(),
+                             stage2_session=p.reconcile_session(self.device), activation_marker=armed["lines"][0])
+
+    def reconcile_confirm(self) -> dict:
+        self._require_device()
+        self._require_approval()
+        armed = self.deps.evidence.latest("reconcile-armed", ok=True)
+        if armed is None:
+            raise p.PilotError("No armed reconcile commit timer is recorded.")
+        timer = self._reconcile_timer(armed)
+        if timer["state"] != p.TimerState.ARMED or timer["remaining_seconds"] < p.CONFIRM_SAFETY_MARGIN_SECONDS:
+            raise p.PilotError(f"Timer is {timer['state']} ({timer['remaining_seconds']}s left); refusing to confirm.")
+        if self.deps.evidence.latest("verify:positive", ok=True, since=armed["at"]) is None:
+            raise p.PilotError("No passing verify-positive during this timer; let the timer expire (automatic rollback).")
+        session = p.reconcile_session(self.device)
+        result = self.t.run([f"configure session {session} commit"])
+        config, digest, sessions = self._state()
+        present = {line.rstrip() for line in config.splitlines()}
+        confirmed = result.clean and all(line in present for line in armed["lines"]) and not p.open_sessions(sessions)
+        saved, errors = False, list(result.errors)
+        if confirmed:
+            written = self.t.run(["write memory"])
+            startup = self.t.show("show startup-config")
+            errors += written.errors
+            saved = written.clean and p._normalized_config(startup) == p._normalized_config(config)
+        return self._record("reconcile-persisted", ok=confirmed and saved, lines=armed["lines"], running_digest_after=digest,
+                            confirmed=confirmed, startup_matches_running=saved, errors=errors)
 
     # ---- replace (restore a checkpoint)
     def replace(self, name: str) -> dict:

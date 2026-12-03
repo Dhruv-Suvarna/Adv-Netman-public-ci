@@ -349,12 +349,12 @@ def render_ceos_radius_totp_candidate(policy, credentials) -> MfaCandidate:
         f"ip radius source-interface {policy.radius_source_interface}",
         "aaa authentication login console local",
         f"aaa authentication login default local group {RADIUS_GROUP}",
-        # EOS applies a local username's configured initial privilege only
-        # when local EXEC authorization is selected. ``none`` is the
-        # deliberate fallback for already-authenticated non-local human users;
-        # command authorization below still enforces their RADIUS-supplied
-        # role. Without this line a privilege-15 local account starts at 1.
-        "aaa authorization exec default local none",
+        # EOS sets the initial privilege only via EXEC authorization: ``local``
+        # for local accounts, the RADIUS group for the human's Access-Accept
+        # ``shell:priv-lvl`` (else both start at 1); ``none`` leaves a user
+        # without that attribute at 1. Command authorization below still
+        # enforces the RADIUS role (lab-proven: CREDENTIAL_INCIDENT_REMEDIATION).
+        f"aaa authorization exec default local group {RADIUS_GROUP} none",
         "aaa authorization commands all default local",
         "management ssh",
         "   authentication protocol password",
