@@ -56,6 +56,25 @@ recovery-access, fresh-login, human-MFA, health, and persistence gates. The
 legacy shared cEOS account and Linux root-password retirement remain separate
 operator-approved production changes.
 
+### Reconciling an already-activated device
+
+`stage2` applies the candidate only to a device that still has the legacy
+`admin` account, so a device that was activated before a reviewed line was added
+uses `ceos_mfa_rollout reconcile` instead. It applies only allowlisted,
+secret-free reviewed lines (`r1_pilot.RECONCILE_PREFIXES`, today only the EXEC
+authorization list) that are absent from the running configuration. It refuses
+unless the device is in the activated state, has no unsaved configuration,
+passes the usual gates (reviewed digest, sessions, protected references,
+infrastructure, reachability) and the operator types the approval phrase.
+
+```text
+manage.py ceos_mfa_rollout reconcile --device R1          # session + 10-minute commit timer (auto-rollback)
+manage.py ceos_mfa_rollout verify-positive --device R1    # owner: one real password+TOTP login, privilege 15
+manage.py ceos_mfa_rollout reconcile-confirm --device R1  # only with a passing verify-positive inside the timer; commits + write memory
+```
+
+If verification does not pass, do nothing: EOS reverts the session when the timer expires.
+
 ## Shared-credential path removal
 
 Managed cEOS inventory entries now require a dedicated username and protected

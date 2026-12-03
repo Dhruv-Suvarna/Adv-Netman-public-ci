@@ -667,6 +667,23 @@ def diff_changed_lines(diff_output: str) -> list[str]:
             if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
 
 
+# --------------------------------------------------------------------------- reconcile (already-active devices)
+# Reviewed Stage-2 lines that may be applied to a device that already runs the activated candidate.  Only secret-free
+# AAA lines whose absence was proven harmful are listed; everything else still needs the staged rollout.
+RECONCILE_PREFIXES = ("aaa authorization exec default ",)
+
+
+def reconcile_session(device: str) -> str:
+    return f"NMAS-{device}-MFA-RECONCILE"
+
+
+def reconcile_delta(stage2_lines, config_text: str) -> list[str]:
+    """Allowlisted, secret-free reviewed lines that are absent verbatim from the running configuration."""
+    running = {line.rstrip() for line in config_text.splitlines()}
+    return [line for line in stage2_lines
+            if line.startswith(RECONCILE_PREFIXES) and "<provider:" not in line and line.rstrip() not in running]
+
+
 # --------------------------------------------------------------------------- commit timer
 class TimerState:
     NOT_ARMED = "NOT_ARMED"
