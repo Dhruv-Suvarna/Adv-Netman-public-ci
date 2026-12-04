@@ -22,7 +22,7 @@ from core.services.credentials import linux_mfa as lm
 from core.services.credentials import mfa
 from core.services.credentials.linux_mfa_runner import (
     CEOS_POSITIVE_EVIDENCE_STEP, Dependencies, LinuxMfaRunner,
-    normalize_ospf_v4_neighbors, normalize_ospf_v6_neighbors, ospf_adjacencies_healthy,
+    normalize_addresses, normalize_ospf_v4_neighbors, normalize_ospf_v6_neighbors, ospf_adjacencies_healthy,
 )
 from core.services.credentials.r1_pilot import PilotError, SecretSet
 from core.services.credentials.r1_pilot_runner import PilotEvidence
@@ -56,6 +56,26 @@ def v6_neighbors(*, neighbor_id="192.0.2.1", interface="Vlan10", state="Full",
 
 def v6_interfaces(*, interface="Vlan10", area="0.0.0.0"):
     return {interface: {"areaId": area, "pendingLsaLsUpdateCount": 99}}
+
+
+def ip_addr(valid=2371649, preferred=384449, local="2001:db8:254:90:6c48:caff:fe12:adb0", deprecated=False):
+    addr = {"family": "inet6", "local": local, "prefixlen": 64, "scope": "global", "dynamic": True,
+            "valid_life_time": valid, "preferred_life_time": preferred}
+    if deprecated:
+        addr["deprecated"] = True
+    return json.dumps([{"ifindex": 5, "ifname": "eth4", "operstate": "UP", "addr_info": [addr]}])
+
+
+class StableAddressNormalizationTests(TestCase):
+    def test_slaac_lifetime_countdown_produces_the_same_address_digest(self):
+        self.assertEqual(normalize_addresses(ip_addr()), normalize_addresses(ip_addr(valid=2371500, preferred=384300)))
+
+    def test_changed_address_or_deprecation_still_changes_the_digest(self):
+        self.assertNotEqual(normalize_addresses(ip_addr()), normalize_addresses(ip_addr(local="2001:db8:254:90::99")))
+        self.assertNotEqual(normalize_addresses(ip_addr()), normalize_addresses(ip_addr(deprecated=True)))
+
+    def test_unparseable_output_is_compared_verbatim(self):
+        self.assertEqual(normalize_addresses("not json"), "not json")
 
 
 class StableOspfNormalizationTests(TestCase):
