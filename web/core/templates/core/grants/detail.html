@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block title %}{{ grant.grant_id }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ grant.grant_id }} <span class="badge badge--{{ tone }}">{{ state }}</span></h1>
+  <p><a href="{% url 'core:grant_list' %}">&larr; Delegated grants</a></p>
+  {% if notice %}<p class="alert alert--info" role="status">{{ notice }}</p>{% endif %}
+</div>
+<div class="card-grid">
+  <div class="card"><h3>Scope</h3><table class="data-table"><tbody>
+    <tr><th>Owner (approver)</th><td>{{ grant.owner }}</td></tr>
+    <tr><th>Executor (on the owner's behalf)</th><td>{{ grant.executor }}</td></tr>
+    <tr><th>Operation</th><td><code>{{ grant.operation }}</code></td></tr>
+    <tr><th>Devices</th><td>{{ grant.devices|join:", " }}</td></tr>
+    <tr><th>Exact permitted lines</th><td>{% for line in grant.permitted_lines %}<code>{{ line }}</code><br>{% endfor %}</td></tr>
+    <tr><th>Verification</th><td>{{ grant.verification }}</td></tr>
+    <tr><th>Reason</th><td>{{ grant.reason }}</td></tr>
+    <tr><th>Window (UTC)</th><td>{{ grant.not_before|date:"Y-m-d H:i:s" }} &rarr; {{ grant.expires_at|date:"Y-m-d H:i:s" }}</td></tr>
+    <tr><th>Device changes</th><td>{{ used }} / {{ grant.max_uses }}</td></tr>
+    <tr><th>Scope digest</th><td><code>{{ grant.scope_digest }}</code></td></tr>
+    {% if grant.revoked_at %}<tr><th>Revoked</th><td>{{ grant.revoked_at|date:"Y-m-d H:i:s" }} by {{ grant.revoked_by }} ({{ grant.revoke_reason }})</td></tr>{% endif %}
+  </tbody></table>
+  {% if actions.approve and not grant.revoked_at %}
+  <form method="post" action="{% url 'core:grant_revoke' grant.pk %}">{% csrf_token %}
+    <p><label>Reason <input type="text" name="reason" maxlength="200" size="40"></label> <button class="btn btn--danger" type="submit">Revoke</button></p>
+  </form>{% endif %}</div>
+  <div class="card"><h3>Uses</h3><table class="data-table"><thead><tr><th>At (UTC)</th><th>Device</th><th>Step</th><th>Executor</th><th>Result</th></tr></thead><tbody>
+  {% for use in uses %}<tr><td>{{ use.at|date:"Y-m-d H:i:s" }}</td><td>{{ use.device }}</td><td>{{ use.step }}</td><td>{{ use.executor }}</td>
+    <td>{% if use.admitted %}<span class="badge badge--success">admitted</span>{% else %}<span class="badge badge--danger">refused</span> {{ use.codes|join:", " }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5">Not used yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="card" style="margin-top:16px;"><h3>Audit trail</h3><table class="data-table"><tbody>
+{% for e in events %}<tr><td>{{ e.created_at|date:"Y-m-d H:i:s" }}</td><td>{{ e.actor }}</td><td>{{ e.outcome }}</td><td>{{ e.summary }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

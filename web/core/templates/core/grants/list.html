@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}Delegated change grants{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Delegated change grants</h1>
+  <p><a href="{% url 'core:automation_landing' %}">&larr; Automation</a></p>
+  <p>An owner approves an exact change once: which automation executor may run which operation, on which devices, with which exact configuration lines, how it is verified inside its rollback timer, for how long and how many times. The executor then runs it unattended <em>on the owner's behalf</em>; every use and refusal is recorded below and in the audit log. A grant is never an independent approval: identity verification, management-path approval and observation authorization keep their own separation of duties.</p>
+  {% if actions.approve %}<p><a class="btn btn--primary" href="{% url 'core:grant_issue' %}">Issue a grant</a></p>{% else %}<p><em>Issuing a grant needs the Approver role.</em></p>{% endif %}
+</div>
+<div class="card"><table class="data-table"><thead><tr><th>Grant</th><th>State</th><th>Owner &rarr; executor</th><th>Operation</th><th>Devices</th><th>Verification</th><th>Uses</th><th>Expires (UTC)</th></tr></thead><tbody>
+{% for row in rows %}<tr>
+  <td><a href="{% url 'core:grant_detail' row.grant.pk %}">{{ row.grant.grant_id }}</a></td>
+  <td><span class="badge badge--{{ row.tone }}">{{ row.state }}</span></td>
+  <td>{{ row.grant.owner }} &rarr; {{ row.grant.executor }}</td><td><code>{{ row.grant.operation }}</code></td>
+  <td>{{ row.grant.devices|join:", " }}</td><td>{{ row.grant.verification }}</td><td>{{ row.used }} / {{ row.grant.max_uses }}</td>
+  <td>{{ row.grant.expires_at|date:"Y-m-d H:i:s" }}</td></tr>
+{% empty %}<tr><td colspan="8">No grant has been issued.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

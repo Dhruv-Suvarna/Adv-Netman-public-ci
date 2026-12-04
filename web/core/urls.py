@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, commissioning_views, decommission_views, infrastructure_views, lifecycle_views, maintenance_views, management_views, test_governance_views, troubleshooting_urls, views, ztp_views
+from . import auth_views, commissioning_views, grant_views, decommission_views, infrastructure_views, lifecycle_views, maintenance_views, management_views, test_governance_views, troubleshooting_urls, views, ztp_views
 
 app_name = "core"
 
@@ -18,6 +18,10 @@ urlpatterns = [
     # V2 Maintenance Mode.  GET pages are read-only and contact no device.  The POSTs change application state (request,
     # approve, cancel) or QUEUE a device-contacting step for the worker (readiness evaluation, entry, restore): the website
     # never drains or restores a device itself.
+    path("automation/delegated-grants/", grant_views.grant_list, name="grant_list"),
+    path("automation/delegated-grants/new/", grant_views.grant_issue, name="grant_issue"),
+    path("automation/delegated-grants/<int:pk>/", grant_views.grant_detail, name="grant_detail"),
+    path("automation/delegated-grants/<int:pk>/revoke/", grant_views.grant_revoke, name="grant_revoke"),
     path("automation/maintenance/", maintenance_views.maintenance_list, name="maintenance_list"),
     path("automation/maintenance/new/", maintenance_views.maintenance_request, name="maintenance_request"),
     path("automation/maintenance/<str:record_id>/", maintenance_views.maintenance_detail, name="maintenance_detail"),
