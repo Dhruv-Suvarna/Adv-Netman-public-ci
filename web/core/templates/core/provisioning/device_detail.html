@@ -52,7 +52,14 @@
       <input type="hidden" name="expected_version" value="{{ device.version }}">
       <input class="form-control" type="text" name="observation_id" placeholder="observation # (authenticated session)" aria-label="Observation" inputmode="numeric" autocomplete="off" required>
       <button type="submit" class="btn">Verify identity from observation</button>
-    </form>{% endif %}
+    </form>
+    {% if device.platform == "ubuntu_frr" and device.identity_state == "VERIFIED" %}
+    <form method="post" action="{% url 'core:managed_device_rotate_host_key' device.device_id %}" style="margin-top:8px;">{% csrf_token %}
+      <input type="hidden" name="expected_version" value="{{ device.version }}">
+      <input class="form-control" type="text" name="new_host_key" placeholder="enrolled SHA256:… (inventory ssh_host_key)" aria-label="New host key" autocomplete="off" required>
+      <input class="form-control" type="text" name="evidence_digest" placeholder="validated evidence SHA-256" aria-label="Evidence digest" autocomplete="off" required>
+      <button type="submit" class="btn">Rotate verified host key (enrolled key only)</button>
+    </form>{% endif %}{% endif %}
   </div>
 </div>
 

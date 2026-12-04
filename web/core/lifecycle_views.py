@@ -167,6 +167,15 @@ def managed_device_verify_identity(request, device_id):
     return _back(device.get_absolute_url(), result)
 
 
+@require_POST
+def managed_device_rotate_host_key(request, device_id):
+    device = _device_or_404(device_id)
+    result = lifecycle.rotate_host_key(device, request.POST.get("new_host_key", "").strip(),
+                                       evidence_digest=request.POST.get("evidence_digest", "").strip().lower(),
+                                       actor=_actor(request), expected_version=_version(request))
+    return _back(device.get_absolute_url(), result)
+
+
 # --- attachments ----------------------------------------------------------------------------------------------------------------
 @require_POST
 def managed_device_attachment_add(request, device_id):

@@ -225,6 +225,7 @@ MUTATION_ROUTES: dict[str, Action] = {
     "managed_device_attachment_approve": Action.APPROVE,
     "managed_device_attachment_revoke": Action.APPROVE,
     "managed_device_verify_identity": Action.APPROVE,
+    "managed_device_rotate_host_key": Action.APPROVE,
     "bootstrap_authorization_approve": Action.APPROVE,
     "bootstrap_authorization_revoke": Action.APPROVE,
     "managed_device_netbox_compare": Action.VALIDATE,
