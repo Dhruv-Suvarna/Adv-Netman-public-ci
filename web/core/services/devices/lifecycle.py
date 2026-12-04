@@ -626,6 +626,58 @@ def _identity_mismatches(device, claims: dict) -> list[dict]:
     return found
 
 
+def rotate_host_key(device, new_host_key: str, *, evidence_digest: str, actor: str, expected_version=None,
+                    inventory: dict | None = None) -> LifecycleResult:
+    """Replace a VERIFIED Ubuntu/FRR device's verified SSH host key after a rebuild regenerated it.
+
+    The new key must already be enrolled through the platform's enrollment route (the reviewed inventory.yml
+    ``network_devices.<device>.ssh_host_key``, validated by the enroller with host_key_pin_check against collected evidence),
+    and ``evidence_digest`` must name that evidence.  Only an independent human may rotate (never an automation principal or
+    a delegated executor).  The previous key is kept in the immutable event; observations and paths are never edited (stale
+    management paths are revoked and re-registered through core.services.management.paths)."""
+    from django.conf import settings
+    import re
+
+    action = "ROTATE_HOST_KEY"
+    principal = actor.strip().lower()
+    automated = (not principal or principal.startswith(("source:", "system:"))
+                 or actor in getattr(settings, "NMAS_AUTOMATION_ACTORS", ()) or actor in getattr(settings, "NMAS_DELEGATED_EXECUTORS", ()))
+    try:
+        with transaction.atomic():
+            fresh = _locked(device, expected_version)
+            if automated:
+                raise _Refused([blocker("ACTOR_NOT_AUTHORIZED", action=action, reason="NOT_INDEPENDENT_HUMAN")])
+            if fresh.platform != models.Platform.UBUNTU_FRR:
+                raise _Refused([blocker("HOST_KEY_ROTATION_UNSUPPORTED", reason="enrollment route is a management path")])
+            if fresh.identity_state != I.VERIFIED or not fresh.verified_host_key:
+                raise _Refused([blocker("IDENTITY_NOT_VERIFIED")])
+            if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", new_host_key or "") or new_host_key == fresh.verified_host_key:
+                raise _Refused([blocker("HOST_KEY_INVALID")])
+            if not re.fullmatch(r"[0-9a-f]{64}", evidence_digest or ""):
+                raise _Refused([blocker("ENROLLMENT_EVIDENCE_REQUIRED")])
+            if inventory is None:
+                from ..health import inventory as health_inventory
+                inventory = health_inventory.load_inventory()
+            enrolled = str((((inventory.get("network_devices") or {}).get(fresh.name)) or {}).get("ssh_host_key") or "")
+            if enrolled != new_host_key:
+                raise _Refused([blocker("HOST_KEY_NOT_ENROLLED", reason="inventory ssh_host_key differs")])
+            conflicts = identity.identity_conflicts(serial="", mac="", host_key=new_host_key, exclude_pk=fresh.pk)
+            if conflicts:
+                raise _Refused(conflicts)
+            previous = fresh.verified_host_key
+            _write(fresh, verified_host_key=new_host_key, identity_verified_at=timezone.now(), identity_verified_by=actor[:150])
+            event = events.record(fresh, action, Outcome.ADVANCED, actor=actor, from_state=fresh.lifecycle_state,
+                                  to_state=fresh.lifecycle_state,
+                                  evidence={"previous_host_key": previous, "new_host_key": new_host_key,
+                                            "enrollment": "inventory.yml network_devices.ssh_host_key",
+                                            "evidence_digest": evidence_digest})
+            return LifecycleResult(fresh, True, action, [], event, changed=True)
+    except _Refused as refusal:
+        return _refused(device, action, refusal.blockers, actor=actor, actor_kind=HUMAN)
+    except IntegrityError:
+        return _refused(device, action, [blocker("IDENTITY_CONFLICT")], actor=actor, actor_kind=HUMAN)
+
+
 def record_observation(device, *, kind: str, source: str, actor: str, actor_kind: str = AUTOMATION, claims: dict | None = None,
                        upstream_device: str = "", upstream_interface: str = "", local_interface: str = "", observed_at=None,
                        correlation_id: str = "") -> LifecycleResult:
