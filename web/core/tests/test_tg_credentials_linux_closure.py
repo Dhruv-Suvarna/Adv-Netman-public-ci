@@ -202,7 +202,21 @@ def ssh_client(output=b"nmas-automation\n", connect_error=None):
     return client
 
 
-class SshLoginTests(SimpleTestCase):
+TEST_PIN = "SHA256:" + "A" * 43
+
+
+class PinnedHostKeyFixture:
+    """The probes now refuse to authenticate without an authoritative pin and a matching presented key."""
+
+    def setUp(self):
+        super().setUp()
+        from core.services.credentials import pinned_ssh
+        for name, value in (("authoritative_pin", TEST_PIN), ("check_transport", TEST_PIN)):
+            patcher = mock.patch.object(pinned_ssh, name, return_value=value)
+            patcher.start(); self.addCleanup(patcher.stop)
+
+
+class SshLoginTests(PinnedHostKeyFixture, SimpleTestCase):
     def test_ssh_key_and_password_logins_accept_the_expected_identity(self):
         client = ssh_client()
         with mock.patch("paramiko.SSHClient", return_value=client), mock.patch.object(lm, "load_ssh_private_key", return_value="key"):
