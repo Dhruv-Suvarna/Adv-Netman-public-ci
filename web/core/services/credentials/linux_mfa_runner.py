@@ -262,7 +262,10 @@ class LinuxMfaRunner:
             "identity": route.get("username", ""), "ssh_key_ref": route.get("ssh_key_ref", ""),
         }
 
-    def precheck(self) -> dict:
+    def precheck(self, *, reapply: bool = False) -> dict:
+        """``reapply`` re-runs the reviewed transaction on a device that is already LIVE_VERIFIED (same timer, backup and proofs):
+        the Phase 26B accounts must then be PRESENT, and the backup records only accounts that do not yet exist, so an automatic
+        rollback restores the previous files and never deletes an account that existed before the window."""
         candidate = lm.reviewed_candidate(self.target)
         inspect = self.deps.runner(["docker", "inspect", "-f", "{{.State.Running}}", self.target.container],
                                    capture_output=True, text=True, timeout=15, check=False)
@@ -290,7 +293,9 @@ class LinuxMfaRunner:
             )),
             "radius_client_staged": bool(radius_stage),
             "ceos_mfa_regression_after_radius_change": bool(r1_regression),
-            "phase26b_accounts_absent": users.returncode == 2 and not _clean_output(users),
+            **({"reapply_policy_live_verified": self._policy_live_verified(),
+                "reapply_accounts_present": self._accounts_present(users)} if reapply else
+               {"phase26b_accounts_absent": users.returncode == 2 and not _clean_output(users)}),
             "health": reads["health"], "nsot": reads["nsot"], "config_retrieval": reads["config_retrieval"],
             "identity_routing": reads["identity"] == lm.SERVICE_USERNAME and reads["ssh_key_ref"] == self.target.service_key_ref,
             "frr_network_state_readable": not operations["errors"],
@@ -306,6 +311,14 @@ class LinuxMfaRunner:
         }
         self._record("linux-precheck", ok=result["PASS"], **result)
         return result
+
+    def _policy_live_verified(self) -> bool:
+        policy = DeviceLoginMfaPolicy.objects.filter(device_name=self.device).first()
+        return bool(policy and policy.enforcement_state == MfaEnforcementState.LIVE_VERIFIED)
+
+    def _accounts_present(self, users) -> bool:
+        found = {line.split(":", 1)[0] for line in _clean_output(users).splitlines() if line}
+        return {lm.HUMAN_USERNAME, lm.SERVICE_USERNAME, self.target.breakglass_username} <= found
 
     def stage_radius(self) -> dict:
         from monitoring.human_mfa import render_radius_clients

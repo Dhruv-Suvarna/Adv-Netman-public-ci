@@ -406,12 +406,12 @@ class LinuxMfaDependencyTests(TestCase):
 
         return fake, calls
 
-    def run_precheck(self, state):
+    def run_precheck(self, state, *, users=None, reapply=False):
         self.evidence.latest.return_value = {"at": 10.0}
         self.runner.deps.runner = mock.MagicMock(return_value=completed(stdout="true\n"))
         with mock.patch.object(self.runner, "_dependency_state", return_value=state), \
              mock.patch.object(self.runner, "_container", side_effect=[
-                 completed(stdout="0\n"), completed(), completed(rc=2, stdout=""),
+                 completed(stdout="0\n"), completed(), users or completed(rc=2, stdout=""),
              ]), \
              mock.patch.object(self.runner, "_reads", return_value={
                  "health": True, "health_status": "HEALTHY", "health_blocking": [],
@@ -426,7 +426,38 @@ class LinuxMfaDependencyTests(TestCase):
                  supported=True, blockers=[], digest="a" * 64,
              )), \
              mock.patch.object(PilotEvidence, "latest", return_value={"ok": True}):
-            return self.runner.precheck()
+            return self.runner.precheck(reapply=True) if reapply else self.runner.precheck()
+
+    PRESENT = "nmas-admin:x:1001:1001::/home/nmas-admin:/bin/bash\nnmas-automation:x:1002:1002::/home/nmas-automation:/bin/bash\n" \
+              "r3-breakglass:x:1003:1003::/home/r3-breakglass:/bin/bash\n"
+
+    def test_reapply_precheck_requires_present_accounts_and_a_live_verified_policy(self):
+        with mock.patch.object(self.runner, "_policy_live_verified", return_value=True):
+            result = self.run_precheck(self.satisfied_state(), users=completed(rc=0, stdout=self.PRESENT), reapply=True)
+        self.assertTrue(result["PASS"], result["failures"])
+        self.assertNotIn("phase26b_accounts_absent", result["checks"])
+        self.assertTrue(result["checks"]["reapply_accounts_present"])
+
+    def test_reapply_precheck_refuses_a_device_that_was_never_activated(self):
+        with mock.patch.object(self.runner, "_policy_live_verified", return_value=False):
+            result = self.run_precheck(self.satisfied_state(), users=completed(rc=2, stdout=""), reapply=True)
+        self.assertFalse(result["PASS"])
+        self.assertEqual(set(result["failures"]) & {"reapply_policy_live_verified", "reapply_accounts_present"},
+                         {"reapply_policy_live_verified", "reapply_accounts_present"})
+
+    def test_a_normal_precheck_still_requires_absent_accounts(self):
+        result = self.run_precheck(self.satisfied_state(), users=completed(rc=0, stdout=self.PRESENT))
+        self.assertIn("phase26b_accounts_absent", result["failures"])
+
+    def test_backup_manifest_lists_only_accounts_that_do_not_exist_yet(self):
+        import subprocess, sys, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "backup"
+            done = subprocess.run([sys.executable, "-c", lm.BACKUP_PROGRAM, str(root), "[]", "root"], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            manifest = json.loads((root / "manifest.json").read_text())
+        self.assertNotIn("root", manifest["created_users"])                # an existing account is never removed by rollback
+        self.assertEqual(manifest["created_users"], [u for u in ("nmas-admin", "nmas-automation") if u in manifest["created_users"]])
 
     def test_sudo_absent_is_detected_and_install_path_adds_only_sudo(self):
         state = self.satisfied_state(sudo_package_installed=False, visudo_available=False, visudo_executable=False)

@@ -47,6 +47,9 @@ class FakeClient:
     def exec_command(self, command, timeout=None):
         return None, FakeStream(self.banner), None
 
+    def get_transport(self):
+        return None
+
     def close(self):
         self.closed += 1
 
@@ -64,7 +67,21 @@ class TerminalTests(SimpleTestCase):
             rr.tty_approval_reader()
 
 
-class LoginTests(SimpleTestCase):
+TEST_PIN = "SHA256:" + "A" * 43
+
+
+class PinnedHostKeyFixture:
+    """The probes now refuse to authenticate without an authoritative pin and a matching presented key."""
+
+    def setUp(self):
+        super().setUp()
+        from core.services.credentials import pinned_ssh
+        for name, value in (("authoritative_pin", TEST_PIN), ("check_transport", TEST_PIN)):
+            patcher = mock.patch.object(pinned_ssh, name, return_value=value)
+            patcher.start(); self.addCleanup(patcher.stop)
+
+
+class LoginTests(PinnedHostKeyFixture, SimpleTestCase):
     def test_paramiko_login_returns_the_privilege_banner_of_an_accepted_login(self):
         client = FakeClient()
         with mock.patch.object(paramiko, "SSHClient", return_value=client):
@@ -162,4 +179,4 @@ class ReadPathAndTargetTests(TestCase):
         deps = rr.dependencies_for(target)
         with mock.patch.object(rr, "paramiko_login", return_value={"login": rr.REJECT}) as login:
             self.assertEqual(deps.ssh_login("nmas-automation", FAKE_PASSWORD), {"login": rr.REJECT})
-        login.assert_called_once_with("nmas-automation", FAKE_PASSWORD, address=target.management_address)
+        login.assert_called_once_with("nmas-automation", FAKE_PASSWORD, address=target.management_address, device=target.device)

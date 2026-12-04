@@ -103,15 +103,22 @@ def tty_human_factor_reader() -> tuple[str, str]:
     return password, otp
 
 
-def paramiko_login(username: str, password: str, *, address: str = p.PILOT_MGMT_ADDRESS) -> dict:
-    """One fresh SSH password login with a redacted exact privilege result."""
+def paramiko_login(username: str, password: str, *, address: str = p.PILOT_MGMT_ADDRESS, device: str = "R1") -> dict:
+    """One fresh SSH password login with a redacted exact privilege result; the host key must equal the device's pin."""
     import paramiko
 
+    from .pinned_ssh import HostKeyPinError, authoritative_pin, check_transport, pinned_policy
+
+    try:
+        expected = authoritative_pin(device)
+    except HostKeyPinError as exc:
+        return {"login": f"ERROR {exc.code}"}
     client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client.set_missing_host_key_policy(pinned_policy(expected))
     try:
         client.connect(address, username=username, password=password, look_for_keys=False, allow_agent=False,
                        timeout=15, auth_timeout=20, banner_timeout=15)
+        check_transport(client.get_transport(), expected)
         _, stdout, _ = client.exec_command("show privilege", timeout=15)
         text = " ".join(stdout.read().decode(errors="replace").split())
         level = p.parse_privilege_level(text)
@@ -119,14 +126,16 @@ def paramiko_login(username: str, password: str, *, address: str = p.PILOT_MGMT_
                 "privilege": "PASS" if level == 15 else "FAIL"}
     except paramiko.AuthenticationException:
         return {"login": REJECT}
+    except HostKeyPinError as exc:
+        return {"login": f"ERROR {exc.code}"}
     except Exception as exc:  # noqa: BLE001 - connection details are never echoed
-        return {"login": f"ERROR {exc.__class__.__name__}"}
+        return {"login": "ERROR HOST_KEY_MISMATCH" if "HOST_KEY_MISMATCH" in str(exc) else f"ERROR {exc.__class__.__name__}"}
     finally:
         client.close()
 
 
 def single_password_login(username: str, password: str, *, address: str = p.PILOT_MGMT_ADDRESS, port: int = 22,
-                          command: str = "show privilege") -> dict:
+                          command: str = "show privilege", device: str = "R1") -> dict:
     """EXACTLY ONE SSH password authentication (no keyboard-interactive fallback, no retry, no
     keys/agent), then one read-only command.  Distinguishes an unreachable R1 (nothing was
     sent) from a rejected login, and a refused command after a successful login."""
@@ -134,6 +143,12 @@ def single_password_login(username: str, password: str, *, address: str = p.PILO
 
     import paramiko
 
+    from .pinned_ssh import HostKeyPinError, authoritative_pin, check_transport
+
+    try:
+        expected = authoritative_pin(device)
+    except HostKeyPinError as exc:
+        return {"login": "UNREACHABLE", "stage": "host-key", "error": exc.code}
     try:
         sock = socket.create_connection((address, port), timeout=15)
     except OSError as exc:
@@ -144,6 +159,10 @@ def single_password_login(username: str, password: str, *, address: str = p.PILO
             transport.start_client(timeout=15)
         except Exception as exc:  # noqa: BLE001
             return {"login": "UNREACHABLE", "stage": "handshake", "error": exc.__class__.__name__}
+        try:
+            check_transport(transport, expected)          # the human's factors are never sent to an unpinned peer
+        except HostKeyPinError as exc:
+            return {"login": "UNREACHABLE", "stage": "host-key", "error": exc.code}
         try:
             transport.auth_password(username, password, fallback=False)
         except paramiko.AuthenticationException:
@@ -252,10 +271,11 @@ def dependencies_for(target: p.CeosMfaTarget) -> PilotDependencies:
         evidence=PilotEvidence(device=target.device),
         candidate=lambda: reviewed_candidate(target),
         reachable=lambda: p.management_reachable(target.management_address),
-        ssh_login=lambda username, password: paramiko_login(username, password, address=target.management_address),
+        ssh_login=lambda username, password: paramiko_login(username, password, address=target.management_address,
+                                                            device=target.device),
         nmas_reads=lambda: nmas_read_paths(target.device),
         human_login=lambda username, password: single_password_login(
-            username, password, address=target.management_address),
+            username, password, address=target.management_address, device=target.device),
         approval=lambda: tty_approval_reader(target.approval_phrase),
     )
 
