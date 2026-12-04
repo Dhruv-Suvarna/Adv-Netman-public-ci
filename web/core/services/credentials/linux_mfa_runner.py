@@ -35,6 +35,26 @@ def _clean_output(completed) -> str:
     return (completed.stdout or "").strip()
 
 
+ADDRESS_COUNTDOWN_KEYS = ("valid_life_time", "preferred_life_time")
+
+
+def normalize_addresses(text: str) -> str:
+    """``ip -j addr show`` without the per-second lifetime countdown of SLAAC/DHCP addresses; every address, prefix and
+    flag (dynamic, deprecated, tentative, dadfailed) still counts.  Unparseable output is returned unchanged."""
+    try:
+        links = json.loads(text)
+    except (TypeError, ValueError):
+        return text
+    if not isinstance(links, list):
+        return text
+    for link in links:
+        for addr in (link.get("addr_info") or []) if isinstance(link, dict) else []:
+            if isinstance(addr, dict):
+                for key in ADDRESS_COUNTDOWN_KEYS:
+                    addr.pop(key, None)
+    return json.dumps(links, sort_keys=True, separators=(",", ":"))
+
+
 def normalize_ospf_v4_neighbors(neighbor_payload: dict, interface_payload: dict) -> list[dict]:
     """Stable FRR 8.4 IPv4 adjacency identity/state; timers and counters are excluded."""
     neighbors = neighbor_payload.get("neighbors") if isinstance(neighbor_payload, dict) else None
@@ -191,7 +211,8 @@ class LinuxMfaRunner:
             if result.returncode:
                 errors.append(name)
             else:
-                digests[name] = _sha(_clean_output(result))
+                output = _clean_output(result)
+                digests[name] = _sha(normalize_addresses(output) if name == "addresses" else output)
         ospf_commands = {
             "v4_neighbors": ["vtysh", "-c", "show ip ospf neighbor json"],
             "v4_interfaces": ["vtysh", "-c", "show ip ospf interface json"],
