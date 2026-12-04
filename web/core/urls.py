@@ -363,6 +363,7 @@ urlpatterns = [
     path("automation/provisioning/devices/<str:device_id>/identity/", lifecycle_views.managed_device_identity, name="managed_device_identity"),
     path("automation/provisioning/devices/<str:device_id>/withdraw/", lifecycle_views.managed_device_withdraw, name="managed_device_withdraw"),
     path("automation/provisioning/devices/<str:device_id>/verify-identity/", lifecycle_views.managed_device_verify_identity, name="managed_device_verify_identity"),
+    path("automation/provisioning/devices/<str:device_id>/rotate-host-key/", lifecycle_views.managed_device_rotate_host_key, name="managed_device_rotate_host_key"),
     path("automation/provisioning/devices/<str:device_id>/attachments/add/", lifecycle_views.managed_device_attachment_add, name="managed_device_attachment_add"),
     path("automation/provisioning/devices/<str:device_id>/attachments/<int:attachment_id>/approve/", lifecycle_views.managed_device_attachment_approve,
          name="managed_device_attachment_approve"),
