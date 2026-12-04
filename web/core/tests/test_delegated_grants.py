@@ -373,6 +373,14 @@ class GrantPrimitiveTests(GrantFixture, TestCase):
         grant = g.revoke(self.issue().grant_id, self.owner, reason="stop")
         self.assertEqual(g.summary(grant)["state"], "REVOKED")
 
+    def test_grant_refused_returns_its_code_and_message(self):
+        self.assertEqual(g.GrantRefused("GRANT_EXPIRED", "detail").code, "GRANT_EXPIRED")
+
+    def test_state_of_an_expired_or_premature_grant_is_refused(self):
+        grant = self.issue()
+        self.assertEqual(g.state(grant, now=grant.expires_at), "EXPIRED")
+        self.assertEqual(g.state(grant, now=grant.not_before - timedelta(seconds=1)), "NOT_YET_VALID")
+
     def test_grant_refused_carries_its_code(self):
         refused = g.GrantRefused("GRANT_EXPIRED", "detail")
         self.assertEqual((refused.code, str(refused)), ("GRANT_EXPIRED", "GRANT_EXPIRED: detail"))
