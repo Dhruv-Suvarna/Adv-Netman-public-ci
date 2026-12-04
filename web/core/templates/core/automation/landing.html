@@ -9,6 +9,7 @@
   <span aria-hidden="true">&#9881;</span>
   <div><strong>{{ summary.status }}.</strong> {{ summary.message }}</div>
 </div>
+<p style="margin-top:12px;"><a href="{% url 'core:grant_list' %}">Delegated change grants</a> &mdash; approve an exact change once for an automation executor to run on your behalf.</p>
 <div class="card-grid" style="margin-top:16px;">
   {% for section in sections %}
     <div class="card">
