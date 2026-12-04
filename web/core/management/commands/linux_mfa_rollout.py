@@ -30,6 +30,8 @@ class Command(BaseCommand):
         parser.add_argument("operation", choices=OPERATIONS)
         parser.add_argument("--device", choices=("R3", "R4"), required=True)
         parser.add_argument("--token", help="Opaque token emitted by backup; required for timer-window operations")
+        parser.add_argument("--reapply", action="store_true",
+                            help="precheck only: re-run the reviewed transaction on an already LIVE_VERIFIED device")
 
     def handle(self, *args, **options):
         operation = options["operation"]; token = options.get("token")
@@ -39,7 +41,7 @@ class Command(BaseCommand):
         try:
             if operation == "stage-radius": result = runner.stage_radius()
             elif operation == "install-module": result = runner.install_module()
-            elif operation == "precheck": result = runner.precheck()
+            elif operation == "precheck": result = runner.precheck(reapply=True) if options.get("reapply") else runner.precheck()
             elif operation == "backup": result = runner.backup()
             elif operation == "arm": result = runner.arm(token)
             elif operation == "activate": result = runner.activate(token)
