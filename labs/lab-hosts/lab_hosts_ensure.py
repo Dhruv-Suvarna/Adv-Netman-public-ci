@@ -356,10 +356,39 @@ def ensure_host(host: dict, image: str, index: int) -> dict:
     return finish_host(host, *prepared)
 
 
+HOST_KEYS = ("name", "container", "holder", "hostname", "mac", "mtu", "peer", "accept_ra")
+PEER_KEYS = ("holder", "interface", "mac", "mtu", "ceos", "ceos_interface")
+
+
+def load_spec(path: Path = SPEC) -> dict:
+    """hosts.json, validated: fail closed (ValueError) before any container is touched."""
+    try:
+        spec = json.loads(Path(path).read_text())
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path}: not JSON ({exc.msg})") from None
+    if not isinstance(spec, dict) or spec.get("schema") != "nmas.lab-hosts/1":
+        raise ValueError(f"{path}: unexpected schema")
+    if not isinstance(spec.get("image"), str) or not spec["image"]:
+        raise ValueError(f"{path}: image missing")
+    hosts = spec.get("hosts")
+    if not isinstance(hosts, list) or not hosts:
+        raise ValueError(f"{path}: no hosts")
+    names = set()
+    for host in hosts:
+        missing = [k for k in HOST_KEYS if not isinstance(host, dict) or k not in host]
+        missing += [f"peer.{k}" for k in PEER_KEYS if isinstance(host, dict) and k not in (host.get("peer") or {})]
+        if missing:
+            raise ValueError(f"{path}: host {host.get('name') if isinstance(host, dict) else host!r} lacks {', '.join(missing)}")
+        if host["name"] in names:
+            raise ValueError(f"{path}: duplicate host {host['name']}")
+        names.add(host["name"])
+    return spec
+
+
 def ensure_all(spec: dict | None = None) -> dict:
     """Two passes: every host's link is in place BEFORE any peer port is judged, so hosts sharing a peer (H1-1 and H6 on
     S5) are covered by at most one peer restart."""
-    spec = spec or json.loads(SPEC.read_text())
+    spec = spec or load_spec()
     result, prepared = {}, {}
     for index, host in enumerate(spec["hosts"]):
         try:
