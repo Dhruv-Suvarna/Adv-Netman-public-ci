@@ -214,7 +214,8 @@ PATH_RULES: tuple[PathRule, ...] = (
                                   "web/core/management/commands/nmas_templates.py")),
     PathRule("device_secrets", ("modules/device_credentials.py",)),
     PathRule("credentials", (
-        f"{_SVC}/credentials/**", *_svc("credential_service"),
+        f"{_SVC}/credentials/**", *_svc("credential_service", "delegated_grants"),
+        "web/core/grant_views.py", "web/core/templates/core/grants/**",
         "web/core/management/commands/rotate_due_credentials.py", "web/core/management/commands/import_device_credential.py",
         "web/core/management/commands/reconcile_device_credential.py", "web/core/management/commands/enroll_service_ssh_key.py",
         "web/core/management/commands/register_operator_ssh_key.py", "web/core/management/commands/render_device_mfa_candidate.py",
@@ -573,7 +574,7 @@ SELECTIONS: dict[str, Selection] = {
     ),
     "credentials": Selection(
         django=("credential_rotation", "device_mfa", "r1_mfa_pilot", "ceos_mfa_rollout", "linux_mfa_rollout",
-                "routes", "admin_surface", "contracts"),
+                "delegated_grants", "pinned_login_probes", "routes", "admin_surface", "contracts"),
         reason="managed-device credential metadata / rotation policy / engine / scheduler / 2FA policy changed",
     ),
     "troubleshooting": Selection(django=("troubleshooting_access", "troubleshooting_acl_history", "troubleshooting_acl_source", "troubleshooting_ai", "troubleshooting_ai_runtime", "troubleshooting_baseline_history", "troubleshooting_baseline_scope", "troubleshooting_collectors", "troubleshooting_config_snapshot", "troubleshooting_deployment", "troubleshooting_dns_rules", "troubleshooting_dns_source", "troubleshooting_engine", "troubleshooting_evidence", "troubleshooting_fib_source", "troubleshooting_flow_runtime", "troubleshooting_flow_wire", "troubleshooting_forwarding_source", "troubleshooting_governance", "troubleshooting_l2_history", "troubleshooting_l2_source", "troubleshooting_nmas_providers", "troubleshooting_physical_source", "troubleshooting_pmtu_source", "troubleshooting_probe_source", "troubleshooting_protocol_source", "troubleshooting_qos_source", "troubleshooting_readiness", "troubleshooting_runbooks", "troubleshooting_runtime", "troubleshooting_runtime_ports", "troubleshooting_stp_source", "troubleshooting_views",
