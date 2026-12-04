@@ -305,7 +305,7 @@ class DockerTransport:
 
 
 BACKUP_PROGRAM = r'''
-import hashlib, json, os, pathlib, shutil, sys
+import hashlib, json, os, pathlib, pwd, shutil, sys
 root = pathlib.Path(sys.argv[1]); root.mkdir(parents=True, mode=0o700, exist_ok=False)
 paths = json.loads(sys.argv[2]); files = []
 for name in paths:
@@ -320,7 +320,12 @@ for name in paths:
             item["protected"] = True
         item["mode"] = oct(source.stat().st_mode & 0o777)
     files.append(item)
-(root / "manifest.json").write_text(json.dumps({"files": files, "created_users": ["nmas-admin", "nmas-automation", sys.argv[3]]}, sort_keys=True))
+def absent(name):
+    try: pwd.getpwnam(name); return False
+    except KeyError: return True
+# only accounts the window will CREATE are removed by an automatic rollback (a re-apply never deletes pre-existing accounts)
+created = [name for name in ["nmas-admin", "nmas-automation", sys.argv[3]] if absent(name)]
+(root / "manifest.json").write_text(json.dumps({"files": files, "created_users": created}, sort_keys=True))
 os.chmod(root / "manifest.json", 0o600)
 print(json.dumps({"files": [{k: x[k] for k in ("path", "existed", "sha256", "protected") if k in x} for x in files]}))
 '''
@@ -475,29 +480,62 @@ print(json.dumps(out))
     return json.loads(completed.stdout)
 
 
+def _pin(target: LinuxMfaTarget) -> str:
+    """The device's authoritative host-key pin (``pinned_ssh``); raises ``HostKeyPinError`` -- never trust on first use."""
+    from .pinned_ssh import authoritative_pin
+    return authoritative_pin(target.device)
+
+
+def _pinned_client(target: LinuxMfaTarget):
+    import paramiko
+    from .pinned_ssh import pinned_policy
+    expected = _pin(target)
+    client = paramiko.SSHClient(); client.set_missing_host_key_policy(pinned_policy(expected))
+    return client, expected
+
+
+def _host_key_refusal(exc) -> dict | None:
+    from .pinned_ssh import HOST_KEY_MISMATCH, HostKeyPinError
+    if isinstance(exc, HostKeyPinError):
+        return {"login": "ERROR", "error": exc.code}
+    if HOST_KEY_MISMATCH in str(exc):
+        return {"login": "ERROR", "error": HOST_KEY_MISMATCH}
+    return None
+
+
 def ssh_key_login(target: LinuxMfaTarget) -> dict:
     import paramiko
-    client = paramiko.SSHClient(); client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    from .pinned_ssh import HostKeyPinError, check_transport
+    try:
+        client, expected = _pinned_client(target)
+    except HostKeyPinError as exc:
+        return {"login": "ERROR", "error": exc.code}
     try:
         pkey = load_ssh_private_key(target.service_key_ref)
         client.connect(target.address, username=SERVICE_USERNAME, pkey=pkey, look_for_keys=False, allow_agent=False,
                        timeout=12, auth_timeout=15, banner_timeout=12)
+        check_transport(client.get_transport(), expected)
         _stdin, stdout, _stderr = client.exec_command("id -un", timeout=10)
         return {"login": "ACCEPT" if stdout.read().decode().strip() == SERVICE_USERNAME else "ERROR"}
     except paramiko.AuthenticationException:
         return {"login": "REJECT"}
     except Exception as exc:
-        return {"login": "ERROR", "error": exc.__class__.__name__}
+        return _host_key_refusal(exc) or {"login": "ERROR", "error": exc.__class__.__name__}
     finally:
         client.close()
 
 
 def ssh_password_login(target: LinuxMfaTarget, username: str, password: str, *, privileged: bool = False) -> dict:
     import paramiko
-    client = paramiko.SSHClient(); client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    from .pinned_ssh import HostKeyPinError, check_transport
+    try:
+        client, expected = _pinned_client(target)
+    except HostKeyPinError as exc:
+        return {"login": "ERROR", "error": exc.code}
     try:
         client.connect(target.address, username=username, password=password, look_for_keys=False, allow_agent=False,
                        timeout=12, auth_timeout=15, banner_timeout=12)
+        check_transport(client.get_transport(), expected)
         command = "sudo -n id -u" if privileged else "id -un"
         _stdin, stdout, _stderr = client.exec_command(command, timeout=10)
         output = stdout.read().decode().strip()
@@ -505,7 +543,7 @@ def ssh_password_login(target: LinuxMfaTarget, username: str, password: str, *, 
     except paramiko.AuthenticationException:
         return {"login": "REJECT"}
     except Exception as exc:
-        return {"login": "ERROR", "error": exc.__class__.__name__}
+        return _host_key_refusal(exc) or {"login": "ERROR", "error": exc.__class__.__name__}
     finally:
         client.close()
 
@@ -513,10 +551,13 @@ def ssh_password_login(target: LinuxMfaTarget, username: str, password: str, *, 
 def ssh_keyboard_login(target: LinuxMfaTarget, response: str) -> dict:
     """One keyboard-interactive attempt; the protected response is never logged."""
     import paramiko, socket
+    from .pinned_ssh import check_transport
     sock = None; transport = None
     try:
+        expected = _pin(target)
         sock = socket.create_connection((target.address, 22), timeout=12)
         transport = paramiko.Transport(sock); transport.start_client(timeout=12)
+        check_transport(transport, expected)          # before the protected response is ever sent
         used = False
         def handler(_title, _instructions, prompts):
             nonlocal used
@@ -533,7 +574,7 @@ def ssh_keyboard_login(target: LinuxMfaTarget, response: str) -> dict:
     except paramiko.AuthenticationException:
         return {"login": "REJECT"}
     except Exception as exc:
-        return {"login": "ERROR", "error": exc.__class__.__name__}
+        return _host_key_refusal(exc) or {"login": "ERROR", "error": exc.__class__.__name__}
     finally:
         if transport is not None: transport.close()
         elif sock is not None: sock.close()

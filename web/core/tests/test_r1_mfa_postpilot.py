@@ -324,7 +324,21 @@ class AttributionTableTests(SimpleTestCase):
         self.assertEqual(p.classify_command_output(""), "OTHER")
 
 
-class SinglePasswordLoginTests(SimpleTestCase):
+TEST_PIN = "SHA256:" + "A" * 43
+
+
+class PinnedHostKeyFixture:
+    """The probes now refuse to authenticate without an authoritative pin and a matching presented key."""
+
+    def setUp(self):
+        super().setUp()
+        from core.services.credentials import pinned_ssh
+        for name, value in (("authoritative_pin", TEST_PIN), ("check_transport", TEST_PIN)):
+            patcher = mock.patch.object(pinned_ssh, name, return_value=value)
+            patcher.start(); self.addCleanup(patcher.stop)
+
+
+class SinglePasswordLoginTests(PinnedHostKeyFixture, SimpleTestCase):
     """The real transport function: exactly one password auth, never a fallback or retry."""
 
     def _transport(self, *, auth_error=None, output=b"Current privilege level is 15\n"):
