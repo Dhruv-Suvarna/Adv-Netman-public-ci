@@ -68,6 +68,8 @@ READ_ROUTES = frozenset({
     "profile", "mfa_status", "audit_log",
     # V2 Phase 3 -- template library
     "template_library", "template_detail", "template_version_detail", "template_export",
+    # Owner-delegated change grants -- NMAS database reads only
+    "grant_list", "grant_detail",
     # V2 Maintenance Mode -- read-only pages (no device is contacted)
     "maintenance_list", "maintenance_detail", "maintenance_readiness", "maintenance_plan", "maintenance_history",
     # Lab 7 -- test governance (persisted evidence only; no test, device or GitHub call on a page view)
@@ -102,7 +104,7 @@ SENSITIVE_READ_ROUTES = frozenset({
     "network_config_validation_report", "change_plan_report",
     "template_export",
     "nsot_device_running_config", "health_run_report", "change_execution_report", "bundle_manifest",
-    "credential_status", "credential_status_json", "audit_log",
+    "credential_status", "credential_status_json", "audit_log", "grant_detail",
     "managed_devices_json", "managed_device_json",
     "lifecycle_overview_json", "lifecycle_device_json",
     "ztp_session_json",
@@ -199,6 +201,9 @@ MUTATION_ROUTES: dict[str, Action] = {
     # V2 Maintenance Mode: each step carries the permission of what it is.  Requesting / cancelling before entry is
     # application state (EDIT); the readiness evaluation is a read-only observation (VALIDATE); approving the hashed plan
     # is an APPROVE decision; entering and restoring change devices (EXECUTE) -- they are queued for the worker.
+    # Owner-delegated change grants: issuing / revoking an approve-once delegation is an APPROVE decision.
+    "grant_issue": Action.APPROVE,
+    "grant_revoke": Action.APPROVE,
     "maintenance_request": Action.EDIT,
     "maintenance_cancel": Action.EDIT,
     "maintenance_evaluate": Action.VALIDATE,

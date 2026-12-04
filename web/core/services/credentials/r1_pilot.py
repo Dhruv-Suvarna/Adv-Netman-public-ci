@@ -31,6 +31,7 @@ Nothing here runs on import.  Every live operation is behind explicit gates
 """
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import os
@@ -519,6 +520,25 @@ class EosCliTransport:
                 "md5": hashlib.md5(blob).hexdigest(),  # noqa: S324 - EOS `configure replace ... md5`
                 "normalized": _normalized_config(blob.decode(errors="replace"))}
 
+    def read_flash(self, path: str, *, timeout: int = 60) -> str | None:
+        """A flash file's text, kept in memory only (never logged); None if absent."""
+        if not FLASH_PATH_RE.fullmatch(path):
+            raise PilotError("Only /mnt/flash/<name> files may be read.")
+        completed = self.runner(["docker", "exec", self.container, "cat", path], capture_output=True,
+                                timeout=timeout, env=minimal_child_environment(), check=False)
+        if completed.returncode != 0:
+            return None
+        return completed.stdout.decode(errors="replace") if isinstance(completed.stdout, bytes) else completed.stdout
+
+    def put_flash(self, name: str, text: str, *, timeout: int = 60) -> bool:
+        """Write a NEW /mnt/flash/<name> (refuses to overwrite) from stdin; the content never reaches argv."""
+        if not FLASH_NAME_RE.fullmatch(name):
+            raise PilotError("Invalid flash file name.")
+        completed = self.runner(["docker", "exec", "-i", self.container, "sh", "-c",
+                                 f"set -o noclobber; umask 077; cat > /mnt/flash/{name}"], input=text, capture_output=True,
+                                text=True, timeout=timeout, env=minimal_child_environment(), check=False)
+        return completed.returncode == 0
+
     def device_leak_scan(self, known: SecretSet, dirs: Iterable[str] = DEVICE_LEAK_SCAN_DIRS, *, timeout: int = 180) -> list[str]:
         """grep R1's bounded locations; patterns via stdin; returns matching FILE NAMES only."""
         if not len(known):
@@ -529,6 +549,57 @@ class EosCliTransport:
             env=minimal_child_environment(), check=False,
         )
         return sorted(set(line.strip() for line in (completed.stdout or "").splitlines() if line.strip()))
+
+
+FLASH_NAME_RE = re.compile(r"nmas-[A-Za-z0-9_.-]{1,80}\.cfg")
+FLASH_PATH_RE = re.compile(r"/mnt/flash/(?:startup-config|nmas-[A-Za-z0-9_.-]{1,80}\.cfg)")
+# Unsaved running-config lines that may never be carried around (not persisted, not preserved): access/AAA/secret state.
+UNSAFE_DRIFT_PREFIXES = ("username ", "aaa ", "radius-server ", "ip radius ", "tacacs-server ", "enable ", "management ",
+                         "role ", "secret", "hostname ")
+
+
+def config_body(text: str) -> list[str]:
+    """Configuration lines for startup-vs-running comparison: also drops the ``! device:`` banner, which carries the
+    container's current kernel hostname rather than configuration."""
+    return [line.rstrip() for line in _normalized_config(text).splitlines() if not line.startswith("! device:")]
+
+
+def config_drift(startup: list[str], running: list[str], *, ignore: Iterable[str] = ()) -> list[dict]:
+    """Position-anchored differences running-vs-startup: [{"op": "+"/"-", "line": ..., "after": <last common line>}].
+    Lines in ``ignore`` (the reviewed change) are excluded from both sides."""
+    ignored = set(ignore)
+    startup = [line for line in startup if line not in ignored]
+    running = [line for line in running if line not in ignored]
+    out, anchor = [], ""
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=startup, b=running, autojunk=False).get_opcodes():
+        if tag == "equal":
+            anchor = startup[i2 - 1]
+            continue
+        out += [{"op": "-", "line": line, "after": anchor} for line in startup[i1:i2]]
+        out += [{"op": "+", "line": line, "after": anchor} for line in running[j1:j2]]
+    return out
+
+
+def unsafe_drift(drift: list[dict]) -> list[str]:
+    return [d["line"] for d in drift if d["line"].strip().startswith(UNSAFE_DRIFT_PREFIXES)
+            or re.search(r"\b(secret|key|password)\b", d["line"])]
+
+
+def startup_with_lines(startup_text: str, running_lines: list[str], lines: list[str]) -> str:
+    """The saved configuration plus exactly ``lines``, each inserted where the running configuration has it relative to
+    the saved file (a pure insertion in the line alignment).  Raises PilotError when the position is ambiguous."""
+    out = startup_text.splitlines()
+    for line in lines:
+        if line.startswith(" ") or running_lines.count(line) != 1:
+            raise PilotError(f"Cannot place {line!r} in the saved configuration unambiguously; nothing was saved.")
+        index = running_lines.index(line)
+        matcher = difflib.SequenceMatcher(a=[saved.rstrip() for saved in out], b=running_lines, autojunk=False)
+        at = next((i1 for tag, i1, _i2, j1, j2 in matcher.get_opcodes() if tag == "insert" and j1 <= index < j2), None)
+        if at is None:
+            raise PilotError(f"Cannot place {line!r} in the saved configuration unambiguously; nothing was saved.")
+        out.insert(at + (index - next(j1 for tag, _i1, _i2, j1, j2 in matcher.get_opcodes()
+                                      if tag == "insert" and j1 <= index < j2)), line)
+    return "\n".join(out) + "\n"
 
 
 def _normalized_config(text: str) -> str:
