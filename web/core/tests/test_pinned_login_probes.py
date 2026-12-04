@@ -49,6 +49,13 @@ class CheckTransportTests(SimpleTestCase):
                 pinned_ssh.check_transport(transport, expected)
             self.assertEqual(raised.exception.code, pinned_ssh.HOST_KEY_MISMATCH)
 
+    def test_fingerprint_returns_the_openssh_sha256_form(self):
+        self.assertEqual(pinned_ssh.fingerprint(FakeKey(KEY_BLOB)), PIN)
+
+    def test_pinned_policy_accepts_the_pinned_key(self):
+        policy = pinned_ssh.pinned_policy(PIN)
+        self.assertIsNone(policy.missing_host_key(None, "192.0.2.3", FakeKey(KEY_BLOB)))
+
     def test_pinned_policy_refuses_an_unknown_key_and_never_adds_it(self):
         policy = pinned_ssh.pinned_policy(PIN)
         policy.missing_host_key(None, "192.0.2.3", FakeKey(KEY_BLOB))
