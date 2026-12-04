@@ -311,9 +311,174 @@ class GrantWebTests(TestCase):
         self.owner.post(reverse("core:grant_revoke", args=[grant.pk]), {"reason": "done"})
         self.assertIsNotNone(DelegatedChangeGrant.objects.get().revoked_at)
 
-    def test_issue_needs_the_confirmation_and_the_approver_role(self):
+    def test_issue_is_refused_without_confirmation_or_the_approver_role(self):
         from django.urls import reverse
         self.assertContains(self.owner.post(reverse("core:grant_issue"), {**self.form, "confirm": ""}), "Tick the confirmation")
         self.assertEqual(self.viewer.post(reverse("core:grant_issue"), self.form).status_code, 403)
         self.assertFalse(DelegatedChangeGrant.objects.exists())
-        self.assertEqual(self.viewer.get(reverse("core:grant_list")).status_code, 200)
+        with self.subTest("refused: a viewer sees no issue action on the list"):
+            self.assertNotContains(self.viewer.get(reverse("core:grant_list")), reverse("core:grant_issue"))
+
+    def test_unknown_grant_and_repeated_revocation_are_refused(self):
+        from django.urls import reverse
+        self.assertEqual(self.owner.get(reverse("core:grant_detail", args=[999])).status_code, 404)
+        self.owner.post(reverse("core:grant_issue"), self.form)
+        grant = DelegatedChangeGrant.objects.get()
+        self.owner.post(reverse("core:grant_revoke", args=[grant.pk]), {"reason": "first"})
+        again = self.owner.post(reverse("core:grant_revoke", args=[grant.pk]), {"reason": "second"})
+        self.assertIn("notice=GRANT_REVOKED", again["Location"])
+        self.assertEqual(self.owner.post(reverse("core:grant_revoke", args=[999]), {}).status_code, 404)
+
+
+@override_settings(NMAS_DELEGATED_EXECUTORS=("nmas-agent",))
+class GrantPrimitiveTests(GrantFixture, TestCase):
+    """Direct proofs of each public boundary (positive and refusal)."""
+
+    def setUp(self):
+        self.make_users()
+
+    def test_executors_returns_the_configured_principals(self):
+        self.assertEqual(g.executors(), ("nmas-agent",))
+
+    def test_parse_ref_accepts_both_forms(self):
+        self.assertEqual((g.parse_ref("DGRANT-000007"), g.parse_ref("7"), g.parse_ref(7)), (7, 7, 7))
+
+    def test_parse_ref_rejects_invalid_references(self):
+        for ref in ("DGRANT-x", "", "OBSAUTH-1"):
+            with self.subTest(ref=ref), self.assertRaises(g.GrantRefused):
+                g.parse_ref(ref)
+
+    def scope(self, **overrides):
+        now = timezone.now()
+        base = dict(owner="o", executor="e", operation="ceos-mfa-reconcile", devices=["R2", "R1"], permitted_lines=[EXEC],
+                    verification="HUMAN", reason="r", not_before=now, expires_at=now + timedelta(hours=1), max_uses=1)
+        base.update(overrides)
+        return base
+
+    def test_scope_digest_returns_a_stable_order_independent_digest(self):
+        scope = self.scope()
+        self.assertEqual(g.scope_digest(**scope), g.scope_digest(**{**scope, "devices": ["R1", "R2"]}))
+
+    def test_scope_digest_differs_for_an_invalid_widened_scope(self):
+        scope = self.scope()
+        self.assertNotEqual(g.scope_digest(**scope), g.scope_digest(**{**scope, "devices": ["R1", "R2", "S1"]}))
+        self.assertNotEqual(g.scope_digest(**scope), g.scope_digest(**{**scope, "max_uses": 2}))
+
+    def test_summary_returns_the_grant_scope_and_state(self):
+        grant = self.issue()
+        self.assertEqual(g.summary(grant)["state"], "ACTIVE")
+        self.assertEqual(g.summary(grant)["used"], 0)
+
+    def test_summary_of_a_revoked_grant_is_refused_state(self):
+        grant = g.revoke(self.issue().grant_id, self.owner, reason="stop")
+        self.assertEqual(g.summary(grant)["state"], "REVOKED")
+
+    def test_grant_refused_carries_its_code(self):
+        refused = g.GrantRefused("GRANT_EXPIRED", "detail")
+        self.assertEqual((refused.code, str(refused)), ("GRANT_EXPIRED", "GRANT_EXPIRED: detail"))
+
+    def test_grant_refused_without_detail_is_refused_code_only(self):
+        self.assertEqual(str(g.GrantRefused("GRANT_REVOKED")), "GRANT_REVOKED")
+
+    def test_models_save_once_and_accept_one_revocation(self):
+        now = timezone.now()
+        fields = dict(owner="owner-dhruv", executor="nmas-agent", operation="ceos-mfa-reconcile", devices=["R1"],
+                      permitted_lines=[EXEC], verification="HUMAN", reason="r", not_before=now,
+                      expires_at=now + timedelta(hours=1), max_uses=1)
+        grant = DelegatedChangeGrant(**fields, scope_digest=g.scope_digest(**fields))
+        grant.save()
+        use = DelegatedChangeGrantUse(grant=grant, device="R1", step="reconcile", executor="nmas-agent", admitted=True)
+        use.save()
+        grant.revoked_at, grant.revoked_by = now, "owner-dhruv"
+        grant.save()
+        self.assertEqual(DelegatedChangeGrant.objects.get(pk=grant.pk).revoked_by, "owner-dhruv")
+        self.assertEqual(str(grant), f"{grant.grant_id} ceos-mfa-reconcile R1 -> nmas-agent")
+
+    def test_models_refuse_invalid_rows_edits_and_deletes(self):
+        now = timezone.now()
+        with self.assertRaises(ValueError):
+            DelegatedChangeGrant(owner="x", executor="x", operation="ceos-mfa-reconcile", devices=["R1"], permitted_lines=[],
+                                 verification="HUMAN", reason="r", not_before=now, expires_at=now + timedelta(hours=1),
+                                 max_uses=1, scope_digest="0" * 64).save()
+        grant = self.issue()
+        self.use = g.authorize(grant.grant_id, executor="nmas-agent", operation="ceos-mfa-reconcile", device="R1",
+                               step="reconcile", lines=[EXEC])
+        row = DelegatedChangeGrantUse.objects.get()
+        with self.assertRaises(ValueError):
+            row.delete()
+        with self.assertRaises(ValueError):
+            row.save()
+
+
+class DriftPrimitiveTests(TestCase):
+    STARTUP = "! Startup-config last modified at x\n! device: a (cEOS)\nhostname R2\n!\naaa authentication login console local\naaa authorization commands all default local\n!\nend\n"
+    RUNNING = "! Command: show running-config\n! device: b (cEOS)\nhostname R2\n!\naaa authentication login console local\naaa authorization commands all default local\n!\nip route 198.51.100.0/24 Null0\nend\n"
+
+    def test_config_body_returns_configuration_lines_without_banners(self):
+        self.assertEqual(p.config_body(self.STARTUP)[:1], ["hostname R2"])
+
+    def test_config_body_of_invalid_empty_text_is_empty(self):
+        self.assertEqual(p.config_body(""), [])
+
+    def test_config_drift_returns_anchored_unsaved_lines(self):
+        drift = p.config_drift(p.config_body(self.STARTUP), p.config_body(self.RUNNING))
+        self.assertEqual(drift, [{"op": "+", "line": "ip route 198.51.100.0/24 Null0", "after": "!"}])
+
+    def test_config_drift_ignores_the_reviewed_lines_on_both_sides_never_reporting_them(self):
+        running = p.config_body(self.RUNNING) + [EXEC]
+        self.assertEqual(len(p.config_drift(p.config_body(self.STARTUP) + [EXEC], running, ignore=[EXEC])), 1)
+
+    def test_unsafe_drift_returns_nothing_for_routing_lines(self):
+        self.assertEqual(p.unsafe_drift([{"op": "+", "line": "   set metric 100", "after": "x"}]), [])
+
+    def test_unsafe_drift_rejects_access_and_secret_lines(self):
+        lines = ["username x privilege 15 nopassword", "radius-server host 1.1.1.1 key 7 ABC", "   snmp community secret"]
+        self.assertEqual(len(p.unsafe_drift([{"op": "+", "line": line, "after": ""} for line in lines])), 3)
+
+    def test_startup_with_lines_inserts_exactly_the_reviewed_line_in_place(self):
+        running = p.config_body(self.RUNNING)
+        running.insert(running.index("aaa authorization commands all default local"), EXEC)
+        candidate = p.startup_with_lines(self.STARTUP, running, [EXEC])
+        self.assertEqual([line for line in candidate.splitlines() if line != EXEC], self.STARTUP.splitlines())
+        self.assertEqual(candidate.splitlines().index(EXEC), self.STARTUP.splitlines().index("aaa authorization commands all default local"))
+
+    def test_startup_with_lines_refuses_an_ambiguous_or_invalid_position(self):
+        with self.assertRaises(p.PilotError):
+            p.startup_with_lines(self.STARTUP, ["   indented"], ["   indented"])
+        with self.assertRaises(p.PilotError):
+            p.startup_with_lines(self.STARTUP, [EXEC, EXEC], [EXEC])
+
+
+class FlashTransportTests(TestCase):
+    def transport(self, rc=0, stdout=""):
+        calls = []
+
+        def runner(argv, **kwargs):
+            calls.append((argv, kwargs))
+            return subprocess.CompletedProcess(argv, rc, stdout, "")
+        return p.EosCliTransport(container="clab-x-R2", runner=runner), calls
+
+    def test_read_flash_returns_the_file_text(self):
+        transport, calls = self.transport(stdout="hostname R2\n")
+        self.assertEqual(transport.read_flash("/mnt/flash/startup-config"), "hostname R2\n")
+        self.assertEqual(calls[0][0][-2:], ["cat", "/mnt/flash/startup-config"])
+
+    def test_read_flash_rejects_invalid_paths_and_reports_absent_files(self):
+        transport, _ = self.transport(rc=1)
+        with self.assertRaises(p.PilotError):
+            transport.read_flash("/etc/shadow")
+        self.assertIsNone(transport.read_flash("/mnt/flash/nmas-x.cfg"))
+
+    def test_put_flash_writes_a_new_file_through_stdin_only(self):
+        transport, calls = self.transport()
+        self.assertTrue(transport.put_flash("nmas-reconcile-startup-1.cfg", "hostname R2\n"))
+        argv, kwargs = calls[0]
+        self.assertEqual(kwargs["input"], "hostname R2\n")
+        self.assertNotIn("hostname", " ".join(argv))
+        self.assertIn("noclobber", argv[-1])
+
+    def test_put_flash_rejects_invalid_names_and_reports_refused_writes(self):
+        transport, _ = self.transport(rc=1)
+        with self.assertRaises(p.PilotError):
+            transport.put_flash("../startup-config", "x")
+        self.assertFalse(transport.put_flash("nmas-exists.cfg", "x"))
