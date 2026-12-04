@@ -25,6 +25,7 @@ import yaml
 from django.conf import settings
 from django.test import SimpleTestCase
 
+from core.services.test_governance.cases import NEGATIVE, POSITIVE, case
 from modules import ipam_context, netbox_ipam
 from modules import lab_attachments as att
 
@@ -52,6 +53,25 @@ def proc(stdout="", rc=0):
 
 # --- the host spec carries no static addressing ------------------------------------------------------------------------
 class HostSpecTests(SimpleTestCase):
+    @case("CFG:labs/lab-hosts/hosts.json:LOAD:POSITIVE", target="labs/lab-hosts/hosts.json", polarity=POSITIVE,
+          condition="the tracked Lab 8/9 end-host spec", expected="lab_hosts_ensure.load_spec validates it (H5, H1-1, H6)")
+    def test_tracked_spec_loads_through_the_ensure_loader(self):
+        self.assertEqual([h["name"] for h in ens.load_spec()["hosts"]], ["H5", "H1-1", "H6"])
+
+    @case("CFG:labs/lab-hosts/hosts.json:MALFORMED:NEGATIVE", target="labs/lab-hosts/hosts.json", polarity=NEGATIVE,
+          condition="a non-JSON / wrong-schema / host-without-peer / duplicate-host copy of the spec",
+          expected="load_spec raises ValueError before any container is touched")
+    def test_malformed_spec_copies_are_refused(self):
+        no_peer = json.loads(json.dumps(SPEC)); del no_peer["hosts"][0]["peer"]["ceos"]
+        for label, text in (("not JSON", "{"), ("wrong schema", json.dumps({**SPEC, "schema": "x/1"})),
+                            ("host without peer ceos", json.dumps(no_peer)),
+                            ("duplicate host", json.dumps({**SPEC, "hosts": SPEC["hosts"] + SPEC["hosts"][:1]})),
+                            ("no hosts", json.dumps({**SPEC, "hosts": []}))):
+            path = Path(tempfile.mkdtemp()) / "hosts.json"
+            path.write_text(text)
+            with self.subTest(label), self.assertRaises(ValueError):
+                ens.load_spec(path)
+
     def test_hosts_are_h5_h1_1_h6_with_dhcp_ipv4_and_no_static_address(self):
         self.assertEqual([h["name"] for h in SPEC["hosts"]], ["H5", "H1-1", "H6"])
         for host in SPEC["hosts"]:
@@ -745,14 +765,25 @@ class PopulatorCases(SimpleTestCase):
     def reconcile(self):
         return mock.patch.object(pop.nb, "reconcile_object", return_value=self.result)
 
+    @case("CFG:netbox/lab_clients.yml:LOAD:POSITIVE", target="netbox/lab_clients.yml", polarity=POSITIVE,
+          condition="the tracked Lab 8/9 client IPAM manifest", expected="load_manifest validates it and returns H5, H1-1, H6")
     def test_load_manifest_returns_the_validated_repo_manifest(self):
         self.assertEqual([h["name"] for h in pop.load_manifest()["hosts"]], ["H5", "H1-1", "H6"])
 
+    @case("CFG:netbox/lab_clients.yml:MALFORMED:NEGATIVE", target="netbox/lab_clients.yml", polarity=NEGATIVE,
+          condition="a wrong-schema / truncated / reservation-in-pool copy of the manifest", expected="load_manifest refuses each")
     def test_load_manifest_rejects_a_wrong_schema(self):
-        path = Path(tempfile.mkdtemp()) / "m.yml"
-        path.write_text("schema: other/1\nsegments: []\nhosts: []\n")
-        with self.assertRaises(ValueError):
-            pop.load_manifest(path)
+        tracked = yaml.safe_load((REPO / "netbox/lab_clients.yml").read_text())
+        inside_pool = json.loads(json.dumps(tracked))
+        inside_pool["hosts"][0]["ipv4"] = inside_pool["segments"][0]["dhcp_range"]["start"]
+        inside_pool["hosts"][0]["segment"] = inside_pool["segments"][0]["name"]
+        for label, text in (("wrong schema", "schema: other/1\nsegments: []\nhosts: []\n"),
+                            ("no hosts", yaml.safe_dump({k: v for k, v in tracked.items() if k != "hosts"})),
+                            ("reservation inside the DHCP pool", yaml.safe_dump(inside_pool))):
+            path = Path(tempfile.mkdtemp()) / "m.yml"
+            path.write_text(text)
+            with self.subTest(label), self.assertRaises((ValueError, KeyError)):
+                pop.load_manifest(path)
 
     def test_eui64_rejects_a_malformed_mac(self):
         with self.assertRaises(ValueError):
