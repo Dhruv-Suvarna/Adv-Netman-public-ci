@@ -74,8 +74,9 @@ class StableAddressNormalizationTests(TestCase):
         self.assertNotEqual(normalize_addresses(ip_addr()), normalize_addresses(ip_addr(local="2001:db8:254:90::99")))
         self.assertNotEqual(normalize_addresses(ip_addr()), normalize_addresses(ip_addr(deprecated=True)))
 
-    def test_unparseable_output_is_compared_verbatim(self):
+    def test_invalid_unparseable_output_is_never_normalized(self):
         self.assertEqual(normalize_addresses("not json"), "not json")
+        self.assertEqual(normalize_addresses('{"ifname": "eth0"}'), '{"ifname": "eth0"}')
 
 
 class StableOspfNormalizationTests(TestCase):
