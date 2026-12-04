@@ -262,6 +262,11 @@ class PilotDependencies:
     approval: Callable[[], str] = tty_approval_reader
     clock: Callable[[], float] = time.time
     actor: str = ""
+    # Owner-delegated grant (core.services.delegated_grants): when set, reconcile / reconcile-confirm are admitted
+    # by the grant for ``executor`` instead of the TTY approval phrase; every other step still needs the phrase.
+    grant: str = ""
+    executor: str = ""
+    machine_checks: Callable[[], dict] | None = None   # extra fail-closed machine checks for verify-machine
 
 
 def dependencies_for(target: p.CeosMfaTarget) -> PilotDependencies:
@@ -302,6 +307,9 @@ class R1PilotRunner:
                 f"This runner only targets {self.target.device}; transport/target mismatch refuses {self.device!r}.")
 
     def _require_approval(self) -> None:
+        if self.deps.grant:
+            raise p.PilotError("A delegated grant covers only reconcile / reconcile-confirm; this step needs the owner's "
+                               "approval phrase.")
         if self.deps.approval() != self.target.approval_phrase:
             raise p.PilotError("Approval phrase not supplied exactly; nothing was changed.")
 
@@ -935,21 +943,45 @@ class R1PilotRunner:
                             errors=result.errors)
 
     # ---- reconcile (an already-active device lacks an allowlisted reviewed line; commit timer + human proof + persist)
-    def reconcile(self) -> dict:
+    def _grant(self, step: str, lines) -> dict:
+        """Admit ``step`` under the delegated grant (recorded either way) or raise PilotError; {} in phrase mode."""
+        if not self.deps.grant:
+            if self.deps.approval() != self.target.approval_phrase:
+                raise p.PilotError("Approval phrase not supplied exactly; nothing was changed.")
+            return {}
+        from core.services import delegated_grants as grants
+        try:
+            grant = grants.authorize(self.deps.grant, executor=self.deps.executor, operation="ceos-mfa-reconcile",
+                                     device=self.device, step=step, lines=list(lines))
+        except grants.GrantRefused as refused:
+            raise p.PilotError(f"Delegated grant refused ({refused}); nothing was changed.") from None
+        return {"grant": grant.grant_id, "executor": grant.executor, "on_behalf_of": grant.owner,
+                "verification": grant.verification}
+
+    def reconcile(self, *, preserve_unsaved: bool = False) -> dict:
+        """Arm the allowlisted missing line(s) under a commit timer.  ``preserve_unsaved`` keeps pre-existing unsaved,
+        non-access running-config drift exactly as it is: live, and NOT written to the startup configuration."""
         self._require_device()
-        self._require_approval()
         config, digest, sessions = self._state()
         gates = self._gates(expected_digest=None, digest=digest, sessions=sessions)
         users = set(p.local_usernames(config))
         gates.check("mfa_active", p.ACTIVATION_MARKER in config and "admin" not in users and set(self.target.accounts) <= users,
                     "device is not in the activated MFA state; use the staged rollout")
         startup = self.t.show("show startup-config")
-        gates.check("startup_matches_running", p._normalized_config(startup) == p._normalized_config(config),
-                    "unsaved configuration is present and would be persisted by reconcile-confirm")
+        drift = p.config_drift(p.config_body(startup), p.config_body(config))
+        if preserve_unsaved:
+            gates.check("unsaved_drift_is_not_access_state", not p.unsafe_drift(drift),
+                        f"unsaved access/AAA/secret lines cannot be preserved: {p.unsafe_drift(drift)[:3]}")
+        else:
+            gates.check("startup_matches_running", not drift,
+                        "unsaved configuration is present and would be persisted by reconcile-confirm")
         self._enforce(gates)
         delta = p.reconcile_delta(self.deps.candidate().stage2, config)
         if not delta:
             return {"reconcile": self._record("reconcile-noop", ok=True, running_digest=digest), "next": "nothing to reconcile"}
+        if any(d["line"] in delta for d in drift):
+            raise p.PilotError("The reviewed line is itself part of the unsaved drift; nothing was changed.")
+        delegation = self._grant("reconcile", delta)
         session = p.reconcile_session(self.device)
         armed_at = self.deps.clock()
         opened, committed = self._two_phase(session, delta, p.SecretSet(), f"configure session {session} commit timer {p.COMMIT_TIMER}")
@@ -959,41 +991,139 @@ class R1PilotRunner:
         record = self._record("reconcile-armed", ok=armed, at=armed_at, lines=delta, running_digest_before=digest,
                               running_digest_after=after, commit_timer=p.COMMIT_TIMER,
                               parser_errors=opened.errors + (committed.errors if committed else []),
-                              session_state=(after_sessions.get(session) or {}).get("state"))
+                              session_state=(after_sessions.get(session) or {}).get("state"),
+                              unsaved_drift=drift, unsaved_drift_preserved=bool(drift), **delegation)
         if not armed:
             raise p.PilotError(f"Reconcile was not armed (session aborted or rejected); {self.device} is unchanged.")
+        proof = "`verify-machine` (or `verify-positive`)" if delegation.get("verification") == "MACHINE" else "`verify-positive`"
         return {"reconcile": record, "timer": self._reconcile_timer(record),
-                "next": "Run `verify-positive`; run `reconcile-confirm` only if it passes, otherwise let the timer expire."}
+                "next": f"Run {proof}; run `reconcile-confirm` only if it passes, otherwise let the timer expire."}
 
     def _reconcile_timer(self, armed: dict) -> dict:
         config, _, sessions = self._state()
         return p.timer_state(sessions=sessions, config_text=config, armed_at=armed["at"], confirmed_at=None, now=self.deps.clock(),
                              stage2_session=p.reconcile_session(self.device), activation_marker=armed["lines"][0])
 
-    def reconcile_confirm(self) -> dict:
-        self._require_device()
-        self._require_approval()
+    def _armed_reconcile(self) -> tuple[dict, dict]:
         armed = self.deps.evidence.latest("reconcile-armed", ok=True)
         if armed is None:
             raise p.PilotError("No armed reconcile commit timer is recorded.")
         timer = self._reconcile_timer(armed)
         if timer["state"] != p.TimerState.ARMED or timer["remaining_seconds"] < p.CONFIRM_SAFETY_MARGIN_SECONDS:
             raise p.PilotError(f"Timer is {timer['state']} ({timer['remaining_seconds']}s left); refusing to confirm.")
-        if self.deps.evidence.latest("verify:positive", ok=True, since=armed["at"]) is None:
-            raise p.PilotError("No passing verify-positive during this timer; let the timer expire (automatic rollback).")
+        return armed, timer
+
+    def verify_machine(self) -> dict:
+        """Machine evidence inside an armed reconcile timer: no human factor is requested or sent.  It is accepted by
+        reconcile-confirm only under a delegated grant issued with MACHINE verification; the human login proof stays
+        PENDING (recorded as such) until the owner performs it."""
+        self._require_device()
+        armed, timer = self._armed_reconcile()
+        known, checks, detail = p.SecretSet(), {}, {}
+        config, _, _ = self._state()
+        present = {line.rstrip() for line in config.splitlines()}
+        checks["reviewed_lines_live"] = all(line in present for line in armed["lines"])
+        healthy, problems = self.deps.infrastructure()
+        checks["mfa_infrastructure_healthy"] = bool(healthy)
+        detail["infrastructure_problems"] = problems
+        checks["management_reachable"] = bool(self.deps.reachable())
+        try:
+            p.parse_radius_counters(self.t.show("show radius"))
+            checks["radius_counters_readable"] = True
+        except p.PilotError:
+            checks["radius_counters_readable"] = False
+        user = self.target.automation_account
+        secret = self.deps.resolver.resolve(self.target.account_refs[user])
+        known = known.merged(p.SecretSet([secret]))
+        outcome = self.deps.ssh_login(user, secret)
+        del secret
+        detail[user] = outcome
+        checks["automation_login_privilege15"] = outcome.get("login") == ACCEPT and outcome.get("privilege_level") == 15
+        reads = self.deps.nmas_reads()
+        detail["nmas_reads"] = {k: reads.get(k) for k in ("health", "health_status", "nsot", "config_retrieval")}
+        identities = reads.get("target_identities", reads.get("r1_identities", []))
+        checks["nmas_identity_is_automation"] = identities[:1] == [user]
+        checks["nmas_health"] = bool(reads.get("health"))
+        checks["nmas_config_retrieval"] = bool(reads.get("config_retrieval"))
+        if self.deps.machine_checks is not None:
+            extra = self.deps.machine_checks() or {}
+            checks.update({f"extra_{k}": bool(v) for k, v in extra.items()})
+        passed = all(checks.values())
+        record = self._record("verify:machine", ok=passed, known=known, checks=checks, detail=detail,
+                              armed_at=armed["at"], human_proof="PENDING", grant=armed.get("grant"))
+        return {"PASS": passed, "checks": checks, "human_proof": "PENDING", "timer": timer, "record_at": record["at"]}
+
+    def reconcile_confirm(self) -> dict:
+        self._require_device()
+        armed, _ = self._armed_reconcile()
+        if (armed.get("grant") or "") != (self._grant_ref() or ""):
+            raise p.PilotError("This timer was armed under a different authorization; let it expire (automatic rollback).")
+        delegation = self._grant("reconcile-confirm", armed["lines"])
+        human = self.deps.evidence.latest("verify:positive", ok=True, since=armed["at"])
+        machine = self.deps.evidence.latest("verify:machine", ok=True, since=armed["at"])
+        if human is not None:
+            proof = "HUMAN"
+        elif machine is not None and delegation.get("verification") == "MACHINE":
+            proof = "MACHINE"
+        else:
+            need = "verify-positive or verify-machine" if delegation.get("verification") == "MACHINE" else "verify-positive"
+            raise p.PilotError(f"No passing {need} during this timer; let the timer expire (automatic rollback).")
+        drift_before = armed.get("unsaved_drift") or []
+        if drift_before:
+            config = self.t.show("show running-config")
+            startup = self.t.show("show startup-config")
+            if p.config_drift(p.config_body(startup), p.config_body(config), ignore=armed["lines"]) != drift_before:
+                raise p.PilotError("The preserved unsaved drift changed during the timer; let the timer expire.")
         session = p.reconcile_session(self.device)
         result = self.t.run([f"configure session {session} commit"])
         config, digest, sessions = self._state()
         present = {line.rstrip() for line in config.splitlines()}
         confirmed = result.clean and all(line in present for line in armed["lines"]) and not p.open_sessions(sessions)
-        saved, errors = False, list(result.errors)
-        if confirmed:
+        saved, errors, persisted = False, list(result.errors), {}
+        if confirmed and not drift_before:
             written = self.t.run(["write memory"])
             startup = self.t.show("show startup-config")
             errors += written.errors
-            saved = written.clean and p._normalized_config(startup) == p._normalized_config(config)
+            saved = written.clean and p.config_body(startup) == p.config_body(config)
+        elif confirmed:
+            saved, persisted = self._persist_preserving(armed, config)
         return self._record("reconcile-persisted", ok=confirmed and saved, lines=armed["lines"], running_digest_after=digest,
-                            confirmed=confirmed, startup_matches_running=saved, errors=errors)
+                            confirmed=confirmed, startup_matches_running=saved and not drift_before,
+                            startup_matches_intended=saved, proof=proof,
+                            human_proof="VERIFIED" if proof == "HUMAN" else "PENDING", errors=errors, **persisted,
+                            **delegation)
+
+    def _grant_ref(self) -> str:
+        if not self.deps.grant:
+            return ""
+        from core.services import delegated_grants as grants
+        try:
+            return f"DGRANT-{grants.parse_ref(self.deps.grant):06d}"
+        except grants.GrantRefused as refused:
+            raise p.PilotError(str(refused)) from None
+
+    def _persist_preserving(self, armed: dict, config: str) -> tuple[bool, dict]:
+        """Save exactly the reviewed line(s): startup := previous startup + those lines; the unsaved drift stays unsaved."""
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(self.deps.clock()))
+        before_name, candidate_name = f"nmas-reconcile-startup-before-{stamp}.cfg", f"nmas-reconcile-startup-{stamp}.cfg"
+        saved_text = self.t.read_flash("/mnt/flash/startup-config")
+        if saved_text is None:
+            raise p.PilotError("Cannot read the saved configuration; confirmed live, NOT saved.")
+        candidate = p.startup_with_lines(saved_text, p.config_body(config), armed["lines"])
+        expected_drift = armed["unsaved_drift"]
+        if (p.config_drift(p.config_body(candidate), p.config_body(config), ignore=armed["lines"]) != expected_drift
+                or [line for line in p.config_body(candidate) if line not in armed["lines"]] != p.config_body(saved_text)):
+            raise p.PilotError("The candidate startup would not equal saved + reviewed lines; confirmed live, NOT saved.")
+        if not (self.t.put_flash(before_name, saved_text) and self.t.put_flash(candidate_name, candidate)):
+            raise p.PilotError("Could not stage the startup candidate on flash; confirmed live, NOT saved.")
+        copied = self.t.run([f"copy flash:{candidate_name} startup-config"])
+        startup_after = self.t.show("show startup-config")
+        ok = (copied.clean and p.config_body(startup_after) == p.config_body(candidate)
+              and p.config_drift(p.config_body(startup_after), p.config_body(config), ignore=armed["lines"]) == expected_drift
+              and all(line in p.config_body(startup_after) for line in armed["lines"]))
+        return ok, {"persist_mode": "saved-plus-reviewed-lines", "startup_backup": f"flash:{before_name}",
+                    "startup_candidate": f"flash:{candidate_name}", "unsaved_drift_kept": expected_drift,
+                    "copy_errors": copied.errors}
 
     # ---- replace (restore a checkpoint)
     def replace(self, name: str) -> dict:

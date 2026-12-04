@@ -420,6 +420,7 @@ class AuditEventType(models.TextChoices):
     DECOMMISSION_CHANGED = "DECOMMISSION_CHANGED", "Decommission readiness / plan / approval / execution recorded"
     RESTORATION_CHANGED = "RESTORATION_CHANGED", "Restoration check / plan / approval / execution recorded"
     INFRASTRUCTURE_RECONCILED = "INFRASTRUCTURE_RECONCILED", "NetBox / topology / monitoring projection reconciled"
+    DELEGATED_GRANT_CHANGED = "DELEGATED_GRANT_CHANGED", "Owner-delegated change grant issued / used / refused / revoked"
 
 
 class Change(models.Model):
@@ -6329,3 +6330,93 @@ class TsAuditEvent(_TsAppendOnly):
     class Meta:
         ordering = ["case_id", "seq"]
         constraints = [models.UniqueConstraint(fields=["case", "seq"], name="ts_audit_unique_seq")]
+
+
+# ---------------------------------------------------------------------------------------------- owner-delegated change grants
+DELEGATED_GRANT_OPERATIONS = ("ceos-mfa-reconcile",)
+DELEGATED_GRANT_VERIFICATION = ("HUMAN", "MACHINE")
+
+
+class DelegatedChangeGrant(models.Model):
+    """An owner's approve-once delegation of ONE operation on named devices to ONE automation executor
+    (``core.services.delegated_grants``).
+
+    Issued from the website by an authenticated, MFA-verified account holding APPROVE; the executor is a configured
+    non-human principal that acts *on the owner's behalf* and is never recorded as an approver.  The grant fixes the device
+    set, the operation, the exact permitted configuration lines, how the change may be verified inside its rollback window
+    (``HUMAN`` keeps the existing in-window human proof; ``MACHINE`` lets the executor confirm on machine evidence), a
+    validity window and a use budget.  ``scope_digest`` binds all of it; the only permitted change after creation is a single
+    revocation.  Never deleted.  A grant never satisfies an independent-approval step (identity verification, management-path
+    approval, observation authorization) -- those keep their own separation-of-duties checks.
+    """
+
+    owner = models.CharField(max_length=150, editable=False)
+    executor = models.CharField(max_length=150, editable=False)
+    operation = models.CharField(max_length=32, editable=False)
+    devices = models.JSONField(default=list, editable=False)
+    permitted_lines = models.JSONField(default=list, editable=False)
+    verification = models.CharField(max_length=8, editable=False)
+    reason = models.CharField(max_length=200, editable=False)
+    not_before = models.DateTimeField(editable=False)
+    expires_at = models.DateTimeField(editable=False)
+    max_uses = models.PositiveSmallIntegerField(editable=False)
+    scope_digest = models.CharField(max_length=64, editable=False)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.CharField(max_length=150, blank=True, default="")
+    revoke_reason = models.CharField(max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        default_permissions = ()
+        indexes = [models.Index(fields=["expires_at"])]
+        constraints = [models.CheckConstraint(condition=~Q(owner=F("executor")), name="delegated_grant_owner_is_not_executor")]
+
+    @property
+    def grant_id(self) -> str:
+        return f"DGRANT-{self.pk:06d}" if self.pk else ""
+
+    def __str__(self):
+        return f"{self.grant_id} {self.operation} {','.join(self.devices or [])} -> {self.executor}"
+
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            if (self.operation not in DELEGATED_GRANT_OPERATIONS or self.verification not in DELEGATED_GRANT_VERIFICATION
+                    or not isinstance(self.devices, list) or not self.devices or not isinstance(self.permitted_lines, list)
+                    or not self.owner or not self.executor or self.owner == self.executor or not self.reason
+                    or not _HEX64.fullmatch(self.scope_digest or "") or self.expires_at <= self.not_before or self.revoked_at
+                    or not self.max_uses):
+                raise ValueError("Invalid DelegatedChangeGrant.")
+            return super().save(*args, **kwargs)
+        stored = type(self).objects.filter(pk=self.pk).values("revoked_at").first()
+        if stored is None or stored["revoked_at"] is not None or self.revoked_at is None or not self.revoked_by:
+            raise ValueError("A delegated change grant can only be revoked, once.")
+        return super().save(update_fields=["revoked_at", "revoked_by", "revoke_reason"])
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("DelegatedChangeGrant records are approval evidence and cannot be deleted.")
+
+
+class DelegatedChangeGrantUse(models.Model):
+    """One admitted (or refused) use of a grant by its executor; append-only."""
+
+    grant = models.ForeignKey(DelegatedChangeGrant, on_delete=models.PROTECT, related_name="uses", editable=False)
+    device = models.CharField(max_length=64, editable=False)
+    step = models.CharField(max_length=32, editable=False)
+    executor = models.CharField(max_length=150, editable=False)
+    admitted = models.BooleanField(editable=False)
+    codes = models.JSONField(default=list, editable=False)
+    lines = models.JSONField(default=list, editable=False)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["at", "id"]
+        default_permissions = ()
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValueError("DelegatedChangeGrantUse records are append-only.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("DelegatedChangeGrantUse records are append-only evidence.")

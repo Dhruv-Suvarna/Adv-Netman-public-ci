@@ -347,6 +347,9 @@ NMAS_APP_MFA_KEY = os.environ.get("NMAS_APP_MFA_KEY", "").strip()
 # Login throttling, counted from the durable audit ledger (works across Gunicorn workers).
 NMAS_LOGIN_FAILURE_LIMIT = int(_bounded_seconds("NMAS_LOGIN_FAILURE_LIMIT", "5", 3, 50))
 NMAS_LOGIN_FAILURE_WINDOW_SECONDS = int(_bounded_seconds("NMAS_LOGIN_FAILURE_WINDOW_SECONDS", "900", 60, 86400))
+# Automation principals an owner may delegate an approve-once change grant to (core.services.delegated_grants).
+# Each must be an active NMAS account without APPROVE; it runs the granted work on the owner's behalf.
+NMAS_DELEGATED_EXECUTORS = tuple(name.strip() for name in os.environ.get("NMAS_DELEGATED_EXECUTORS", "nmas-agent").split(",") if name.strip())
 
 # Test runner: legacy view tests run as an authenticated, fully authorised, MFA-verified operator; the access
 # boundary itself is proven by tests that use an explicit anonymous / limited client (core/tests/runner.py).

@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block title %}Issue a delegated grant{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Issue a delegated grant</h1>
+  <p><a href="{% url 'core:grant_list' %}">&larr; Delegated grants</a></p>
+  <p>You are approving this exact scope once. The executor is an automation principal that acts on your behalf and is recorded as such; it cannot approve anything itself. The window is at most {{ max_hours }} hours and at most {{ max_uses }} device changes. Only allowlisted, secret-free lines of the operation are accepted.</p>
+</div>
+{% if error %}<div class="alert alert--danger" role="alert">{{ error }}</div>{% endif %}
+<form method="post" class="card">{% csrf_token %}
+  <p><label>Executor <select name="executor">{% for e in executors %}<option value="{{ e }}" {% if e == values.executor %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label></p>
+  <p><label>Operation <select name="operation">{% for o in operations %}<option value="{{ o }}" {% if o == values.operation %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></label></p>
+  <fieldset><legend>Devices</legend>{% for d in devices %}<label style="margin-right:12px;"><input type="checkbox" name="devices" value="{{ d }}" {% if d in values.devices %}checked{% endif %}> {{ d }}</label>{% endfor %}</fieldset>
+  <p><label>Exact permitted lines (one per line)<br><textarea name="lines" rows="3" cols="80">{{ values.lines }}</textarea></label></p>
+  <fieldset><legend>Verification inside the rollback timer</legend>
+    <label><input type="radio" name="verification" value="HUMAN" {% if values.verification == "HUMAN" %}checked{% endif %}> HUMAN &mdash; your own password + TOTP login proof is required before the change is kept</label><br>
+    <label><input type="radio" name="verification" value="MACHINE" {% if values.verification == "MACHINE" %}checked{% endif %}> MACHINE &mdash; the executor may keep the change on machine evidence (automation privilege-15 login, MFA services healthy, NMAS reads); your human login proof is recorded as PENDING</label>
+  </fieldset>
+  <p><label>Reason <input type="text" name="reason" maxlength="200" size="80" value="{{ values.reason }}"></label></p>
+  <p><label>Valid for (hours) <input type="number" name="hours" min="0.25" max="{{ max_hours }}" step="0.25" value="{{ values.hours }}"></label>
+     <label>Device changes allowed <input type="number" name="max_uses" min="1" max="{{ max_uses }}" value="{{ values.max_uses }}"></label></p>
+  <p><label><input type="checkbox" name="confirm"> I approve exactly this scope, once, for the executor to run on my behalf.</label></p>
+  <p><button class="btn btn--primary" type="submit">Issue grant</button></p>
+</form>
+{% endblock %}
