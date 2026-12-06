@@ -249,7 +249,7 @@ def _operational_status() -> dict:
     }
 
 
-# ----------------------------------------------------------------------------------------------------------------- data
+# data
 def _stages(p: Principal, case: m.TsCase) -> dict:
     journal = repo.stage_journal(p.actor, case)
     by_stage = {s: [j for j in journal if j["stage"] == s] for s in c.STAGES}
@@ -330,7 +330,7 @@ def _detail(p: Principal, case: m.TsCase, ports: gov.Ports, now: datetime) -> di
                 "note": "configuration drift is NOT live service impact; judge impact only from production-flow rows"}}
 
 
-# ------------------------------------------------------------------------------------------------------------------ API
+# API
 @api("viewer", ("GET", "POST"))
 def api_cases(request, p):
     if request.method == "POST":
@@ -499,7 +499,7 @@ def api_metrics(request, p):
     return _envelope(ver.metrics(p.actor), kind="metrics")
 
 
-# ------------------------------------------------------------------------------------------------------------------- UI
+# UI
 def _page(request, template, ctx, status=200):
     # Troubleshooting is an Automation application; keep the established
     # sidebar selected instead of inventing a seventh top-level section.

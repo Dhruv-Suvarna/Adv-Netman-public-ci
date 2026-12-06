@@ -24,19 +24,9 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 BASE = Path(__file__).resolve().parents[1]
 
 #: Command prefixes that open an EOS configuration sub-mode, keyed off the
-#: exact CLI grammar this repository's templates use. "dhcp server",
-#: "subnet ", and "range " (Phase 3C) were added for
-#: `templates/R2_dhcp_server.cfg.j2` -- see docs/NETBOX_IPAM.md "Phase 3C"
-#: for the live-image evidence (`CliPlugin/DhcpServerCli.py`'s
-#: `EnterDhcpServerVrfMode`/`EnterDhcpServerSubnetMode`/
-#: `EnterDhcpServerV4RangeMode`/`EnterDhcpServerV6RangeMode` syntax
-#: classes -- `range START END` is registered as a MODE-ENTERING command
-#: under `subnet` mode, not a leaf, confirmed by which class NetBox's own
-#: `DhcpServerSubnetV4Mode.addCommandClass(...)` actually registers) that
-#: all three truly open EOS config sub-modes, exactly like
-#: `interface `/`vlan `/`router ` already did. Adding these prefixes
-#: changes nothing for any existing template: none of them contain a
-#: "dhcp server"/"subnet "/"range " line today.
+#: CLI grammar the templates use. "dhcp server", "subnet " and "range " are
+#: mode-entering commands on the live image (`range START END` opens a mode
+#: under `subnet`); see docs/NETBOX_IPAM.md "Phase 3C".
 MODE_STARTS = (
     "interface ", "vlan ", "router ", "ipv6 router ", "route-map ",
     "nexthop-group ", "ip decap-group ", "ipv6 prefix-list ", "ip prefix-list ",

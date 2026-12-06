@@ -118,9 +118,7 @@ def get_nsot_summary() -> dict:
     return overview
 
 
-# ---------------------------------------------------------------------------
 # Overview
-# ---------------------------------------------------------------------------
 
 
 def get_overview(force_refresh: bool = False) -> dict:
@@ -163,9 +161,7 @@ def get_overview(force_refresh: bool = False) -> dict:
     return result
 
 
-# ---------------------------------------------------------------------------
 # Devices
-# ---------------------------------------------------------------------------
 
 
 def get_devices(force_refresh: bool = False) -> dict:
@@ -273,9 +269,7 @@ def fetch_device_running_config(name: str) -> dict:
     return nsot_live.fetch_running_config(name)
 
 
-# ---------------------------------------------------------------------------
 # Interfaces / IPAM / VLANs / Routing / Platforms
-# ---------------------------------------------------------------------------
 
 
 def get_interfaces(device: str | None = None, force_refresh: bool = False) -> dict:
@@ -319,7 +313,7 @@ def get_vlans(force_refresh: bool = False) -> dict:
 def get_routing(force_refresh: bool = False) -> dict:
     """Honest current state: NetBox models no BGP/OSPF/RIP intent today.
     ASN objects (if any) are reported as-is; static routing protocol
-    assignments are Git-sourced (AGENTS.md's frozen Lab 1 baseline), shown
+    assignments are Git-sourced (CONTRIBUTING.md's frozen Lab 1 baseline), shown
     for context and clearly tagged GIT, never presented as NetBox-owned."""
     from django.conf import settings
 
@@ -334,7 +328,7 @@ def get_routing(force_refresh: bool = False) -> dict:
                 "note": (
                     "No structured BGP/OSPF/RIP intent is modeled in NetBox yet "
                     "(Phase 8+ Device Builder scope). The frozen Lab 1 baseline "
-                    "documented in AGENTS.md/README.md is: RIPv2 across "
+                    "documented in CONTRIBUTING.md/README.md is: RIPv2 across "
                     "S1/S2/R1/R2, OSPFv2+OSPFv3 area 0 in the upper domain, "
                     "native eBGP IPv4/IPv6 on R3/R4/R5. This text is Git-sourced "
                     "documentation, not a NetBox record."
@@ -347,7 +341,7 @@ def get_routing(force_refresh: bool = False) -> dict:
 
 def _platform_devices(platform: str, documented: str) -> str:
     """Every managed device on ``platform`` from the shared managed-device resolver (the tracked inventory plus devices NMAS
-    admitted, e.g. Lab 8 R6/R7), in inventory order; the AGENTS.md-documented text when the resolver cannot answer."""
+    admitted, e.g. Lab 8 R6/R7), in inventory order; the CONTRIBUTING.md-documented text when the resolver cannot answer."""
     try:
         from .health import inventory
 
@@ -368,7 +362,7 @@ def get_platforms(force_refresh: bool = False) -> dict:
             "device_types": device_types,
             "known_images": {
                 "source": "GIT",
-                "note": "Image versions are AGENTS.md-documented, not modeled as a NetBox field.",
+                "note": "Image versions are CONTRIBUTING.md-documented, not modeled as a NetBox field.",
                 "rows": [
                     {"platform": "Arista cEOS", "image": "4.36.2F", "devices": _platform_devices("ceos", "R1, R2, R5, S1-S4, mgmt_swt")},
                     {"platform": "Ubuntu + FRRouting", "image": "24.04 / FRR 8.4.4", "devices": _platform_devices("linux", "R3, R4")},
@@ -379,9 +373,7 @@ def get_platforms(force_refresh: bool = False) -> dict:
     return _cached("nsot:platforms", settings.NSOT_CACHE_TTL_SECONDS, _load, force_refresh=force_refresh)
 
 
-# ---------------------------------------------------------------------------
 # Templates / Code (Git)
-# ---------------------------------------------------------------------------
 
 
 def get_templates_catalogue(force_refresh: bool = False) -> dict:
@@ -406,9 +398,7 @@ def get_git_state(force_refresh: bool = False) -> dict:
     )
 
 
-# ---------------------------------------------------------------------------
 # Drift / consistency
-# ---------------------------------------------------------------------------
 
 DRIFT_IN_SYNC = "IN_SYNC"
 DRIFT_DRIFT = "DRIFT"

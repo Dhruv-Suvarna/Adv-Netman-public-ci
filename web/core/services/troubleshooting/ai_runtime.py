@@ -70,7 +70,7 @@ class ModelResponseInvalid(ValueError):
     pass
 
 
-# ----------------------------------------------------------------------------------------------------------------- provider
+# provider
 def load_provider(path: str | None = None) -> Any:
     """Resolve the deployment-configured provider factory.  Never inspects credentials; the factory owns its own configuration."""
     path = path or getattr(settings, "TROUBLESHOOTING_AI_PROVIDER", "") or ""
@@ -105,7 +105,7 @@ def provider_identity(provider: Any) -> dict[str, str]:
             "model_version": str(ident.get("model_version", ""))[:64]}
 
 
-# --------------------------------------------------------------------------------------------------------------- typed I/O
+# typed I/O
 def remediation_catalog() -> list[dict]:
     """The registered remediation scripts the model may SELECT (it never authors an operation's configuration)."""
     from . import remediations   # noqa: PLC0415
@@ -202,7 +202,7 @@ def content_nonce(tool: str, args: dict) -> str:
     return "ai-" + _digest({"tool": tool, "args": args})
 
 
-# -------------------------------------------------------------------------------------------------- runtime diagnostic runner
+# runtime diagnostic runner
 class RuntimeDiagnosticRunner:
     """``ai.Runtime.runner`` backed by the runtime.  Only registered runbook tests are runnable; each run does a bounded read-only collection
     of exactly the evidence the ``TestSpec`` declares (``spec.sources``) for the one target, then evaluates the spec on persisted observations.
@@ -291,7 +291,7 @@ class RuntimeDiagnosticRunner:
                 "evidence_ids": res.evidence_ids, "executed_at": c.iso(now)}
 
 
-# ------------------------------------------------------------------------------------------------------------- continuation
+# continuation
 @dataclass
 class ContinuationResult:
     status: str

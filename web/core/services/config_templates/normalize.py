@@ -74,7 +74,7 @@ KEYED_LISTS = frozenset({"interfaces", "acls", "bindings", "static_routes", "rou
                          "neighbors", "addresses", "fhrp", "entries", "nat_rules"})
 
 
-# --- clean -------------------------------------------------------------------------------------------------------------
+# clean
 def clean(intent: dict, platform: str) -> tuple[dict, list[dict]]:
     """-> (intent without runtime plumbing / link-local / secret-shaped values, exclusions)."""
     intent = deepcopy(intent)
@@ -126,7 +126,7 @@ def clean(intent: dict, platform: str) -> tuple[dict, list[dict]]:
     return {k: v for k, v in intent.items() if v not in ([], {})}, exclusions
 
 
-# --- generalize --------------------------------------------------------------------------------------------------------
+# generalize
 class _Generalizer:
     def __init__(self, devices: list[str]):
         self.devices = devices

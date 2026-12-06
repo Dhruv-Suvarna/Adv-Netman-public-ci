@@ -11,7 +11,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core.management import call_command
-from core.tests.runner import OperatorClient  # V2 Phase 1: authenticated, MFA-verified operator
+from core.tests.runner import OperatorClient  # Authenticated, MFA-verified operator
 from django.urls import reverse
 from django.utils import timezone
 
@@ -68,7 +68,7 @@ class StartSoakViewTests(ViewFixture):
         self.assertEqual(done["Location"], f"{self.url('soak_detail', run.soak_id)}?notice=STARTED")
         self.assertTrue(before <= run.started_at <= after, "the start is the SERVER's clock")
         self.assertEqual(run.required_end_at - run.started_at, timedelta(seconds=7200), "the duration is the pinned server policy, not the browser's")
-        self.assertEqual((run.state, run.result, run.bundle_digest, run.started_by), (SS.RUNNING, "", self.f.prob.bundle_digest, "nmas-test-operator"))  # V2 Phase 1: the authenticated user, not a hard-coded label
+        self.assertEqual((run.state, run.result, run.bundle_digest, run.started_by), (SS.RUNNING, "", self.f.prob.bundle_digest, "nmas-test-operator"))  # The authenticated user, not a hard-coded label
         again = self.client.post(url, {"confirm": "on"})
         self.assertTrue(again["Location"].endswith("?notice=ACTIVE"))
         self.assertEqual(models.ProbationSoakRun.objects.count(), 1, "a double click never creates a second soak")

@@ -89,7 +89,7 @@ def fingerprint(key) -> str:
     return "SHA256:" + base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode().rstrip("=")
 
 
-# --- credentials (resolved at use time; never stored, never logged) --------------------------------------------------------------
+# credentials (resolved at use time; never stored, never logged)
 class CredentialUnavailable(Exception):
     pass
 
@@ -131,7 +131,7 @@ def auth_material(path) -> tuple[str, list[dict]]:
         raise CredentialUnavailable(type(exc).__name__) from None
 
 
-# --- the default transport ---------------------------------------------------------------------------------------------------------
+# the default transport
 class ParamikoTransport:
     """L3-L6 over one source-bound socket.  Host-key checking is never disabled; agent / key-file lookup is never used."""
 
@@ -219,7 +219,7 @@ class ParamikoTransport:
         return transport.is_authenticated()
 
 
-# --- L2 configuration check (EOS) ------------------------------------------------------------------------------------------------
+# L2 configuration check (EOS)
 def _json(text: str) -> dict:
     text = (text or "").strip()
     start = text.find("{")
@@ -376,7 +376,7 @@ def _identity_problems(device, outputs: dict) -> list[dict]:
     return []
 
 
-# --- the probe -----------------------------------------------------------------------------------------------------------------
+# the probe
 def probe(path, *, transport=None, purpose: str = models.ProbePurpose.VERIFY, actor: str = "nmas-management",
           record: bool = True) -> tuple[ProbeReport, models.ManagementPathProbe | None, list[dict]]:
     """Verify ``path`` layer by layer.  -> (report, the recorded probe row, refusals).  A refusal (unauthorized target, rate

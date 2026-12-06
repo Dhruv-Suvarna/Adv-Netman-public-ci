@@ -76,7 +76,7 @@ def is_enrolled(user) -> bool:
     return device_for(user) is not None
 
 
-# --- enrollment ---------------------------------------------------------------------------------------------------
+# enrollment
 
 def begin_enrollment(session) -> str:
     """Create (or keep) a pending seed in the session and return it -- for the enrollment page ONLY."""
@@ -152,7 +152,7 @@ def complete_enrollment(user, session, code: str) -> models.AppMfaDevice:
     return device
 
 
-# --- verification ------------------------------------------------------------------------------------------------
+# verification
 
 def verify(user, code: str) -> bool:
     """True when ``code`` is a fresh valid code for the user's confirmed authenticator (replay-safe, row-locked)."""

@@ -32,7 +32,7 @@ The currently running Lab 1 Containerlab deployment is approved and frozen for L
 - Monitoring-specific device configuration is allowed only when the relevant phase is explicitly approved.
 - H1-to-WebServer connectivity is a pre-existing issue. Do not repair it as part of Labs 2/3 unless explicitly requested or unless it blocks a mandatory verification; then report `BLOCKED BY PRE-EXISTING H1 -> WEB SERVER CONNECTIVITY ISSUE`.
 
-- Read and preserve `AGENTS.md`.
+- Follow `CONTRIBUTING.md`.
 - Do not destroy, redeploy, or restart the Containerlab topology.
 - Do not change routing or addressing unless a specific approved blocker is documented.
 - Use the dedicated management network where available; use the Containerlab management network only where the topology requires it, especially R5 and WebServer.

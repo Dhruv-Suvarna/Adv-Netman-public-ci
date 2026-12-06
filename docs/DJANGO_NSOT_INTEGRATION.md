@@ -201,14 +201,14 @@ NetBox currently models no BGP/OSPF/RIP structured intent (`client.ipam.
 asns.all()` returns zero records in this environment). `/nsot/routing/`
 reports that honestly rather than fabricating a routing model, and
 separately shows the frozen Lab 1 routing baseline documented in
-`AGENTS.md`/`README.md` (RIPv2, OSPFv2/v3, eBGP) tagged `GIT` -- clearly
+`CONTRIBUTING.md`/`README.md` (RIPv2, OSPFv2/v3, eBGP) tagged `GIT` -- clearly
 Git-sourced documentation, never presented as a NetBox record. Structured
 routing intent is explicitly Phase 8+ (Device Builder) scope.
 
 ## 12. Platforms / images
 
 `/nsot/platforms/` shows NetBox device types (model, manufacturer, device
-count) plus the two known platform images from `AGENTS.md`'s frozen
+count) plus the two known platform images from `CONTRIBUTING.md`'s frozen
 baseline (Arista cEOS 4.36.2F; Ubuntu 24.04 + FRRouting 8.4.4), tagged
 `GIT` since NetBox does not model an image/version field in this schema.
 No image binary was added to Git and no vendor image was probed/downloaded.
@@ -232,7 +232,7 @@ Repository metadata (`/nsot/`'s overview card and every other page's Git
 badge data) shows branch, HEAD short/full commit, commit message, commit
 timestamp, and dirty state. Dirty files are split into
 **PROJECT_SOURCE_DRIFT** vs **KNOWN_RUNTIME_LOG_MODIFICATIONS**
-(`Run_Logs.log`, `logs/R2.log` -- the two files AGENTS.md/docs/
+(`Run_Logs.log`, `logs/R2.log` -- the two files CONTRIBUTING.md/docs/
 CURRENT_STATE.md document as expected runtime deltas); the rest of the
 large pre-existing uncommitted NetBox/IPAM migration diff is honestly
 reported as `PROJECT_SOURCE_DRIFT`, not hidden and not called a

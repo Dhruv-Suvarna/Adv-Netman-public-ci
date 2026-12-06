@@ -39,7 +39,7 @@ def run_of(management=None, *, disposable=True, name="EDGE9"):
                            platform="ubuntu_frr", role="router", site="")
 
 
-# ------------------------------------------------------------------------------------------------------------ pynetbox double
+# pynetbox double
 class Obj(SimpleNamespace):
     def update(self, values):
         self.log.append(("update", self.id, values))
@@ -164,7 +164,7 @@ class NetboxGatewayTests(SimpleTestCase):
         self.assertUnavailable(lambda: self.broken.delete("device", 1))
 
 
-# ------------------------------------------------------------------------------------------------------------------ IPAM rules
+# IPAM rules
 class IpamRuleTests(TestCase):
     def test_inventory_networks_names_and_addresses_come_from_the_tracked_inventory(self):
         document = inventory.load_inventory()
@@ -258,7 +258,7 @@ class IpamRuleTests(TestCase):
             codes.blocker("NOT_A_CODE")
 
 
-# ------------------------------------------------------------------------------------------------- bootstrap, capability gate
+# bootstrap, capability gate
 def docker(answers):
     def run(argv):
         key = argv[1] if argv[1] == "inspect" else argv[3]
@@ -325,7 +325,7 @@ class BootstrapCapabilityTests(TestCase):
         self.assertEqual([b["code"] for b in blockers], ["BOOTSTRAP_TRANSPORT_UNSUPPORTED", "CAPABILITY_UNSUPPORTED"])
 
 
-# ---------------------------------------------------------------------------------------------------------- registry, hooks
+# registry, hooks
 class RegistryHookTests(TestCase):
     def approved(self, name="EDGE1"):
         lab = p.Lab(name=name, target={**p.TARGET, "container": f"clab-nmas-prov-proof-{name.lower()}"})
@@ -478,7 +478,7 @@ class RegistryHookTests(TestCase):
         self.assertEqual(lifecycle.repository_head(), head)
 
 
-# ------------------------------------------------------------------------------------------------------- provisioning_service
+# provisioning_service
 class ProvisioningServiceReadTests(TestCase):
     def test_list_runs_returns_the_requests(self):
         lab = p.Lab()

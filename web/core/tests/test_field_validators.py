@@ -17,7 +17,7 @@ ANY = object()  # accepted, but the normalized value is not asserted
 
 def rows():
     table = [
-        # -- identity ---------------------------------------------------------------------------
+        # identity
         ("hostname", v.validate_hostname, ("R1",), {}, True, "R1"),
         ("hostname is trimmed", v.validate_hostname, ("  R1  ",), {}, True, "R1"),
         ("hostname empty", v.validate_hostname, ("",), {}, False, ANY),
@@ -34,7 +34,7 @@ def rows():
         ("image reference safe", v.validate_image_reference, ("ceos:4.36.2F",), {}, True, "ceos:4.36.2F"),
         ("image reference shell metacharacters", v.validate_image_reference, ("ceos;rm -rf /",), {}, False, ANY),
         ("image reference 256 chars", v.validate_image_reference, ("a" * 256,), {}, False, ANY),
-        # -- interface scalars --------------------------------------------------------------------
+        # interface scalars
         ("interface name is trimmed", v.validate_interface_name, (" Ethernet1.100 ",), {}, True, "Ethernet1.100"),
         ("interface name invalid", v.validate_interface_name, ("1 bad",), {}, False, ANY),
         ("interface description 500", v.validate_interface_description, ("x" * 500,), {}, True, ANY),
@@ -52,7 +52,7 @@ def rows():
         ("vlan set dedupes and merges overlaps", v.validate_vlan_set, ("10,10,11-13,12-14",), {}, True, [10, 11, 12, 13, 14]),
         ("vlan set reversed range", v.validate_vlan_set, ("30-20",), {}, False, ANY),
         ("vlan set out-of-range member", v.validate_vlan_set, ("1,4095",), {}, False, ANY),
-        # -- addresses ----------------------------------------------------------------------------
+        # addresses
         ("cidr v4 keeps host bits", v.validate_cidr, ("192.0.2.1/31",), {"family": 4}, True, "192.0.2.1/31"),
         ("cidr v6 keeps host bits, compressed", v.validate_cidr, ("2001:0db8::1/64",), {"family": 6}, True, "2001:db8::1/64"),
         ("cidr invalid octet", v.validate_cidr, ("192.0.2.999/24",), {"family": 4}, False, ANY),

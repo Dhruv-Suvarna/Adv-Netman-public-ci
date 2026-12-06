@@ -215,7 +215,7 @@ def probe_nat(cell, code: str):
     cell.runtime_version = "FRRouting 8.4.4 / Ubuntu 24.04 isolated container, nftables 1.0.9 (lab-installed)"
 
 
-# --- V2 Phase 9: static NAT44 (1:1 host mapping, both directions) --------------------------------------------------
+# static NAT44 (1:1 host mapping, both directions)
 STATIC_TABLE = "DEVICE_BUILDER_NAT44_STATIC"
 GLOBAL_NET = "203.0.113.0/24"          # translated (global) addresses; blackholed on the DUT so nothing untranslated leaks
 SEED_STATIC = (OTHER, "203.0.113.99")  # a pre-existing NMAS mapping of the other inside source that must keep working

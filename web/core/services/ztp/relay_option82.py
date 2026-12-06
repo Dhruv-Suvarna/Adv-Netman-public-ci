@@ -59,7 +59,7 @@ def _blocker(code: str, detail: str = "") -> dict:
     return transaction.blocker(code, detail)
 
 
-# ------------------------------------------------------------------------------------------------------------- intent
+# intent
 def intent_from_revision(revision, relay_id: str) -> o82.Option82Intent:
     """The option 82 intent of one Device Builder relay object (the interface the relay sits on is the option 82 port)."""
     sections = revision.sections or {}
@@ -137,7 +137,7 @@ def ops_of(change) -> list[dict]:
     return operations(_intent_of(change), _reference(change).get("prior") or {})
 
 
-# ------------------------------------------------------------------------------------------------------------- device access
+# device access
 def _device_ref(name: str) -> dict:
     return {"name": name, "platform": "ceos"}
 
@@ -182,7 +182,7 @@ def required_for(upstream_device: str) -> bool:
     return platform_of(upstream_device) in o82.PLATFORMS
 
 
-# ------------------------------------------------------------------------------------------------------------- validation
+# validation
 def port_findings(device: str, intent: o82.Option82Intent, prior: dict, *, network=None) -> list[dict]:
     """Why ``intent`` must not be planned against this read-back (the relay side of DHCP source / attachment validation)."""
     from . import policy
@@ -205,7 +205,7 @@ def port_findings(device: str, intent: o82.Option82Intent, prior: dict, *, netwo
     return findings
 
 
-# ------------------------------------------------------------------------------------------------------------- workflow
+# workflow
 def plan(*, device: str, intent: o82.Option82Intent, actor: str, network=None, source: dict | None = None,
          executor_factory=None) -> Option82Result:
     """Read the relay, validate, and build the immutable plan and its precheck.  Nothing is written to the device."""
@@ -301,7 +301,7 @@ def refresh(device: str, *, actor: str, executor_factory=None) -> Option82Result
     return Option82Result(True, ACTION_REFRESH, None, [], {"readback": row.pk})
 
 
-# ------------------------------------------------------------------------------------------------------------- read-back
+# read-back
 def record_readback(device: str, readback: dict, *, source: str, digest: str, actor: str, change=None, run_id: str = "",
                     now=None) -> models.DhcpRelayReadback:
     return models.DhcpRelayReadback.objects.create(device=device, source=source, change=change, run_id=run_id, readback=readback,

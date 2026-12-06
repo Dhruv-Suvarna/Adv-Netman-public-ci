@@ -478,7 +478,6 @@ class FixtureDriver:
         return self.up == bool(baseline["admin_up"])
 
 
-
 class ContainerlabCeosDriver:
     """Live driver for one cEOS interface inside the operator's own Containerlab topology.
 
@@ -577,7 +576,7 @@ class ContainerlabCeosDriver:
             raise FaultRefused("BASELINE_UNAVAILABLE", "interface not present in running configuration")
         return {"admin_up": "shutdown" not in lines, "object_digest": hashlib.sha256("\n".join(lines).encode()).hexdigest()}
 
-    # ------------------------------------------------------------------------------------------- peer_carrier_loss helpers
+    # peer_carrier_loss helpers
     PEER_HOLD_CHECKS = (3, 5)            # seconds: the fault must still be present at both checks (no reassertion / no flap)
     RESTORE_WAIT_SECONDS = 45            # link-up -> RA-learned routes back (router solicitation is sent on link-up)
 

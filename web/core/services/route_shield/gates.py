@@ -120,7 +120,7 @@ def default_host_gate(*, max_load_per_cpu: float = 4.5, min_available_mb: int = 
     return ok, facts
 
 
-# -- the migration window ---------------------------------------------------------------------------------------------------
+# the migration window
 # Measured on this host on 2026-10-12 (UTC) with the Challenge Console stopped, no disposable lab and no test run (the state a
 # window requires): docs/evidence/v2-route-shield/closure/host_baseline.json.  The gate is that measurement plus a margin,
 # not a general rule about load averages.  A re-measurement is a reviewed change of these two numbers.

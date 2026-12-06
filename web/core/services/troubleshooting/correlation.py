@@ -25,7 +25,7 @@ LINK_SYMPTOM_KINDS = {"NEIGHBOR_DOWN", "BGP_PEER_DOWN", "OSPF_NBR_DOWN", "ISIS_A
                       "INTERFACE_DOWN", "LINK_DOWN", "SNMP_TIMEOUT", "FLOW_DEGRADED", "LACP_MEMBER_DOWN", "BFD_DOWN"}
 
 
-# --------------------------------------------------------------------------------------------------------------------- graph
+# graph
 def build_graph(links: Iterable[dict]) -> dict[str, dict[str, list[dict]]]:
     """links: {a, a_if, b, b_if[, id]} -> adjacency {device: {peer: [link,...]}} (parallel links preserved)."""
     g: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
@@ -60,7 +60,7 @@ def find_link(links: Iterable[dict], device: str, interface: str) -> dict | None
     return None
 
 
-# ---------------------------------------------------------------------------------------------------------- alarm correlation
+# alarm correlation
 def correlate_alarms(alarms: list[dict], links: list[dict], *, vantage: str, window_seconds: int = 180, clock_skew_seconds: int = 5,
                      min_cause_kinds: Iterable[str] = PHYSICAL_KINDS) -> dict[str, Any]:
     """Group an alarm storm into topology-consistent primary faults with preserved symptoms.
@@ -163,7 +163,7 @@ def _explain(b: dict, t0: datetime, endpoints: set[str], downstream: set[str], l
     return False, "topology-inconsistent: device is neither an endpoint nor downstream of the failed link (redundant path remains)"
 
 
-# ----------------------------------------------------------------------------------------------------- intent vs observed topology
+# intent vs observed topology
 def compare_topology(intent_links: list[dict], observed_links: list[dict]) -> dict[str, Any]:
     """NetBox intent and observed adjacency stay separate; only the difference is computed.  Intent is not proof of state."""
     ik = {_lk(ln): ln for ln in intent_links}
@@ -233,7 +233,7 @@ def diff_path(intended: list[dict], observed_devices: list[str]) -> dict[str, An
             "limits": "traceroute shows the forward path only; return path must be proven from the destination side RIB/FIB"}
 
 
-# --------------------------------------------------------------------------------------------------------------- RIB vs FIB
+# RIB vs FIB
 def rib_fib_gap(rib: dict | None, fib: dict | None) -> dict[str, Any]:
     if rib is None or fib is None:
         return {"verdict": "UNKNOWN", "reason": "RIB or FIB observation missing/unusable; no conclusion"}
@@ -250,7 +250,7 @@ def rib_fib_gap(rib: dict | None, fib: dict | None) -> dict[str, Any]:
     return {"verdict": "CONSISTENT", "reason": "RIB and FIB agree"}
 
 
-# ---------------------------------------------------------------------------------------------- per-protocol service distinction
+# per-protocol service distinction
 def protocol_distinction(probes: dict[str, dict], flow: dict, *, intentionally_blocked: Iterable[str] = (), loss_threshold_pct: float = 1.0) -> dict[str, Any]:
     """Evaluate each transport protocol on its own.  probes: {"tcp": {"sent":20,"ok":20}, "icmp": {...}}.
 
@@ -280,7 +280,7 @@ def protocol_distinction(probes: dict[str, dict], flow: dict, *, intentionally_b
     return {"classification": "HEALTHY", "per_protocol": per, "reason": "all probed protocols healthy"}
 
 
-# --------------------------------------------------------------------------------------------------------- scoped exceptions
+# scoped exceptions
 def exception_matches(policy: dict, signal: dict, *, current_revisions: dict[str, str], now: datetime) -> dict[str, Any]:
     """Does an operator-confirmed expected-anomaly policy suppress *this* test alarm?
 
@@ -308,7 +308,7 @@ def exception_matches(policy: dict, signal: dict, *, current_revisions: dict[str
     return {"suppressed": True, "status": "ACTIVE", "reason": "matches scope; the suppressed test keeps being observed", "policy": policy.get("id", "")}
 
 
-# ------------------------------------------------------------------------------------------- counters vs flow impairment (ACL/QoS)
+# counters vs flow impairment (ACL/QoS)
 def counter_flow_correlation(counter_samples: list[dict], flow_samples: list[dict], *, direction: str, window_seconds: int = 120) -> dict[str, Any]:
     """counter_samples: [{at, hits, direction}] cumulative; flow_samples: [{at, loss_pct, direction?}].  Correlates the counter *delta* with a
     flow impairment onset only when the direction matches and the first counter increase is within ``window_seconds`` of the flow impairment."""
@@ -338,7 +338,7 @@ def counter_flow_correlation(counter_samples: list[dict], flow_samples: list[dic
             "reason": f"counter delta {total} in the {direction} direction; flow impairment onset {'within' if ok else 'outside'} {window_seconds}s of first increase"}
 
 
-# ----------------------------------------------------------------------------------------------------------- change correlation
+# change correlation
 def change_correlation(changes: list[dict], *, onset: datetime, path_devices: list[str], links: list[dict], lookback_seconds: int = 7 * 86400,
                        now: datetime | None = None) -> list[dict]:
     """One row per change that could have preceded the onset.  ``blame`` is ALWAYS False: proximity is evidence for a hypothesis, not a verdict."""

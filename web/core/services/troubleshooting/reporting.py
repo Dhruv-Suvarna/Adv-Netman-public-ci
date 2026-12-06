@@ -273,7 +273,7 @@ def build_report(actor: repo.Actor, case: m.TsCase, *, now: datetime | None = No
     return report
 
 
-# ----------------------------------------------------------------------------------------------------------- renderers
+# renderers
 def _cell_text(v: Any, fmt: str) -> str:
     if isinstance(v, list) and v and isinstance(v[0], dict) and "evidence_id" in v[0]:
         parts = []

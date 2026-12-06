@@ -51,7 +51,6 @@ class ChangeAuthorizationTests(TestCase):
         self.assertEqual(result.outcome, models.ExecutionOutcome.SUCCEEDED)
         return change
 
-    # ------------------------------------------------------------------------------------------------------------------------
     def test_executed_policy_authorized_change_is_recognized_without_implying_human_approval(self):
         out = self.run_recovery()
         row = self.feed()[out["change"]]

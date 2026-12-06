@@ -17,7 +17,7 @@ from typing import Any
 
 SCHEMA_VERSION_SUFFIX = "/1"
 
-# ---------------------------------------------------------------------------------------------------------------- enums
+# enums
 VERDICTS = ("PASS", "FAIL", "INCONCLUSIVE", "SKIPPED", "UNAVAILABLE")
 BASES = ("OBSERVED", "DERIVED", "AI_INFERRED", "OPERATOR_CONFIRMED")
 QUALITIES = ("GOOD", "PARTIAL", "AMBIGUOUS", "UNTRUSTED", "MISSING")
@@ -37,7 +37,7 @@ UNKNOWN = "UNKNOWN"
 FRESH, STALE, NO_DATA, UNTRUSTED = "FRESH", "STALE", "MISSING", "UNTRUSTED"
 
 
-# ------------------------------------------------------------------------------------------------------ schema registry
+# schema registry
 def _s(required: dict[str, Any], optional: dict[str, Any] | None = None) -> dict[str, Any]:
     return {"required": required, "optional": optional or {}}
 
@@ -151,7 +151,7 @@ def with_schema(name: str, body: dict[str, Any]) -> dict[str, Any]:
     return {"schema": name, **body}
 
 
-# --------------------------------------------------------------------------------------------------------- time / hashing
+# time / hashing
 def parse_time(value: Any) -> datetime | None:
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
@@ -177,7 +177,7 @@ def sha256_text(text: str | bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-# --------------------------------------------------------------------------------------------------------------- redaction
+# redaction
 REDACTED = "[REDACTED]"
 _SECRET_KEY = re.compile(
     r"(password|passwd|secret|token|webhook|credential|api[_-]?key|private[_-]?key|priv[_-]?key|auth[_-]?key|community|"
@@ -243,7 +243,7 @@ def contains_secret(value: Any) -> bool:
     return redact_value(value) != value
 
 
-# -------------------------------------------------------------------------------------------------------------- freshness
+# freshness
 def freshness(observed_at: datetime | None, max_age_seconds: int, now: datetime, *, quality: str = "GOOD",
               is_missing: bool = False, future_skew_seconds: int = 120) -> str:
     """FRESH | STALE | MISSING | UNTRUSTED.  Observations timestamped in the future beyond clock-skew tolerance are UNTRUSTED."""

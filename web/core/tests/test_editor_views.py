@@ -194,7 +194,7 @@ class PlatformSwitchViewTests(TestCase):
             data=json.dumps({"path": "device.platform", "value": "sonic", "revisionId": revision.pk}),
             content_type="application/json",
         )
-        # Phase 20.5: SONiC now implements BGP (config_db BGP_GLOBALS/BGP_NEIGHBOR), so
+        # SONiC now implements BGP (config_db BGP_GLOBALS/BGP_NEIGHBOR), so
         # it no longer demonstrates narrowing here; OSPF has no verified config_db
         # schema yet and remains the genuinely-not-selectable case for this platform.
         self.assertTrue(sonic.json()["routingFamilySelectable"]["bgp"])

@@ -144,7 +144,7 @@ def _actor_ok(edge: Edge, actor: str, actor_kind: str) -> bool:
     return bool(str(actor or "").strip()) and actor_kind in edge.actors
 
 
-# --- the generic, fail-closed transition ----------------------------------------------------------------------------------------
+# the generic, fail-closed transition
 def transition(device, to_state: str, *, actor: str, actor_kind: str = HUMAN, expected_version=None, evidence: dict | None = None,
                correlation_id: str = "") -> LifecycleResult:
     """Move ``device`` to ``to_state`` along a lifecycle edge, or record exactly why not.  Idempotent on the current state."""
@@ -187,7 +187,7 @@ def _apply_edge(device, edge: Edge, to_state: str, *, actor, actor_kind, evidenc
     elif edge.action == "FAIL":
         _failure_prerequisites(device, evidence)
     elif edge.action == "ISOLATE":
-        from ..isolation import service as isolation_service      # Phase 5: the trusted-upstream policy's own evidence
+        from ..isolation import service as isolation_service      # The trusted-upstream policy's own evidence
 
         problems = isolation_service.isolate_problems(device)
         if problems:
@@ -242,7 +242,7 @@ def _bootstrap_prerequisites(device, evidence: dict) -> dict:
     return fields
 
 
-# Phase 6: each commissioning edge is taken only on its own commissioning / admission record's evidence (written in the same
+# Each commissioning edge is taken only on its own commissioning / admission record's evidence (written in the same
 # transaction by ``core.services.commissioning``); a bare transition request can never move a device toward production.
 _COMMISSIONING_EDGES = {
     "COMMISSION_READY": ("READY",),
@@ -275,7 +275,7 @@ def _commissioning_prerequisites(device, action: str, evidence: dict) -> dict:
     return {"admission_state": A.ADMITTED}
 
 
-# Phase 7: each decommission edge is taken only on its own DecommissionRecord's evidence (``core.services.decommission``)
+# Each decommission edge is taken only on its own DecommissionRecord's evidence (``core.services.decommission``)
 _DECOMMISSION_EDGES = {
     "DECOMMISSION_REQUEST": ("APPROVED",),
     "DECOMMISSION": ("DECOMMISSIONED",),
@@ -360,7 +360,7 @@ def withdraw(device, *, actor: str, reason: str, expected_version=None) -> Lifec
     return transition(device, S.WITHDRAWN, actor=actor, actor_kind=HUMAN, expected_version=expected_version, evidence={"reason": text})
 
 
-# --- registration of a NEW device -----------------------------------------------------------------------------------------------
+# registration of a NEW device
 def register_device(*, name: str, platform: str, role: str, actor: str, manufacturer: str = "", model: str = "",
                     expected_serial: str = "", expected_base_mac: str = "", netbox_device_id=None) -> LifecycleResult:
     """Register an expected new device (REGISTERED, identity UNVERIFIED, NOT_ADMITTED).  Nothing outside the NMAS database changes."""
@@ -521,7 +521,7 @@ def update_expected_identity(device, *, actor: str, expected_serial: str = "", e
         return _refused(device, action, [blocker("IDENTITY_CONFLICT")], actor=actor, actor_kind=HUMAN)
 
 
-# --- adoption of an EXISTING managed device -------------------------------------------------------------------------------------
+# adoption of an EXISTING managed device
 def _linked_history(name: str) -> dict:
     """Counts of the device's existing records -- referenced as evidence, never copied, moved or edited."""
     return {
@@ -596,7 +596,7 @@ def adopt_existing(name: str, *, role: str, actor: str) -> LifecycleResult:
     return LifecycleResult(row, True, action, [], event, changed=True)
 
 
-# --- observations and identity verification -------------------------------------------------------------------------------------
+# observations and identity verification
 CLAIM_KEYS = ("serial", "base_mac", "host_key", "hostname", "client_id")
 
 

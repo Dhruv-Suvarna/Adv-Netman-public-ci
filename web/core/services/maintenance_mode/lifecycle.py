@@ -46,7 +46,7 @@ class Record:
     evidence: dict = field(default_factory=dict)             # what was observed and executed: observation, pre-state, entry and restore runs
     plan: dict = field(default_factory=dict)                 # the immutable plan document (plan.document); its hash binds the approval
 
-    # -- helpers ------------------------------------------------------------------------------------------------------
+    # helpers
     def _move(self, to: str, at: datetime, actor: str, note: str = "") -> None:
         self.history.append({"at": at, "from": self.state, "to": to, "actor": actor, "note": note})
         self.state = to
@@ -68,7 +68,7 @@ class Record:
     def deadline_due(self, now: datetime) -> bool:
         return self.state == ACTIVE and self.cycle_deadline is not None and now >= self.cycle_deadline
 
-    # -- before entry -------------------------------------------------------------------------------------------------
+    # before entry
     def evaluate(self, flows, dependencies=(), *, at: datetime, alternates=None, mechanisms=None) -> model.Report:
         self._require(REQUESTED, BLOCKED, READY, PLANNED, APPROVED)       # a new evaluation discards plan and approval
         self.report = readiness.evaluate(self.request, flows, dependencies, alternates=alternates, mechanisms=mechanisms)
@@ -102,7 +102,7 @@ class Record:
         self._require(REQUESTED, BLOCKED, READY, PLANNED, APPROVED)
         self._move(CANCELLED, at, actor, "cancelled before entry")
 
-    # -- entry --------------------------------------------------------------------------------------------------------
+    # entry
     def begin_enter(self, facts: gates.Facts, *, at: datetime, actor: str, precheck=()) -> None:
         """Refused (state unchanged, findings kept) unless every gate holds.  ``precheck``: the findings of the drain
         executor's own read-only precheck; each one refuses the entry like any gate.  There is no override."""
@@ -133,7 +133,7 @@ class Record:
         self.findings = [model.Finding("ENTRY_INTERRUPTED", detail=detail)]
         self._move(RESTORING, at, "nmas", f"entry interrupted: {detail}")
 
-    # -- exit and restore ---------------------------------------------------------------------------------------------
+    # exit and restore
     def request_exit(self, actor: str, *, at: datetime) -> None:
         self._require(ACTIVE)
         self.restore_trigger = MANUAL_EXIT

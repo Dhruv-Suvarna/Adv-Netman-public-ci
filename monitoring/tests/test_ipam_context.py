@@ -330,9 +330,7 @@ class RenderCandidateConfigTests(unittest.TestCase):
         self.assertNotIn("192.168.200.13/24", candidate)
 
 
-# ---------------------------------------------------------------------------
-# Phase 3B: deterministic dynamic-assignment reservation view + validation.
-# ---------------------------------------------------------------------------
+# Deterministic dynamic-assignment reservation view + validation.
 
 
 def _row(**overrides):
@@ -728,9 +726,7 @@ class Phase3B3ManagementVlanStaticTests(unittest.TestCase):
             self.assertNotEqual(mode_v6, "dhcpv6-reserved")
 
 
-# ---------------------------------------------------------------------------
-# Phase 3C: R2 secondary DHCP server -- normalized pool context.
-# ---------------------------------------------------------------------------
+# R2 secondary DHCP server -- normalized pool context.
 
 
 def _vlan_dict(vid, v4_prefix=None, v6_prefix=None):
@@ -934,9 +930,7 @@ class ValidateDhcpPoolSafetyTests(unittest.TestCase):
         self.assertEqual(ic.validate_dhcp_pool_safety(pools), [])
 
 
-# ---------------------------------------------------------------------------
-# Phase 3D: R2 DHCP integration into the real push path.
-# ---------------------------------------------------------------------------
+# R2 DHCP integration into the real push path.
 
 
 class GetR2ProtectedAddressesTests(unittest.TestCase):
@@ -1058,9 +1052,7 @@ class DhcpRenderDeltaTests(unittest.TestCase):
         self.assertEqual(ic.dhcp_render_delta(base, integrated), {"added": [], "removed": ["b"]})
 
 
-# ---------------------------------------------------------------------------
-# Phase 3G: NMAS primary DHCP pool cutover to NetBox.
-# ---------------------------------------------------------------------------
+# NMAS primary DHCP pool cutover to NetBox.
 
 
 class GetNmasDhcpContextTests(unittest.TestCase):

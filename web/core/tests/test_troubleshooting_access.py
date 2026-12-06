@@ -1,4 +1,4 @@
-"""Troubleshooting routes behind the NMAS website access boundary (port of JOB-9AA10B4E7CA7 into the authoritative repository).
+"""Troubleshooting routes behind the NMAS website access boundary (port into the authoritative repository).
 
 Two independent layers must both allow a request:
   * ``NmasAccessMiddleware`` -- authenticated session, website MFA and the NMAS action the route is classified with in

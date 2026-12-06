@@ -12,7 +12,7 @@ from io import StringIO
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from core.tests.runner import OperatorClient  # V2 Phase 1: authenticated, MFA-verified operator
+from core.tests.runner import OperatorClient  # Authenticated, MFA-verified operator
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone

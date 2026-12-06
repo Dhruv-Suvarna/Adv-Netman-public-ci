@@ -79,7 +79,7 @@ DEV = {
 }
 
 
-# ============================================================================================================== fixture helpers
+# fixture helpers
 def fixture(*args, check=True, timeout=180) -> subprocess.CompletedProcess:
     return subprocess.run([str(FX / "fixture.sh"), *args], check=check, capture_output=True, text=True, timeout=timeout)
 
@@ -205,7 +205,7 @@ class Protected:
                 "seconds": round(time.monotonic() - self.started, 1), "zero_loss": bool(sent) and sent == received}
 
 
-# ============================================================================================================== the harness
+# the harness
 class Harness:
     def __init__(self):
         from core.services import nsot_live
@@ -233,7 +233,7 @@ class Harness:
         self.http = None
         self.last_flows: list = []
 
-    # -- lookups --------------------------------------------------------------------------------------------------------------
+    # lookups
     @staticmethod
     def device(name):
         return models.ManagedDevice.objects.filter(name=name).exclude(lifecycle_state__in=tuple(models.DEVICE_LIFECYCLE_TERMINAL)).first()
@@ -305,7 +305,7 @@ class Harness:
         source.close()
         return copied
 
-    # -- traffic (fixture vantage points; never an NMAS path) -----------------------------------------------------------------
+    # traffic (fixture vantage points; never an NMAS path)
     def flows(self, name: str, *, with_device: bool) -> list[dict]:
         spec = DEV[name]
         node = spec["node"]
@@ -358,7 +358,6 @@ class Harness:
             ns(f"{node}-ns", "ip", "route", "flush", "default")
             ns(f"{node}-ns", "ip", "addr", "flush", "dev", "eth1", "scope", "global")
 
-    # =========================================================================================================================
     def stage_prepare(self):
         from core.services.devices import lifecycle
         from core.services.management import nmas_side, paths, selector
@@ -421,7 +420,6 @@ class Harness:
             assert not problems, problems
         return row
 
-    # =========================================================================================================================
     def chain(self, name, *, label, inject=False):
         """The whole onboarding chain of ``name``; every sub-stage is resumable (it checks the database first)."""
         out = {"label": label}
@@ -613,7 +611,7 @@ class Harness:
                            if line.startswith("username ")]
         return out
 
-    # -- commissioning ----------------------------------------------------------------------------------------------------------
+    # commissioning
     def intent(self, name, dev):
         rid = DEV[name]["rid"]
         uplink = dev.iface("Ethernet1")
@@ -962,7 +960,6 @@ class Harness:
 
         return recovery.chain(name)
 
-    # =========================================================================================================================
     def stage_onboard_r6(self):
         evidence("10-onboard-r6.json", self.chain("R6", label="first onboarding of R6"))
 
@@ -970,7 +967,7 @@ class Harness:
         self.ensure_network("R7")
         evidence("20-onboard-r7.json", self.chain("R7", label="first onboarding of R7 behind R6"))
 
-    # -- decommission -----------------------------------------------------------------------------------------------------------
+    # decommission
     def runtime(self):
         from core.services.decommission import observe, runtime as druntime, service
         from core.services.execution.executors.ceos import CeosExecutor
@@ -1064,7 +1061,7 @@ class Harness:
         out["recovery_status"] = {name: self.recovery_status(name) for name in ("R6", "R7")}
         evidence("40-factory-reset.json", out)
 
-    # -- re-bootstrap ----------------------------------------------------------------------------------------------------------
+    # re-bootstrap
     def rebootstrap(self, name, *, inject):
         from core.services.devices import lifecycle
 

@@ -103,21 +103,9 @@ THEMES = {
     },
 }
 
-# Global (theme-independent) artwork slot, e.g. an app identity mark used
-# in the header across every theme. Counted among the ten supplied assets
-# alongside the per-theme/context watermarks above.
-#
-# Phase 4 artwork-regression note (2026-09-20): this slot -- and
-# "minimal"/"dark" above -- previously pointed one directory level too deep
-# ("brand/app-mark", "minimal/default", "dark/default"), which never
-# matched the single-directory-per-slot convention actually documented in
-# core/static/core/themes/README.md and DJANGO_UI_FOUNDATION.md Section 8
-# (e.g. "brand/", not "brand/app-mark/"), and never matched the .gitkeep
-# placeholders Phase 3 actually created. The operator's ten real assets
-# were dropped into the documented, correct directories; three of the ten
-# silently failed to resolve because of this pre-existing slot-string bug,
-# not because any file was missing. Fixed here to match the real directory
-# layout -- no artwork file was moved, renamed, or altered.
+# Global (theme-independent) artwork slot, e.g. the app identity mark in the
+# header. Slot keys name one directory per slot ("brand/", not
+# "brand/app-mark/"), matching core/static/core/themes/README.md.
 GLOBAL_ASSET_SLOTS = ["brand"]
 
 # Which context each top-level theme should use for a given page, when that

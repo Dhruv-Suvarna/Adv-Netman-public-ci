@@ -133,7 +133,7 @@ def fake_engine(reply=None):
     return SimpleNamespace(handle=handle, calls=calls)
 
 
-# --- the website side ------------------------------------------------------------------------------------------------------------
+# the website side
 class LimitsTests(SimpleTestCase):
     def test_bounds_exception_builds_the_field_and_range_message(self):
         error = limits.BoundsError("count", 1, 5)
@@ -246,7 +246,7 @@ class RepositoryHeadTests(SimpleTestCase):
         self.assertEqual(run.call_args.args[0], ["git", "rev-parse", "HEAD"])
 
 
-# --- the runner ------------------------------------------------------------------------------------------------------------------
+# the runner
 class RuntimeTests(SimpleTestCase):
     BASE = dict(name=NAME, instance="nmas", run_id=RID, netns=NETNS, image=t.IMAGE)
 

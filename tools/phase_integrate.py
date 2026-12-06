@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
-# --- project policy (small, deliberate, centralised) ------------------------------------------------
+# project policy (small, deliberate, centralised)
 
 BASE_BRANCH = "main"
 REMOTE = "origin"
@@ -83,7 +83,7 @@ class CommandFailed(Exception):
         self.proc = proc
 
 
-# --- validated names ---------------------------------------------------------------------------------
+# validated names
 
 PhaseId = int | str
 
@@ -112,7 +112,7 @@ def parse_branch(name: str) -> tuple[PhaseId, str] | None:
     return (validate_phase(match.group(1)), match.group(2)) if match else None
 
 
-# --- command execution: allowlist policy + one subprocess wrapper -----------------------------------
+# command execution: allowlist policy + one subprocess wrapper
 
 READ, MUTATE, VALIDATE = "read", "mutate", "validate"
 GIT_GLOBAL_OPTIONS = ("--no-pager", "--literal-pathspecs")
@@ -277,7 +277,7 @@ class Shell:
         return self.run(["gh", *args], check=check, timeout=NETWORK_TIMEOUT_SECONDS)
 
 
-# --- working tree model -----------------------------------------------------------------------------
+# working tree model
 
 @dataclass(frozen=True)
 class Entry:
@@ -331,7 +331,7 @@ class WorkingTree:
         return tuple(sorted((e.xy, e.path) for e in self.entries))
 
 
-# --- conservative suspicious-path gate ---------------------------------------------------------------
+# conservative suspicious-path gate
 
 _BLOCKED_DIRS = frozenset({".venv", "venv", "virtualenv", "node_modules", ".git", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache"})
 _EXACT_NAMES = {
@@ -381,7 +381,7 @@ def suspicious_reason(path: str, *, size: int | None = None, symlink: bool = Fal
     return None
 
 
-# --- hosted check / PR evaluation (pure) -------------------------------------------------------------
+# hosted check / PR evaluation (pure)
 
 _PENDING_RUN_STATUS = {"QUEUED", "IN_PROGRESS", "WAITING", "PENDING", "REQUESTED"}
 _STATE_PRECEDENCE = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "UNKNOWN", "SKIPPED", "NEUTRAL", "PENDING", "SUCCESS")
@@ -476,7 +476,7 @@ def evaluate_pr(pr: dict, *, branch: str, local_sha: str | None, remote_sha: str
     return ev
 
 
-# --- output -----------------------------------------------------------------------------------------
+# output
 
 def short(sha: str | None) -> str:
     return sha[:7] if sha else "-"
@@ -512,7 +512,7 @@ class Reporter:
             self.line(result)
 
 
-# --- the integrator ---------------------------------------------------------------------------------
+# the integrator
 
 PR_LIST_FIELDS = "number,url,title,state,headRefName,baseRefName,headRefOid,isDraft,isCrossRepository,mergedAt"
 PR_VIEW_FIELDS = PR_LIST_FIELDS + ",mergeable,mergeStateStatus,mergeCommit,statusCheckRollup"
@@ -522,7 +522,7 @@ class Integrator:
     def __init__(self, sh: Shell, rep: Reporter, *, sleep: Callable[[float], None] = time.sleep):
         self.sh, self.rep, self.sleep = sh, rep, sleep
 
-    # ---- git reads ----
+    # git reads
     def current_branch(self) -> str:
         name = self.sh.git("branch", "--show-current").stdout.strip()
         if not name:
@@ -550,7 +550,7 @@ class Integrator:
         raw = self.sh.git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames").stdout
         return WorkingTree(tuple(parse_status(raw)))
 
-    # ---- shared preconditions ----
+    # shared preconditions
     def require_no_staged(self, tree: WorkingTree) -> None:
         if tree.staged:
             raise Blocked("STAGED_CHANGES", "staged (or unmerged) changes exist; this tool starts from an empty index and never unstages your work",
@@ -580,7 +580,7 @@ class Integrator:
         if self.remote_head(branch) is not None:
             raise Blocked("BRANCH_EXISTS_REMOTE", f"branch {branch} already exists on {REMOTE}", ["fetch and inspect it; this tool will not overwrite or reuse it silently"])
 
-    # ---- start ----
+    # start
     def start(self, phase: PhaseId, slug: str) -> int:
         branch = branch_name(phase, slug)
         self.rep.line(f"[start] phase {phase}  ->  {branch}")
@@ -610,7 +610,7 @@ class Integrator:
         self.rep.finish("READY", command="start", phase=phase, branch=branch, base_head=base_head, dry_run=False)
         return EXIT_OK
 
-    # ---- prepare ----
+    # prepare
     def prepare(self, a: argparse.Namespace) -> int:
         phase = validate_phase(a.phase)
         current = self.current_branch()
@@ -804,7 +804,7 @@ class Integrator:
             raise Blocked("PUSH_VERIFY_FAILED", f"after the push {REMOTE}/{branch} does not point at {short(sha)}")
         self.rep.line(f"  pushed {branch} -> {REMOTE} (tracking set; no force)")
 
-    # ---- GitHub PR ----
+    # GitHub PR
     def list_prs(self, branch: str | None = None) -> list[dict]:
         """PRs (any state, ANY base) for a head branch, or all recent PRs: a wrong base must surface as a refusal, not as 'no PR'."""
         argv = ["pr", "list", "--state", "all", "--limit", "50", "--json", PR_LIST_FIELDS]
@@ -875,7 +875,7 @@ class Integrator:
                         excluded=list(RUNTIME_ARTIFACTS), validation_command=argv, dry_run=True)
         return EXIT_OK
 
-    # ---- status / merge ----
+    # status / merge
     def resolve_phase(self, phase: PhaseId | None) -> tuple[str, PhaseId, dict | None]:
         """The phase branch this command is about: the current phase branch, or (from main) the PR of --phase N."""
         current = self.current_branch()
@@ -1009,7 +1009,7 @@ class Integrator:
         return EXIT_OK
 
 
-# --- CLI --------------------------------------------------------------------------------------------
+# CLI
 
 def default_repo() -> Path:
     return Path(__file__).resolve().parent.parent

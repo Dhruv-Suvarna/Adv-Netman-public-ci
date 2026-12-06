@@ -58,9 +58,9 @@ The live environment, not the stale generated SR Linux files, is the source of t
 | R1, R2, R5, S1, S2, S3, S4, `mgmt_swt` | Arista cEOS | Arista cEOSLab `4.36.2F-49692632.4362F.1`, engineering build | cEOS SNMP, syslog, gNMI, NETCONF, HTTPS APIs |
 | R3, R4 | Ubuntu Linux | Ubuntu `24.04.4 LTS`; FRRouting `8.4.4` | Linux/FRR has no active SNMP, gNMI, or NETCONF listener |
 | H1-H4, WebServer | Ubuntu Linux | Ubuntu `24.04` image; not network infrastructure | Normally monitored as hosts only if required by the lab scope |
-| Historical SR Linux entries in AGENTS.md | Nokia SR Linux | Not part of the approved live baseline | Not applicable to Labs 2/3; must not be treated as live evidence or restored |
+| Historical SR Linux entries in older project notes | Nokia SR Linux | Not part of the approved live baseline | Not applicable to Labs 2/3; must not be treated as live evidence or restored |
 
-Historical discrepancy: `AGENTS.md`, old SR Linux `config.json` files, and parts of the external lab history describe R3/R4/S3/S4 as Nokia SR Linux. The approved live baseline intentionally uses R3/R4 as Ubuntu/FRR and S3/S4 as cEOS. The historical SR Linux artifacts are informational only and must not drive Labs 2/3 implementation.
+Historical discrepancy: older project notes, old SR Linux `config.json` files, and parts of the external lab history describe R3/R4/S3/S4 as Nokia SR Linux. The approved live baseline intentionally uses R3/R4 as Ubuntu/FRR and S3/S4 as cEOS. The historical SR Linux artifacts are informational only and must not drive Labs 2/3 implementation.
 
 ## 3. Management address matrix
 

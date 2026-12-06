@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 
 from django.conf import settings
-from core.tests.runner import OperatorClient  # V2 Phase 1: authenticated, MFA-verified operator
+from core.tests.runner import OperatorClient  # Authenticated, MFA-verified operator
 from django.test import TestCase
 from django.urls import reverse
 
@@ -78,7 +78,7 @@ class CandidateEndpointFixture(TestCase):
         cls.network = add_bgp_network(rev, instance_id=cls.bgp["id"], family="IPV4", cidr="192.0.2.0/24")
         cls.fhrp = add_fhrp(rev, cls.svi["id"])
 
-    # -- helpers ---------------------------------------------------------------------------
+    # helpers
     def url(self, name, *extra):
         return reverse(f"core:{name}", args=[self.change.change_id, self.intent.pk, *extra])
 
@@ -91,7 +91,7 @@ class CandidateEndpointFixture(TestCase):
         revision.refresh_from_db()
         return object_ids(revision.sections)
 
-    # -- endpoint tables (label -> url [, payload]) ---------------------------------------
+    # endpoint tables (label -> url [, payload])
     def add_endpoints(self):
         """POST endpoints that add exactly one stable object."""
         return {
@@ -147,13 +147,13 @@ class CandidateEndpointFixture(TestCase):
             "create_intent": reverse("core:device_builder_create_intent", args=[self.change.change_id]),
             "validation_run": reverse("core:change_validation_run", args=[self.change.change_id]),
             "plan_build": reverse("core:change_plan_build", args=[self.change.change_id]),
-            # Phase 15: explicit, CSRF-protected, read-only operational actions
+            # Explicit, CSRF-protected, read-only operational actions
             "precheck_run": reverse("core:change_precheck_run", args=[self.change.change_id]),
             "health_fleet_snapshot": reverse("core:health_fleet_snapshot"),
             "health_device_deep": reverse("core:health_device_deep", args=["R1"]),
-            # Phase 22: explicit, CSRF-protected, read-only IP connectivity check
+            # Explicit, CSRF-protected, read-only IP connectivity check
             "health_device_connectivity": reverse("core:health_device_connectivity", args=["R1"]),
-            # Phase 17: the ONLY endpoint that can reach the execution engine (explicit POST + CSRF)
+            # The ONLY endpoint that can reach the execution engine (explicit POST + CSRF)
             "execute_run": reverse("core:change_execute_run", args=[self.change.change_id]),
         })
         return urls

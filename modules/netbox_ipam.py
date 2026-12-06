@@ -318,8 +318,7 @@ def run_diagnostics(config: NetboxConfig | None = None) -> dict:
     return result
 
 
-# ---------------------------------------------------------------------------
-# Phase 2: generic, lab-agnostic reconciliation primitives.
+# Generic, lab-agnostic reconciliation primitives.
 #
 # Everything below is deliberately ignorant of what a "device", "prefix", or
 # "VLAN" means in THIS lab -- that knowledge (the manifest schema, which
@@ -329,7 +328,6 @@ def run_diagnostics(config: NetboxConfig | None = None) -> dict:
 # against one desired-state dict safely. That separation is what lets this
 # module stay "the only place that speaks the NetBox REST API" while the
 # lab-specific modeling logic lives in a dedicated, clearly-scoped script.
-# ---------------------------------------------------------------------------
 
 OWNERSHIP_TAG = "csci5840-iac"
 MANAGED_TAG = "managed"
@@ -649,24 +647,15 @@ def _cli(argv: list[str] | None = None) -> int:
     return 0 if result["all_passed"] else 1
 
 
-# ---------------------------------------------------------------------------
-# Phase 3A: normalized, provisioning-facing READ API.
+# Normalized, provisioning-facing READ API.
 #
-# Everything below returns plain Python dicts/lists/None -- never a raw
-# pynetbox Record. This is deliberate: modules/ipam_context.py and every
-# future provisioning caller should never need to know pynetbox's response
-# shapes, and should never be able to accidentally mutate/`.save()` a
-# NetBox object through a value returned from here (these functions are
-# read-only by construction: they never call `.save()`/`.update()`).
+# Returns plain dicts/lists/None, never a pynetbox Record, so callers neither
+# depend on pynetbox response shapes nor can `.save()` a NetBox object through
+# a returned value.
 #
-# Fail-closed contract (Step 12/13 of Phase 3A): a NetBox connectivity/auth
-# failure raises the same NetboxError subclasses as everywhere else in this
-# module. A required object that is simply ABSENT from NetBox (e.g. a
-# device that was never populated, a VLAN with no matching prefix) raises
-# NetboxModelError -- distinct from "NetBox is down" -- so a caller building
-# a provisioning context can never mistake "NetBox has no such data" for
-# "empty/optional" and silently proceed with incomplete addressing.
-# ---------------------------------------------------------------------------
+# Fail-closed: connectivity/auth failures raise the module's NetboxError
+# subclasses; a required object that is absent raises NetboxModelError, so
+# "NetBox has no such data" is never mistaken for optional data.
 
 MANAGED_TAG_NAME = "managed"
 UNMANAGED_TAG_NAME = "unmanaged"
@@ -675,7 +664,7 @@ OWNERSHIP_TAG_FILTER = "csci5840-iac"
 #: The frozen Lab 1 site (netbox/ipam.yml `site.slug`).  Lab 1's client VLANs are looked up within it: VLAN IDs are only
 #: unique per site/group, and NMAS provisioning models other labs' VLANs with the same IDs (e.g. Lab 8 R7's access VLAN 10).
 LAB1_SITE_SLUG = "csci5840-dualstack-lab"
-# Phase 3C: distinguishes a primary (NMAS) DHCP pool boundary from a
+# Distinguishes a primary (NMAS) DHCP pool boundary from a
 # secondary (R2) one on the same ipam.IPRange objects -- see
 # docs/NETBOX_IPAM.md "Phase 3C".
 DHCP_PRIMARY_TAG = "dhcp-primary"
@@ -1006,23 +995,14 @@ def list_all_prefix_cidrs(client=None) -> set[str]:
     return {str(ipaddress.ip_network(p.prefix)) for p in _list(client.ipam.prefixes)}
 
 
-# ---------------------------------------------------------------------------
-# Phase 3B: deterministic dynamic-assignment metadata.
+# Deterministic dynamic-assignment metadata.
 #
-# NetBox 4.7 models MAC addresses as their own first-class object
-# (dcim.MACAddress, polymorphically assigned to an interface, with an
-# `is_primary` flag and a matching `Interface.primary_mac_address` FK) --
-# NOT a plain string field on Interface. This is used here instead of a
-# custom field, per Step 8's instruction to prefer a native representation
-# when NetBox has one.
-#
-# DUID/IAID have no NetBox-native representation at all, so those (and the
-# assignment-mode policy itself, which is forward-looking design intent
-# this repository owns -- see docs/NETBOX_IPAM.md "Why a custom field, not
-# NetBox's own IP-address `status=dhcp`") use custom fields:
-# `ipv4_assignment_mode`/`ipv6_assignment_mode` on dcim.interface,
-# `dhcpv6_duid`/`dhcpv6_iaid` on dcim.interface.
-# ---------------------------------------------------------------------------
+# NetBox 4.7 models MAC addresses natively (dcim.MACAddress with is_primary and
+# Interface.primary_mac_address), so MACs use that object. DUID/IAID and the
+# assignment-mode policy have no native field and use custom fields on
+# dcim.interface: ipv4_assignment_mode / ipv6_assignment_mode and
+# dhcpv6_duid / dhcpv6_iaid (see docs/NETBOX_IPAM.md "Why a custom field, not
+# NetBox's own IP-address `status=dhcp`").
 
 ASSIGNMENT_MODES = ("static", "dhcp-reserved", "dhcpv6-reserved", "none")
 
@@ -1124,8 +1104,7 @@ def get_assignment_modes(device: str, interface: str, client=None) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# Phase 3B.1: distinguishing OBSERVED from AUTHORITATIVE/PLANNED identity.
+# Distinguishing OBSERVED from AUTHORITATIVE/PLANNED identity.
 #
 # `sync_interface_macs.py` (Phase 3B) only ever records what is currently,
 # transiently true on the running lab -- it never asserts durability. The
@@ -1133,7 +1112,6 @@ def get_assignment_modes(device: str, interface: str, client=None) -> dict:
 # deliberate, mechanism-verified, to-be-pinned-at-cutover plan (Step 6/12).
 # Nothing here touches a live device; they only annotate NetBox records
 # that some earlier sync/observation step already created.
-# ---------------------------------------------------------------------------
 
 IDENTITY_OBSERVED = "observed"
 IDENTITY_AUTHORITATIVE = "authoritative-planned"
@@ -1224,24 +1202,14 @@ def set_dhcpv6_identity(
     )
 
 
-# ---------------------------------------------------------------------------
-# Phase 3B.3: management-VLAN policy correction.
+# Management-VLAN policy correction.
 #
-# The user's architecture decision established that Vlan200 (the dedicated
-# management VLAN on all 9 managed devices) stays STATICALLY addressed --
-# superseding Phase 3B/3B.1's assumption that it would eventually become a
-# DHCP/DHCPv6-reserved dynamic target (see docs/NETBOX_IPAM.md "Phase
-# 3B.3"). `netbox/scripts/populate_netbox.py` no longer classifies any
-# interface as dhcp-reserved/dhcpv6-reserved by name (see its
-# `_assignment_mode()`), but NetBox may still hold DHCP-identity-planning
-# metadata a PREVIOUS run wrote before that correction (a MAC's
-# `identity_status=authoritative-planned`, or an interface's
-# `dhcpv6_duid`/`dhcpv6_iaid`/`dhcpv6_identity_status`). The two functions
-# below clear exactly that stale metadata, driven by the interface's CURRENT
-# assignment-mode policy (never a hard-coded interface name) -- so they stay
-# correct if some other interface is ever deliberately made dynamic later,
-# and are a safe no-op for anything that never had this metadata at all.
-# ---------------------------------------------------------------------------
+# Vlan200 is statically addressed (docs/NETBOX_IPAM.md "Phase 3B.3"), but
+# NetBox may still hold DHCP-identity planning metadata written before that
+# decision: a MAC's identity_status=authoritative-planned, or an interface's
+# dhcpv6_duid / dhcpv6_iaid / dhcpv6_identity_status. The functions below clear
+# that metadata based on each interface's current assignment-mode policy, never
+# its name, and are a no-op where the metadata was never written.
 
 
 # Substring marker left in a MAC's `description` by mark_mac_authoritative()

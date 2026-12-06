@@ -117,7 +117,7 @@ class IntakeConfig:
                    route_intent_max_age_seconds=int(getattr(settings, "NMAS_TS_ROUTE_INTENT_MAX_AGE_SECONDS", 60)))
 
 
-# ------------------------------------------------------------------------------------------------------------- observation
+# observation
 def _cli_json(container: str, command: str) -> dict | None:
     argv = ["docker", "exec", container, "Cli", "-p", "15", "-c", f"{command} | json"]
     try:
@@ -210,7 +210,7 @@ def read_route_sources(device: str, cfg: IntakeConfig) -> dict[str, dict[str, in
     return None if all(v is None for v in out.values()) else out
 
 
-# ----------------------------------------------------------------------------------------------- topology-wide path evidence
+# topology-wide path evidence
 RIB_DEVICES = ("R1", "R2", "R3", "R4", "R5", "S1", "S2", "H1")
 ADDRESS_DEVICES = RIB_DEVICES + ("S3", "S4", "mgmt_swt", "H2", "H3", "H4", "WebServer")
 LINUX_NODES = frozenset({"R3", "R4", "H1", "H2", "H3", "H4", "WebServer"})
@@ -507,7 +507,7 @@ def correlate(current: dict, link_peers: dict, onset: dict, *, classes: dict | N
     return out
 
 
-# -------------------------------------------------------------------------------------------------------------- case intake
+# case intake
 def _open_for(fp: str):
     return models.TsCase.objects.filter(trigger_source=TRIGGER_SOURCE, trigger_ref=fp).exclude(
         state__in=[s.value if hasattr(s, "value") else s for s in models.TS_TERMINAL_CASE_STATES]).first()
@@ -849,7 +849,7 @@ def _propose_scripted(actor, case, script, decision: dict, evidence_ids: list[st
     return plan.record_id
 
 
-# ------------------------------------------------------------------------------------------------------------------ the loop
+# the loop
 @dataclass
 class Intake:
     cfg: IntakeConfig = field(default_factory=IntakeConfig.from_settings)
@@ -880,7 +880,7 @@ class Intake:
     passes: int = 0
     last_classes: dict = field(default_factory=dict)
 
-    # ------------------------------------------------------------------------------------------------------------ scope
+    # scope
     def scope_devices(self) -> tuple[str, ...]:
         """The devices read this pass: every device NMAS manages (re-resolved each pass) unless the deployment pins a list."""
         return device_scope.devices() if self.cfg.dynamic_scope else tuple(self.cfg.devices)
@@ -892,7 +892,7 @@ class Intake:
             return tuple(self.cfg.routing_devices)
         return tuple(d for d in self.scope_devices() if d in DEFAULT_ROUTING_DEVICES or not device_scope.console(d))
 
-    # ------------------------------------------------------------------------------------------------ interface incidents
+    # interface incidents
     def _interface_incidents(self, now: datetime) -> tuple[list[Incident], dict, set[str]]:
         samples: dict[tuple[str, str], faults.InterfaceSample] = {}
         unread: set[str] = set()
@@ -948,7 +948,7 @@ class Intake:
                 self.link_incident_at[s.device] = (now, inc.fingerprint)
         return incidents, samples, unread
 
-    # ------------------------------------------------------------------------------------------------ routing incidents
+    # routing incidents
     def _adjacency_incidents(self, now: datetime) -> list[Incident]:
         routing_devices = self.routing_scope()
         if not routing_devices or self.passes % max(1, self.cfg.routing_every):
@@ -1156,7 +1156,7 @@ class Intake:
             return {"fingerprint": inc.fingerprint, "secondary_to": case.case_id}
         return {"fingerprint": inc.fingerprint, "skipped": f"SECONDARY_TO_LINK_INCIDENT {related}"}
 
-    # ------------------------------------------------------------------------------------------------ the pass
+    # the pass
     def poll(self, now: datetime | None = None) -> list[dict]:
         now = now or datetime.now(timezone.utc)
         if self._peers is None:
@@ -1206,7 +1206,7 @@ class Intake:
             results += self._close_cleared(samples, unread, live, now)
         return results
 
-    # ------------------------------------------------------------------------------------------------ AI-path outage
+    # AI-path outage
     def _retry_dispatch(self, now: datetime) -> list[dict]:
         """While the AI path is unavailable the case keeps its deterministic evidence; the dispatcher is (re)started for an OPEN
         handoff whose last start failed, bounded in rate and count.  Starting an already running unit is a no-op."""
@@ -1242,7 +1242,7 @@ class Intake:
             out.append({"case": case.case_id, "dispatch_retry": count + 1, "started": started})
         return out
 
-    # ------------------------------------------------------------------------------------------------ verified clearance
+    # verified clearance
     def _close_cleared(self, samples: dict, unread: set[str], live: set[str], now: datetime) -> list[dict]:
         """An escalated (non-AUTO) monitoring case whose fault cleared WITHOUT NMAS acting: after the condition has been absent
         for ``confirm_seconds`` (and a flap has stabilised), re-verify every member interface and the protected flows from fresh

@@ -38,7 +38,7 @@ UAT_ACK_FIELDS = (
     ("uat_ack_operator_accepts_risk", "I accept the risk of this Partial (UAT) execution."),
 )
 
-# --- outcome semantics ------------------------------------------------------------------------------------------------
+# outcome semantics
 # Outcomes after which NO device configuration from this run remains (or none was ever changed).
 CLEAN_OUTCOMES = frozenset({Outcome.BLOCKED, Outcome.FAILED_NO_MUTATION, Outcome.FAILED_ROLLED_BACK, Outcome.POSTCHECK_FAILED_ROLLED_BACK})
 # Outcomes after which the device state is not what the operator started with AND not provably restored.
@@ -62,7 +62,7 @@ OUTCOME_PRESENTATION = MappingProxyType({
     Outcome.INTERRUPTED: ("danger", "The run was interrupted; the device state is unknown and must be verified manually."),
 })
 
-# --- blockers -----------------------------------------------------------------------------------------------------------
+# blockers
 BLOCKERS = MappingProxyType({
     "CHANGE_LIFECYCLE_NOT_EXECUTABLE": ("The Change lifecycle state does not permit execution.", "Only Draft / Validated / Ready-to-deploy Changes can be executed."),
     "TRANSITION_CHANGE_NOT_GENERIC": ("This Change is a controlled routing transition and cannot be run by the general execution engine.",
@@ -94,7 +94,7 @@ BLOCKERS = MappingProxyType({
     "PRECHECK_NOT_PERMITTING": ("The latest precheck for this plan does not permit execution (BLOCKED or INCOMPLETE).", "Resolve the precheck findings and re-run the precheck."),
     "PRECHECK_EXPIRED": ("The latest precheck is older than the allowed age.", "Re-run the Change Precheck."),
     "PRECHECK_BEFORE_LAST_EXECUTION": ("An execution attempt happened after the latest precheck.", "Re-run the Change Precheck: device state may have changed."),
-    # V2 Phase 5A: a new-device provisioning Change executes through this same engine and this same gate
+    # A new-device provisioning Change executes through this same engine and this same gate
     "PROVISIONING_NOT_APPROVED": ("This provisioning Change has no current approval.", "Walk the provisioning request to APPROVED; a provisioning Change is never executed before its explicit approval."),
     "PROVISIONING_APPROVAL_STALE": ("The approved provisioning candidate is no longer the current one.", "The candidate or plan changed after approval; the request must be approved again."),
     "COMMISSIONING_NOT_APPROVED": ("This production configuration belongs to a commissioning that is not approved.",
@@ -167,7 +167,7 @@ def error_message(code: str) -> str:
     return ERROR_CATEGORIES.get(code, ERROR_CATEGORIES["INTERNAL_ERROR"])
 
 
-# --- tunables (bounded; see settings.py) --------------------------------------------------------------------------------
+# tunables (bounded; see settings.py)
 def precheck_max_age_seconds() -> float:
     return float(getattr(settings, "EXECUTION_PRECHECK_MAX_AGE_SECONDS", 900))
 

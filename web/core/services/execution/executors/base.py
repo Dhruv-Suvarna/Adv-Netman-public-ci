@@ -45,7 +45,7 @@ class ConfigletSpec:
     expected: dict = field(default_factory=dict)   # the secret-free verification facts (interface, address, prefix, ...)
     derived: dict | None = None
     pk: int | None = None
-    origin: str = "STRUCTURED"                     # Phase 18: STRUCTURED or RAW
+    origin: str = "STRUCTURED"                     # STRUCTURED or RAW
     raw: dict | None = None                        # RAW: the compact pins (raw_id, revision, content_hash, verification_run_id)
     integrity_error: str = ""                      # RAW: a BLOCKERS code when the pinned revision cannot be trusted
     removal: dict | None = None                    # REMOVAL: restore lines, verification paths, snapshot provenance

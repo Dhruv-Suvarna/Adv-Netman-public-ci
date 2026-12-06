@@ -83,7 +83,7 @@ def _blocks(text: str) -> list[tuple[str, list[str]]]:
     return blocks
 
 
-# ----------------------------------------------------------------------------------------------------------------------- A
+# A
 def integrity(bundle: dict, payload: dict | None = None) -> Category:
     from ..validation import snapshot as snapshot_module
 
@@ -109,7 +109,7 @@ def integrity(bundle: dict, payload: dict | None = None) -> Category:
     return found
 
 
-# ----------------------------------------------------------------------------------------------------------------------- B
+# B
 def rendering(bundle: dict) -> Category:
     from .. import platform_drivers
     from ..config_workbench.structure import parse
@@ -149,7 +149,7 @@ def rendering(bundle: dict) -> Category:
     return found
 
 
-# ----------------------------------------------------------------------------------------------------------------------- C
+# C
 def matrix_status(platform: str, feature: str) -> str:
     """The repository's own capability verdict for one feature on one platform ('' when it knows neither)."""
     from .. import platform_drivers as drivers
@@ -179,7 +179,7 @@ def platform_support(bundle: dict) -> Category:
     return found
 
 
-# ----------------------------------------------------------------------------------------------------------------------- D
+# D
 def _protected_vlan_findings(bundle: dict) -> list[str]:
     problems = []
     for device in bundle["intent"].get("devices") or []:
@@ -238,7 +238,7 @@ def intent_checks(bundle: dict, *, repo_root: Path) -> Category:
     return found
 
 
-# ----------------------------------------------------------------------------------------------------------------------- E
+# E
 def syntax(bundle: dict) -> Category:
     from ..ci import redact
 
@@ -270,7 +270,7 @@ def syntax(bundle: dict) -> Category:
     return found
 
 
-# ----------------------------------------------------------------------------------------------------------------------- F
+# F
 def select_tests(bundle: dict, *, repo_root: Path) -> list[str]:
     """Django test labels for this candidate: by platform, feature and Change type.  Only modules that exist."""
     wanted = list(TESTS_ALWAYS)

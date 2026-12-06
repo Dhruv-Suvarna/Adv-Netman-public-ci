@@ -62,7 +62,7 @@ class Result:
         return codes.codes(self.blockers)
 
 
-# --------------------------------------------------------------------------------------------------------------- rendering
+# rendering
 def render_lines(*, vrf: str, parent_interface: str, vlan: int, address: str, gateway: str, nmas_sources, channel_id: str,
                  transit=()) -> list[str]:
     """The device-side configuration (EOS running-config form): VRF, the tagged child of the uplink, VRF routing, the /32
@@ -104,7 +104,7 @@ def _block(text: str, header: str):
     return found if inside else None
 
 
-# --------------------------------------------------------------------------------------------------------------- planning
+# planning
 def _digest(**fields) -> str:
     return hashlib.sha256(json.dumps(fields, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
@@ -256,7 +256,7 @@ def cancel(channel, *, actor: str, reason: str) -> Result:
     return _step(channel, "cancel", True, actor=actor, state=S.CANCELLED, facts={"reason": str(reason)[:200]})
 
 
-# --------------------------------------------------------------------------------------------------------------- execution
+# execution
 def _default_session(device_name: str, address: str = ""):
     """A privileged session to the device over its pinned service-credential transport (optionally at ``address``)."""
     from ..commissioning import transport
@@ -450,7 +450,7 @@ def reconcile(channel, *, actor: str, connect=_default_session) -> Result:
                  facts={"present": True, "pending_session": bool(pending)})
 
 
-# --------------------------------------------------------------------------------------------------------------- records
+# records
 def _refuse(device, action, blockers, *, actor, channel=None) -> Result:
     events.record(device, action, Outcome.REFUSED, actor=actor, from_state=device.lifecycle_state, to_state=device.lifecycle_state,
                   blockers=blockers, evidence={"channel": channel.channel_id if channel else ""})

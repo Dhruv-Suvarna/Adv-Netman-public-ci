@@ -69,7 +69,7 @@ T = models.ManagementPathType
 H = models.ManagementPathHealth
 
 
-# --- fixture plumbing ----------------------------------------------------------------------------------------------------------
+# fixture plumbing
 def fixture(*args) -> str:
     return subprocess.run([str(FX / "fixture.sh"), *args], check=True, capture_output=True, text=True, timeout=120).stdout.strip()
 
@@ -175,9 +175,7 @@ class LiveManagementFixture(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    # ======================================================================================================================
     # 1. management VRF: plan -> cEOS executor assess / apply / verify / compensate (digest-verified) -> re-apply
-    # ======================================================================================================================
     def _plan_specs(self):
         change = new_change("Phase 4 live: management VRF on DUT1 Ethernet3")
         dev = Dev(change, "R1")                     # the fixture's validation sources model R1; configlets name no device
@@ -273,10 +271,8 @@ class LiveManagementFixture(TestCase):
         self.assertEqual(record["reapplied_digest"], record["applied_digest"])
         evidence("vrf-execution.json", record)
 
-    # ======================================================================================================================
     # 2. registry -> layered probes -> selector: activation, failover OOB -> VLAN 200 -> routed VRF, switch failure,
     #    restore, hold-down, failback; resolver answers at every step; live negative probes
-    # ======================================================================================================================
     def _lldp(self, address, device) -> dict:
         doc = json.loads(show(address, device, "show lldp neighbors | json"))
         return {row["port"]: (row["neighborDevice"], row["neighborPort"]) for row in doc.get("lldpNeighbors", [])}

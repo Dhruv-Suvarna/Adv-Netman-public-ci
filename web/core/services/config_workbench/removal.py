@@ -84,7 +84,7 @@ def _blocker(code: str, message: str, **details) -> dict:
     return {"code": code, "message": message, **details}
 
 
-# --- selection resolution ------------------------------------------------------------------------------------------
+# selection resolution
 def resolve_line_range(model: ConfigModel, start: int, end: int) -> tuple[list[str], list[int], list[dict]]:
     """-> (whole object ids, individually removable attribute line numbers, blockers)."""
     if start < 1 or end < start or end > model.tree.line_count:
@@ -130,7 +130,7 @@ def _expand(model: ConfigModel, object_ids) -> list[str]:
     return list(dict.fromkeys(result))
 
 
-# --- analysis ------------------------------------------------------------------------------------------------------
+# analysis
 def analyze(text: str, platform: str, *, mode: str, line_range: tuple[int, int] | None = None, object_ids=(), accepted_proposals=()) -> Analysis:
     model = build_model(text, platform)
     analysis = Analysis(platform=platform)

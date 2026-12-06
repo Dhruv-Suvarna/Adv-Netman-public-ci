@@ -71,7 +71,7 @@ def table_name(device_id: str) -> str:
     return f"{TABLE_PREFIX}dev{device_id[4:]}"
 
 
-# ---------------------------------------------------------------------------------------------------------------- rendering
+# rendering
 def chain_rules(port: str, bootstrap: dict) -> dict:
     """{chain: [rule, ...]} in the exact form ``nft list`` prints them (counter values aside)."""
     if not _INTERFACE.fullmatch(port or ""):
@@ -207,7 +207,7 @@ def render_release(intent: dict) -> list[dict]:
     return [_op("release-nft-table", "REMOVE", applied["inverse"], applied["lines"], applied["paths"], f"release: {applied['description']}")]
 
 
-# ------------------------------------------------------------------------------------------------------------- snapshot facts
+# snapshot facts
 def nft_version(text: str) -> tuple[int, ...] | None:
     match = re.search(r"nftables v(\d+)\.(\d+)\.(\d+)", text or "")
     return tuple(int(x) for x in match.groups()) if match else None
@@ -377,7 +377,7 @@ def lockout(snapshot: dict, port: str) -> list[str]:
     return sorted(source for source, dev in (snapshot.get("route_get") or {}).items() if dev in (port, ""))
 
 
-# ------------------------------------------------------------------------------------------------------------- capabilities
+# capabilities
 def capability_problems(snapshot: dict) -> list[dict]:
     """The primitives this enforcement needs, each proven on the upstream (never inferred from the platform name)."""
     missing = []
@@ -397,7 +397,7 @@ def capability_problems(snapshot: dict) -> list[dict]:
     return [_problem("ISOLATION_PLATFORM_NOT_IMPLEMENTED", f"capability missing: {item}") for item in missing]
 
 
-# ------------------------------------------------------------------------------------------------------------- intent
+# intent
 def build(*, device_id: str, upstream: str, interface: str, network, snapshot: dict, nmas_sources=()) -> tuple[dict, list, list, dict]:
     """-> (intent, apply operations, problems, facts) for an Ubuntu/FRR upstream, from one read-only snapshot."""
     problems = capability_problems(snapshot)
@@ -478,7 +478,7 @@ def build(*, device_id: str, upstream: str, interface: str, network, snapshot: d
     return intent, ops, [], facts
 
 
-# ------------------------------------------------------------------------------------------------------------- read-back
+# read-back
 def hooks_registered(hooks_text: str, table: str) -> dict:
     """{family: sorted chains} of this table's chains the kernel lists on their hooks (``nft list hooks``)."""
     found: dict = {}

@@ -123,7 +123,7 @@ def _refuse(*codes_: str) -> IngestResult:
     return IngestResult(False, list(codes_))
 
 
-# --- authentication -----------------------------------------------------------------------------------------------------------
+# authentication
 MIN_KEY_LENGTH = 32
 MIN_KEY_DISTINCT = 10   # rejects degenerate keys ("kkkk...", "abab..."); a secrets.token_hex(32) key fails with p ≈ 1.2e-12
 
@@ -193,7 +193,7 @@ def _envelope_problem(envelope) -> bool:
             or not isinstance(envelope.get("evidence_ref", ""), str))
 
 
-# --- ingest -------------------------------------------------------------------------------------------------------------------
+# ingest
 def ingest(device_name: str, envelope: dict, *, sources: dict | None = None, now: datetime | None = None,
            max_age: int = DEFAULT_INGEST_MAX_AGE) -> IngestResult:
     """Authenticate and persist one observation.  Writes only on acceptance (plus the identity observation recorded with it)."""
@@ -281,7 +281,7 @@ def reverify(row, raw_output: str, *, sources: dict | None = None) -> bool:
     return bool(parsed) and parsed["version"] == row.version and hmac.compare_digest(wanted, row.signature)
 
 
-# --- read API (database reads only; no approval side effects) -------------------------------------------------------------------
+# read API (database reads only; no approval side effects)
 def current_max_age() -> int:
     return int(getattr(settings, "NMAS_VERSION_MAX_AGE_SECONDS", DEFAULT_CURRENT_MAX_AGE))
 

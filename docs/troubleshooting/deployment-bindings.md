@@ -235,7 +235,7 @@ manage.py troubleshooting_readiness [--json] [--device R1 ...] [--with-nmas-prov
 * Runbook readiness: `NOT_READY` (missing bindings, or no admitted device), `READY_PENDING_FIXTURE_APPROVAL`, or
   `EXTERNALLY_BLOCKED_HARDWARE` (RB07).
 
-## Authoritative bindings and per-device qualification (JOB-E78CED9B29DE / s2)
+## Authoritative bindings and per-device qualification
 
 `adapters/nmas_providers.py` now provides all three admission providers; `RECOMMENDED_BINDING` is the exact (reviewed-deploy, not yet applied) settings dict:
 
@@ -251,4 +251,4 @@ NMAS_TS_DEPLOYMENT = {
 * Management paths: production order is `DIRECT_OOB` > `VLAN_ADJACENT_SWITCH` (by adjacent-switch identity) > `ROUTED_VRF` (`core.services.management.paths`). The Containerlab management network, `auto` addresses and docker-exec are not production paths (`devices.resolver` refuses them; the matrix lists them as prohibited).
 * `qualification.py` + `manage.py troubleshooting_readiness --matrix [--with-nmas-providers]` emit the device-by-device matrix (MANAGED / EXCLUDED / HOST / EXTERNAL_PEER / REGISTRY_ONLY), exact gates, version/platform collector qualification (baselines cEOS 4.36.2F, FRR 8.4.4; non-baseline versions flagged; eos-json-1.0 parsers gated to EOS 4.28 <= v < 5.0), declared-vs-observed version, and missing evidence. Operational state is always `UNKNOWN` unless an authoritative record says otherwise. Nothing is deployed or approved.
 
-Evidence classes: tests `core.tests.test_troubleshooting_qualification` (QL01-QL09) are **local tests only**; no fixture and no production evidence was produced. See `validation/JOB-E78CED9B29DE-device-readiness.md`.
+Evidence classes: tests `core.tests.test_troubleshooting_qualification` (QL01-QL09) are **local tests only**; no fixture and no production evidence was produced. See `validation/device-readiness.md`.

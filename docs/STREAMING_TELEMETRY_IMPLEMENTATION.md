@@ -68,7 +68,7 @@ state and verification evidence are documented in Phase 7 below.
 | OpenConfig models | `Capabilities` RPC returned 298 supported models live | n/a |
 | Get supported | Verified (`/system/state/hostname` etc., see below) | n/a |
 | Subscribe/STREAM/SAMPLE | Verified live (see "gNMI Subscribe proof") | n/a |
-| ON_CHANGE | Accepted by the RPC (initial sync update, no error) but not verified against a real change event -- would require flapping a real topology interface, prohibited by AGENTS.md | n/a |
+| ON_CHANGE | Accepted by the RPC (initial sync update, no error) but not verified against a real change event -- would require flapping a real topology interface, prohibited by CONTRIBUTING.md | n/a |
 | NETCONF server | `show management api netconf` -> `Enabled: yes`, port 830, default VRF | No TCP 830 listener; no NETCONF/sysrepo package |
 | NETCONF notifications/YANG Push | `server_capabilities` from a live `<hello>` exchange: no `:notification`, `:interleave`, `subscribed-notifications`, or `yang-push` entry among 351 capabilities | n/a |
 | Management reachability from NMAS | Already established by SNMP/syslog phases (192.168.200.0/24 dedicated management network; R5 via Containerlab mgmt 172.20.20.0/24) | same |

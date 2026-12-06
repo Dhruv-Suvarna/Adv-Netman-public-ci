@@ -114,7 +114,7 @@ def _bound(doc: dict) -> dict:
     return doc
 
 
-# --- presentation -------------------------------------------------------------------------------
+# presentation
 
 def _sha(value: str | None) -> str:
     return value[:12] if value else "-"

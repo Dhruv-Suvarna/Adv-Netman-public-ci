@@ -40,7 +40,7 @@ class EchoProvider:
         return {"action": "conclude", "conclude": {"outcome": "INCONCLUSIVE", "summary": "s"}}
 
 
-# ================================================================================================== orchestrator
+# orchestrator
 class CapacityValueTests(SimpleTestCase):
     def test_required_tokens_returns_work_plus_checkpoint_reserve(self):
         self.assertEqual((orch.WorkEstimate(12_000, 2_000).required_tokens, orch.WorkEstimate(-5, 1_000).required_tokens), (14_000, 1_000))
@@ -91,7 +91,7 @@ class LeaseUnitTests(TestCase):
             orch.release(grant, reason="replayed")
 
 
-# ======================================================================================================= dispatch
+# dispatch
 def healthy(**over):
     return {"authenticated": True, "restricted_interface": True, "quota_reliable": True, "remaining_quota_pct": 55,
             "recent_error": "", "cooldown_until": 0, **over}
@@ -141,7 +141,7 @@ class LeasedProviderTests(TestCase):
         self.assertTrue(orch.assert_lease(grant.handoff_id, grant.agent, leased.grant.fencing_token))
 
 
-# ================================================================================================= model broker
+# model broker
 class BrokerTests(SimpleTestCase):
     def test_encode_request_returns_canonical_ascii(self):
         self.assertEqual(mb.encode_request({"b": "é", "a": 1}), '{"a":1,"b":"\\u00e9"}')
@@ -191,7 +191,7 @@ class OpenAIBackendUnitTests(SimpleTestCase):
         self.assertIs(seen["store"], False)
 
 
-# =============================================================================================== model provider
+# model provider
 def health_result(**over):
     return {"schema": mp.MODEL_HEALTH_RESULT_SCHEMA, "agent": "Codex", **IDENTITY, "credential_configured": True, "authenticated": True,
             "restricted_interface": True, "quota_reliable": False, "remaining_quota_pct": None, "recent_error": "", "cooldown_until": 0,

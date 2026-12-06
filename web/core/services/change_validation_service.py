@@ -210,7 +210,7 @@ def report_filename(run: models.ChangeValidationRun) -> str:
     return f"{run.change.change_id}-validation-{str(run.run_id)[:8]}.json"
 
 
-# --- presentation helpers (no validation logic; pure shaping of a stored report) ---------------
+# presentation helpers (no validation logic; pure shaping of a stored report)
 
 def filter_findings(findings: list[dict], *, severity: str = "", category: str = "", device: str = "",
                     blocking_only: bool = False) -> list[dict]:

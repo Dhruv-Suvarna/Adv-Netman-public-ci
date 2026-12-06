@@ -156,7 +156,7 @@ class LabCase(TestCase):
         return service.publish(self.extract(device), actor="approver")
 
 
-# --- models ------------------------------------------------------------------------------------------------------------
+# models
 class ImmutabilityTests(LabCase):
     def test_a_published_version_cannot_be_edited_bulk_updated_or_deleted(self):
         version = self.published()
@@ -204,7 +204,7 @@ class ImmutabilityTests(LabCase):
         self.assertTrue(models.AuditEvent.objects.filter(event_type="TEMPLATE_DRAFT_DISCARDED").exists())
 
 
-# --- schema / parameters -----------------------------------------------------------------------------------------------
+# schema / parameters
 class ParameterTests(SimpleTestCase):
     INTENT = {"device": {"hostname": "{{ hostname }}"}, "interfaces": [
         {"name": "Vlan10", "kind": "SVI", "vlan_id": "{{ vlan }}", "description": "gw of {{ hostname }}",
@@ -256,7 +256,7 @@ class ParameterTests(SimpleTestCase):
         self.assertTrue(schema.validate_parameter_definitions({"Bad-Name": {"type": "string"}, "ok": {"type": "nope"}}))
 
 
-# --- normalization -----------------------------------------------------------------------------------------------------
+# normalization
 class NormalizeTests(SimpleTestCase):
     def test_clean_removes_runtime_management_link_local_and_secret_values(self):
         intent = {"device": {"hostname": "R3"}, "interfaces": [
@@ -334,7 +334,7 @@ class NormalizeTests(SimpleTestCase):
         self.assertEqual(result["differences"], [])
 
 
-# --- extraction --------------------------------------------------------------------------------------------------------
+# extraction
 class ExtractionTests(LabCase):
     def test_ceos_extraction_creates_a_draft_with_provenance_and_no_secret(self):
         version = self.extract("S1", name="Access from S1", family=models.TemplateFamily.ACCESS_SWITCH)
@@ -409,7 +409,7 @@ class ExtractionTests(LabCase):
         self.assertNotIn(SECRET, str(raised.exception))
 
 
-# --- baselines ---------------------------------------------------------------------------------------------------------
+# baselines
 class BaselineTests(LabCase):
     def generate(self):
         return baselines.generate(actor="tester", live=True, session_factory=self.factory)
@@ -482,7 +482,7 @@ class BaselineTests(LabCase):
         self.assertTrue(all(t.is_baseline for t in models.ConfigurationTemplate.objects.all()))
 
 
-# --- Multilayer Switch -------------------------------------------------------------------------------------------------
+# Multilayer Switch
 class CombineTests(SimpleTestCase):
     ACCESS = {"intent": {"device": {"hostname": "{{ hostname }}"}, "interfaces": [
         {"name": "Ethernet1", "kind": "ROUTED_PHYSICAL", "description": "{{ ethernet1_description }}", "addresses": [{"family": "IPV4", "cidr": "{{ ethernet1_ipv4_1 }}"}]},
@@ -594,7 +594,7 @@ class MlsBaselineTests(LabCase):
         self.assertIn("arista_ceos", mls.platforms)
 
 
-# --- packages ----------------------------------------------------------------------------------------------------------
+# packages
 class PackageTests(LabCase):
     def setUp(self):
         super().setUp()
@@ -744,7 +744,7 @@ class PackageTests(LabCase):
         self.assertNotIn(SECRET, json.dumps(event.metadata) + event.summary)
 
 
-# --- clone -------------------------------------------------------------------------------------------------------------
+# clone
 class CloneTests(LabCase):
     def setUp(self):
         super().setUp()

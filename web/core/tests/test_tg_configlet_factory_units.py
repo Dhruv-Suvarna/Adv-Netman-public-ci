@@ -31,7 +31,7 @@ class ConfigletFactoryUnitTests(TestCase):
     def _graph(self):
         return self.validation_run.dependency_graph
 
-    # -- DeviceContext ------------------------------------------------------------------------------------
+    # DeviceContext
     def test_device_context_hydrates_the_accepted_intent(self):
         ctx = self._ctx()
         self.assertEqual((ctx.name, ctx.platform, ctx.hostname), ("R1", "arista_ceos", "R1"))
@@ -103,7 +103,7 @@ class ConfigletFactoryUnitTests(TestCase):
         self.assertFalse([line for line in ctx.render(interfaces=hostile) if "username evil" in line])
         self.assertEqual(ctx.added({"interfaces": ctx.interfaces}, {"interfaces": ctx.interfaces}), [])
 
-    # -- build_specs ----------------------------------------------------------------------------------------
+    # build_specs
     def test_build_specs_returns_one_configlet_per_graph_node(self):
         contexts = {"R1": self._ctx(self.f.r1), "R2": self._ctx(self.f.r2)}
         specs, node_to_key, warnings = cf.build_specs(contexts, self._graph())
@@ -126,7 +126,7 @@ class ConfigletFactoryUnitTests(TestCase):
                 cf.build_specs(contexts, {"nodes": [node]})
             self.assertEqual(caught.exception.code, code)
 
-    # -- raw / removal specs and verification ---------------------------------------------------------------
+    # raw / removal specs and verification
     def _raw(self, priority=6, **item):
         revision = SimpleNamespace(revision=2, content_hash="h" * 64, priority=priority, assertions=[], name="banner", content="banner motd x\n")
         run = SimpleNamespace(run_id="r-1", result="PASS", policy_version="1", adapter_id="eos", adapter_version="1", backend="parser")
@@ -168,7 +168,7 @@ class ConfigletFactoryUnitTests(TestCase):
         self.assertEqual(len(descriptors), 1)
         self.assertIn("RAW_CONFIG_APPLIED", str(descriptors[0]))
 
-    # -- V2 Phase 6: ``ip routing`` for a natively onboarded cEOS (the ZTP bootstrap configures ``no ip routing``) -------------
+    # ``ip routing`` for a natively onboarded cEOS (the ZTP bootstrap configures ``no ip routing``)
     def test_routing_prerequisite_returns_ip_routing_for_a_new_ceos_ipv4_process(self):
         ctx = SimpleNamespace(platform="arista_ceos", intent=SimpleNamespace(target_type="NEW_DEVICE"))
         self.assertEqual(cf._routing_prerequisite(ctx, "ospf", {"version": "OSPFV2"}), "ip routing")
@@ -225,7 +225,7 @@ class ConfigletFactoryUnitTests(TestCase):
         self.assertNotIn("ip routing", spec.lines)
         self.assertTrue(any(line.startswith("router ospf 1") for line in spec.lines), spec.lines)
 
-    # -- Lab 8: an IPv6 static route on cEOS carries ``ipv6 unicast-routing`` (natively onboarded devices boot without it) ------
+    # Lab 8: an IPv6 static route on cEOS carries ``ipv6 unicast-routing`` (natively onboarded devices boot without it)
     def _static_node(self, target_type, destination, next_hop, family, platform=None):
         from core import models
         from core.tests.helpers.validation import Dev, new_change
@@ -265,7 +265,7 @@ class ConfigletFactoryUnitTests(TestCase):
         self.assertEqual(config_inverse(lines, "hostname R6\nip routing\nipv6 unicast-routing\n"),
                          ["no ipv6 route ::/0 2001:db8:254:90::1"])
 
-    # -- V2 Phase 6: exact Phase-4 capability labels for routing processes, bindings and DHCP relays ---------------------------
+    # exact Phase-4 capability labels for routing processes, bindings and DHCP relays
     def test_routing_feature_matches_the_declared_version_or_address_family(self):
         self.assertEqual(cf.routing_feature("ospf", {"version": "OSPFV2"}), "routing.OSPFV2")
         self.assertEqual(cf.routing_feature("ospf", {"version": "OSPFV3"}), "routing.OSPFV3")

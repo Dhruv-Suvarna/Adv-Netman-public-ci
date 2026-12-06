@@ -82,7 +82,7 @@ The 281 technically feasible cells, by platform and first missing stage:
 | arista_ceos | 42 | intent 41, renderer 1 | The feature is not selectable or field-validated for cEOS. |
 
 Promoting a matrix cell needs the Phase 4 capability verifier (`nmas_capabilities verify-matrix --isolated-live`) against the
-containerlab capability lab. Containerlab deploy and destroy are out of scope for this repository's agents (CLAUDE.md), so no
+containerlab capability lab. Containerlab deploy and destroy are out of scope (`CONTRIBUTING.md`), so no
 matrix cell was promoted in Phase 9. The lifecycle work in Phase 9 (§3, FRR isolation, disabled RIP, IPv6 admission) was proven
 live on the disposable namespace fixtures instead.
 

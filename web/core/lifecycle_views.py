@@ -62,7 +62,7 @@ def _version(request):
     return int(value) if str(value).isdigit() else -1      # a missing version never matches: fail closed
 
 
-# --- pages ----------------------------------------------------------------------------------------------------------------------
+# pages
 @require_GET
 def managed_devices(request):
     resolution = resolver.resolve_all()
@@ -117,7 +117,7 @@ def managed_device_json(request, device_id):
     })
 
 
-# --- registration / adoption / lifecycle ----------------------------------------------------------------------------------------
+# registration / adoption / lifecycle
 @require_POST
 def managed_device_register(request):
     post = request.POST
@@ -176,7 +176,7 @@ def managed_device_rotate_host_key(request, device_id):
     return _back(device.get_absolute_url(), result)
 
 
-# --- attachments ----------------------------------------------------------------------------------------------------------------
+# attachments
 @require_POST
 def managed_device_attachment_add(request, device_id):
     device = _device_or_404(device_id)
@@ -201,7 +201,7 @@ def managed_device_attachment_revoke(request, device_id, attachment_id):
     return _back(device.get_absolute_url(), result)
 
 
-# --- NetBox (read-only) ---------------------------------------------------------------------------------------------------------
+# NetBox (read-only)
 @require_POST
 def managed_device_netbox_compare(request, device_id):
     """Read the device's NetBox record and record the comparison on the device chain.  Writes nothing to NetBox."""
@@ -223,7 +223,7 @@ def managed_device_netbox_import(request, device_id):
     return _back(device.get_absolute_url(), codes=",".join(device_codes.codes(found["blockers"])))
 
 
-# --- bootstrap authorizations ---------------------------------------------------------------------------------------------------
+# bootstrap authorizations
 def _authorization_or_404(device, auth_id):
     auth = authorization_service.get_authorization(auth_id)
     if auth is None or auth.device_id != device.pk:
@@ -286,7 +286,7 @@ def bootstrap_authorization_evaluate(request, device_id, auth_id):
     return _back(device.get_absolute_url(), decision=outcome.decision, codes=",".join(device_codes.codes(outcome.blockers)))
 
 
-# --- lifecycle stage projection (read-only) ---------------------------------------------------------------------------------------
+# lifecycle stage projection (read-only)
 STATUS_BADGE = {stage_report.COMPLETE: "success", stage_report.CURRENT: "info", stage_report.PENDING: "warning",
                 stage_report.FAILED: "danger", stage_report.PREDATES: "neutral", stage_report.NA: "neutral"}
 

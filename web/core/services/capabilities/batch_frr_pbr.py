@@ -62,7 +62,7 @@ def family(key: str) -> str:
     return "IPV6" if key.endswith("IPV6") else "IPV4"
 
 
-# --- intent / plan ---------------------------------------------------------------------------------------------------
+# intent / plan
 def intent(key: str) -> dict:
     """The cell's sample intent, adjusted only where the behaviour test needs specific values: one sequence steering the
     peer's originating prefix towards the probe destination to the egress next hop, attached IN on the DUT's lab port."""
@@ -141,7 +141,7 @@ def imported(sections: dict, running: str) -> bool:
         and {"name": policy["name"], "direction": "IN"} in port.pbr_attachments
 
 
-# --- lab -------------------------------------------------------------------------------------------------------------
+# lab
 class PbrLab:
     """``FrrPair`` with pbrd, plus the egress dummy, the destination's blackhole / peer route and eth3 IPv6 forwarding."""
 
@@ -232,7 +232,7 @@ def _pbr_state(container: str) -> dict:
     return live.parse_frr_pbr(*outputs)
 
 
-# --- scenario / probe ------------------------------------------------------------------------------------------------
+# scenario / probe
 def _scenario(key: str, *, seeded: bool) -> dict:
     specs, requirements, sections = plan(key)
     result = {"actions": [], "statuses": [], "detail": "", "failure": "", "imported": False, "control": False,

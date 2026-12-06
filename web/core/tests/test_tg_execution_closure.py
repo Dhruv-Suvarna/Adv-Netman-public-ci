@@ -55,7 +55,7 @@ class FakeSession:
             raise self.fail
 
 
-# -- execution codes ------------------------------------------------------------------------------------------------------
+# execution codes
 class ExecutionCodesTests(SimpleTestCase):
     def test_blocker_returns_message_remediation_and_details(self):
         code = sorted(codes.BLOCKERS)[0]
@@ -85,7 +85,7 @@ class ExecutionCodesTests(SimpleTestCase):
                           codes.settle_interval_seconds(), codes.device_timeout_seconds()), (60.0, 120.0, 5.0, 1.0, 7.0))
 
 
-# -- locking: lease reaping / heartbeat --------------------------------------------------------------------------------------
+# locking: lease reaping / heartbeat
 class LockingLeaseTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -138,7 +138,7 @@ class LockingLeaseTests(TestCase):
         self.assertEqual((run.lease_expires_at, run.state), (before, models.ExecutionRunState.FINISHED))
 
 
-# -- cEOS executor ---------------------------------------------------------------------------------------------------------
+# cEOS executor
 class CeosInverseTests(SimpleTestCase):
     def test_inverse_of_a_new_interface_static_route_and_address(self):
         self.assertEqual(ceos.inverse_lines(spec(["interface Loopback44", "   description x"])), ["no interface Loopback44"])
@@ -225,7 +225,7 @@ class CeosExecutorSessionTests(SimpleTestCase):
         self.assertFalse(self.executor(FakeSession(fail=OSError("x"))).neighbour_answers("2001:db8::2"))
 
 
-# -- IOS XE executor -------------------------------------------------------------------------------------------------------
+# IOS XE executor
 TCP = "Conn  Local Address    Foreign Address  State\n0     10.0.0.1.22    10.0.0.9.51000   ESTAB\n"
 RUNNING_XE = "interface GigabitEthernet1\n ip address 10.0.0.1 255.255.255.0\ninterface GigabitEthernet2\n ip address 10.9.9.1 255.255.255.0\n"
 
@@ -313,7 +313,7 @@ class IosXeExecutorTests(SimpleTestCase):
         self.assertEqual(broken.compensate(configlet, unknown).status, "COMPENSATION_UNVERIFIED")
 
 
-# -- SR Linux executor -----------------------------------------------------------------------------------------------------
+# SR Linux executor
 class SrLinuxExecutorTests(SimpleTestCase):
     TREE = {"interface": [{"name": "ethernet-1/1", "admin-state": "enable"}]}
 
@@ -344,7 +344,7 @@ class SrLinuxExecutorTests(SimpleTestCase):
         self.assertIsNone(executor._conn)
 
 
-# -- SR Linux gNMI writer ---------------------------------------------------------------------------------------------------
+# SR Linux gNMI writer
 class GnmiSessionTests(SimpleTestCase):
     def session(self, client):
         s = srlinux_gnmi.GnmiSession.__new__(srlinux_gnmi.GnmiSession)
@@ -407,7 +407,7 @@ class GnmiSessionTests(SimpleTestCase):
                 self.assertEqual(str(caught.exception), "NOT_CONFIGURED")
 
 
-# -- IOS XE connection -----------------------------------------------------------------------------------------------------
+# IOS XE connection
 class IosXeConnectionTests(SimpleTestCase):
     def test_netmiko_connection_refuses_a_device_without_an_iosxe_inventory_target(self):
         for target in (None, {"platform": "arista_ceos"}):
@@ -427,7 +427,7 @@ class IosXeConnectionTests(SimpleTestCase):
         conn.enable.assert_called_once_with()
 
 
-# -- FRR routing grammar ---------------------------------------------------------------------------------------------------
+# FRR routing grammar
 OSPF = ["router ospf", " ospf router-id 10.0.0.3", " network 10.3.0.0/24 area 0"]
 BGP = ["router bgp 65003", " bgp router-id 10.0.0.3", " neighbor 10.0.0.4 remote-as 65004", " address-family ipv4 unicast",
        "  network 10.3.0.0/24", " exit-address-family"]
@@ -490,7 +490,7 @@ class FrrRoutingGrammarTests(SimpleTestCase):
         self.assertIsNone(frr.process_inverse(frr.parse(OSPF)[0], changed))
 
 
-# -- raw configlet text / adapters ----------------------------------------------------------------------------------------
+# raw configlet text / adapters
 class RawTextTests(SimpleTestCase):
     TEXT = "! comment\ninterface Ethernet1\n   description lab\n\nip route 10.0.0.0/8 192.0.2.1\n"
 
@@ -592,7 +592,7 @@ class RawAdapterTests(SimpleTestCase):
         runner.assert_not_called()
 
 
-# -- eligibility / persistence / scope / spec ------------------------------------------------------------------------------
+# eligibility / persistence / scope / spec
 class ExecutionRecordTests(TestCase):
     @classmethod
     def setUpTestData(cls):

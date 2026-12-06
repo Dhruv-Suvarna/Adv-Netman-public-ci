@@ -67,7 +67,7 @@ def load_config() -> SandboxConfig:
     )
 
 
-# --- the ONE process boundary -----------------------------------------------------------------------------------------------
+# the ONE process boundary
 @dataclass
 class ProcessResult:
     returncode: int | None = None
@@ -108,7 +108,7 @@ def run_process(argv: list[str], *, stdin: bytes | None = None, timeout: float) 
     return ProcessResult(done.returncode, text, truncated=truncated)
 
 
-# --- pure argv builders (unit-tested; no user text can reach them) ---------------------------------------------------------
+# pure argv builders (unit-tested; no user text can reach them)
 def container_name(adapter_short: str, token: str | None = None) -> str:
     name = f"clab-rawverify-{adapter_short}-{(token or uuid.uuid4().hex)[:12]}"
     if not _NAME_RE.match(name):
@@ -159,7 +159,7 @@ def image_argv(image: str) -> list[str]:
     return [DOCKER, "image", "inspect", "--format", "{{.Id}}", image]
 
 
-# --- lifecycle --------------------------------------------------------------------------------------------------------------
+# lifecycle
 class Sandbox:
     """One disposable sandbox: a unique name and a guaranteed-attempted, verified removal."""
 
@@ -180,7 +180,7 @@ class Sandbox:
         return check.error == "" and not check.timed_out and check.returncode == 0 and not check.output.strip()
 
 
-# --- output sanitization ----------------------------------------------------------------------------------------------------
+# output sanitization
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _PATH_RE = re.compile(r"(?:/[A-Za-z0-9_.@+-]+){2,}")
 

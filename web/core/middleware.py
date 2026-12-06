@@ -51,7 +51,7 @@ class NmasAccessMiddleware:
         response["X-Request-ID"] = request.nmas_request_id
         return response
 
-    # -- enforcement ----------------------------------------------------------------------------------------------
+    # enforcement
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
@@ -117,7 +117,7 @@ class NmasAccessMiddleware:
             metadata={"reason": reason, **audit.request_details(request)},
         )
 
-    # -- response-phase audit ---------------------------------------------------------------------------------------
+    # response-phase audit
 
     def _audit_response(self, request, response):
         category = getattr(request, "nmas_audit_category", None)

@@ -96,7 +96,7 @@ class _Refused(Exception):
         self.blockers = blockers
 
 
-# --- binding --------------------------------------------------------------------------------------------------------------------
+# binding
 def binding(device, attachment, *, platform: str, scope, valid_from: datetime, valid_until: datetime, max_uses: int) -> dict:
     """The exact context an authorization is bound to (no secret: identity values are hardware identifiers)."""
     return {
@@ -129,7 +129,7 @@ def get_authorization(auth_id: str):
     return models.BootstrapAuthorization.objects.select_related("device", "attachment").filter(pk=int(text[6:])).first()
 
 
-# --- validation -----------------------------------------------------------------------------------------------------------------
+# validation
 def scope_problems(scope) -> list[dict]:
     """A non-empty set of known bootstrap scope tokens ([] when valid)."""
     if not isinstance(scope, (list, tuple)) or not scope or len(set(scope)) != len(scope) or any(t not in SCOPE_TOKENS for t in scope):
@@ -191,7 +191,7 @@ def _refuse_device(device, action, blockers, *, actor, auth=None, attachment=Non
     return AuthorizationResult(auth, False, action, list(blockers), event)
 
 
-# --- operator actions -----------------------------------------------------------------------------------------------------------
+# operator actions
 def request_authorization(device, *, attachment_id, scope, valid_from, valid_until, max_uses, actor: str, reason: str) -> AuthorizationResult:
     """Request a bootstrap authorization (PENDING_APPROVAL) for a registered new device on one approved attachment."""
     action = "BOOTSTRAP_AUTH_REQUEST"
@@ -292,7 +292,7 @@ def expire_due(*, actor: str = "system:bootstrap-authorization-expiry", now=None
     return expired
 
 
-# --- the decision engine --------------------------------------------------------------------------------------------------------
+# the decision engine
 def normalize_request(request: dict) -> tuple[dict, list[dict]]:
     """Validate a bootstrap request description (what a Phase 3 producer saw) -> (normalized, blockers)."""
     request = request if isinstance(request, dict) else {}

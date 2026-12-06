@@ -148,7 +148,7 @@ def to_fixture(obs, *, fixture_id, ages=None, missing=None, quality=None):
                             for dev, obs_list in sorted(by_dev.items())]}
 
 
-# ------------------------------------------------------------------------------------------------------------ other runbooks
+# other runbooks
 def _merge_static(**over):
     d = static_data()
     d.update(over)

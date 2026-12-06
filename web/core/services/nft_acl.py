@@ -301,7 +301,7 @@ def table_from_ruleset(ruleset: str):
     return model if model is not None else False
 
 
-# --- nft transactions (built only from parsed, validated tokens) -----------------------------------------------------
+# nft transactions (built only from parsed, validated tokens)
 def create_chain_commands(chain: str, rules) -> str:
     return f"create chain inet {TABLE} {chain}\n" + "".join(f"add rule inet {TABLE} {chain} {rule}\n" for rule in rules)
 

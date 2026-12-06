@@ -19,29 +19,12 @@ from modules.topology_graph import (
     InfluxEvidence, NODE_STATES, EDGE_STATES, age_seconds, parse_time, utc_now,
 )
 
-# --- Race-safe REAL_NODE_<name> comparison ---------------------------------
-#
-# `REAL_NODE_R1`/`REAL_NODE_R3` cross-check two *independent, asynchronous*
-# observations of the same device: the topology HTTP API's cached snapshot
-# (read once, at T1, in `main()`) and a direct InfluxDB read the verifier
-# performs itself afterward (T2). Both are legitimately correct; they are
-# just not simultaneous. Live measurement against the running system (8/8
-# reproductions during this fix) shows the skew between them is exactly 0s
-# while both land in the same ~10s topology-backend cache window, and jumps
-# to ~20.0s (one gNMI SAMPLE period) whenever a fresh sample is recorded to
-# InfluxDB in the gap between the API's cache snapshot and the verifier's
-# direct query -- with no bug anywhere in the topology/health model.
-#
-# NODE_EVIDENCE_TOLERANCE_SECONDS bounds that acceptable T1/T2 drift instead
-# of requiring the two timestamps to be identical:
-#   - one gNMI SAMPLE interval   ~20s (a sample can land in the T1..T2 gap)
-#   - one backend cache lifetime ~10s (config: backend_cache_seconds)
-#   combined worst-case legitimate skew:                      ~30s
-#   + ~50% margin for query/HTTP/process-scheduling jitter:    ~15s
-#   => 45s tolerance window.
-# 45s is comfortably under `healthy_seconds` (60s), so it can never mask a
-# node that is genuinely STALE/OFFLINE, and far under `stale_seconds`
-# (120s) -- a direct observation older or newer than that is still a FAIL.
+# REAL_NODE_<name> compares two independent, non-simultaneous observations:
+# the topology API's cached snapshot (T1) and a direct InfluxDB read (T2).
+# Measured skew is 0s within one backend cache window and ~20s (one gNMI
+# SAMPLE period) when a new sample lands between T1 and T2.
+# Tolerance: 20s sample + 10s cache + ~50% jitter margin = 45s. That stays
+# below healthy_seconds (60s), so a genuinely STALE/OFFLINE node still fails.
 NODE_EVIDENCE_TOLERANCE_SECONDS = 45
 
 

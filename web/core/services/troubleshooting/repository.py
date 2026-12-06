@@ -70,7 +70,7 @@ def _clean(value: Any) -> Any:
     return value
 
 
-# ------------------------------------------------------------------------------------------------------ audit hash chain
+# audit hash chain
 _AUDIT_FIELDS = ("seq", "actor", "actor_type", "tool_id", "action", "decision", "result", "risk", "approver", "operation",
                  "rationale", "evidence_ids", "occurred_at")
 
@@ -120,7 +120,7 @@ def verify_audit_chain(case: m.TsCase) -> list[str]:
     return problems
 
 
-# ------------------------------------------------------------------------------------------------------------ case access
+# case access
 def get_case(actor: Actor, case_id: str) -> m.TsCase:
     case = m.TsCase.objects.filter(case_id=case_id).first()
     if case is None or case.tenant != actor.tenant:
@@ -159,7 +159,7 @@ def _check_open(case: m.TsCase) -> None:
         raise ValueError(f"case {case.case_id} is closed ({case.state}); open a follow-up case")
 
 
-# ------------------------------------------------------------------------------------------------------------- intake
+# intake
 def open_case(actor: Actor, *, trigger_source: str, service_intent: dict | None = None, flow_scope: dict | None = None,
               affected_scope: dict | None = None, target_states: dict[str, str] | None = None, severity: str = "MEDIUM",
               trigger_ref: str = "", idempotency_key: str = "", title: str = "", symptom: str = "", runbook: str = "",
@@ -246,7 +246,7 @@ def close_case(actor: Actor, case: m.TsCase, state: str, *, disposition: dict, n
     return transition_case(actor, case, state, reason="close", now=now, disposition=disposition)
 
 
-# ---------------------------------------------------------------------------------------------------------- probe gating
+# probe gating
 def authorize_probe(actor: Actor, case: m.TsCase, device: str, *, now: datetime | None = None) -> None:
     """Gate every outbound read (UT-002).  Refusals are themselves audited."""
     case = get_case(actor, case.case_id)
@@ -268,7 +268,7 @@ def authorize_probe(actor: Actor, case: m.TsCase, device: str, *, now: datetime 
         raise TargetRefused(f"{device!r} cannot be probed: {reason}")
 
 
-# ------------------------------------------------------------------------------------------------------------ evidence
+# evidence
 def store_evidence(actor: Actor, case: m.TsCase, *, source_type: str, device: str = "", command_or_api: str = "",
                    adapter: str = "", adapter_version: str = "", parser: str = "", parser_version: str = "",
                    collected_at: datetime | None = None, raw: str | bytes | None = None, raw_pointer: str = "",
@@ -344,7 +344,7 @@ def _validate_evidence_ids(case: m.TsCase, ids: Iterable[str]) -> list[str]:
     return ids
 
 
-# ------------------------------------------------------------------------------------------------- collection runs (UT-007)
+# collection runs (UT-007)
 def begin_collection_run(actor: Actor, case: m.TsCase, *, idempotency_key: str, collector: str, targets: list[str],
                          command_or_api: str, adapter: str = "", adapter_version: str = "", privileges: str = "read-only",
                          timeout_seconds: int = 30, max_attempts: int = 3, rate_budget: dict | None = None,
@@ -410,7 +410,7 @@ def resumable_runs(actor: Actor, case: m.TsCase) -> list[m.TsCollectionRun]:
     return list(m.TsCollectionRun.objects.filter(case=case).exclude(status__in=m.TsCollectionRun.FINAL).order_by("seq"))
 
 
-# ----------------------------------------------------------------------------------------------------------- observations
+# observations
 def record_observation(actor: Actor, case: m.TsCase, *, key: str, target: str, observed_at: datetime, value: Any = None,
                        unit: str = "", source: str = "", quality: str = "GOOD", basis: str = "OBSERVED",
                        run: m.TsCollectionRun | None = None, evidence: m.TsEvidenceRef | None = None,
@@ -473,7 +473,7 @@ def current_state(actor: Actor, case: m.TsCase, key: str, target: str, now: date
             "observed_at": c.iso(latest.observed_at), "age_seconds": int((now - latest.observed_at).total_seconds())}
 
 
-# ------------------------------------------------------------------------------------------------- collection bundle ingest
+# collection bundle ingest
 def ingest_collection_bundle(actor: Actor, bundle: dict[str, Any], *, now: datetime | None = None) -> m.TsCollectionRun:
     """Validate a ``collection_bundle/1`` and persist run + evidence + observations atomically; replay-safe."""
     c.assert_valid(bundle, "collection_bundle/1")
@@ -513,7 +513,7 @@ def ingest_collection_bundle(actor: Actor, bundle: dict[str, Any], *, now: datet
                           error=bundle.get("error", ""), raw_ref=ref, now=c.parse_time(bundle.get("finished_at")) or now)
 
 
-# ------------------------------------------------------------------------------------------------------- diagnostic tests
+# diagnostic tests
 def record_test(actor: Actor, case: m.TsCase, verdict_doc: dict[str, Any], *, now: datetime | None = None) -> m.TsDiagnosticTest:
     """Persist a ``test_verdict/1``.  PASS/FAIL need evidence; SKIPPED/UNAVAILABLE/INCONCLUSIVE need a specific reason (UT-009/041)."""
     c.assert_valid(verdict_doc, "test_verdict/1")
@@ -548,7 +548,7 @@ def record_test(actor: Actor, case: m.TsCase, verdict_doc: dict[str, Any], *, no
     return test
 
 
-# ---------------------------------------------------------- generic typed records (baseline/drift/correlation/hypothesis/...)
+# generic typed records (baseline/drift/correlation/hypothesis/...)
 _KINDS: dict[str, type] = {
     "baseline": m.TsBaselineReference, "drift": m.TsDriftAssessment, "topology_path": m.TsTopologyPath,
     "hypothesis": m.TsHypothesis, "correlation": m.TsCorrelationRecord, "flow_monitor": m.TsProductionFlowMonitor,
@@ -616,7 +616,7 @@ def update_hypothesis(actor: Actor, hypothesis: m.TsHypothesis, *, state: str, r
     return hyp
 
 
-# --------------------------------------------------------------------------------------------------- exception policies
+# exception policies
 def exception_status(policy: m.TsExceptionPolicy, current_revisions: dict[str, str], now: datetime) -> str:
     """ACTIVE only while unexpired and every bound policy/config revision is unchanged (UT-033)."""
     if policy.status != "ACTIVE":
@@ -629,7 +629,7 @@ def exception_status(policy: m.TsExceptionPolicy, current_revisions: dict[str, s
     return "ACTIVE"
 
 
-# ------------------------------------------------------------------------------------------------- traceability / ordering
+# traceability / ordering
 def trace_claim(actor: Actor, case: m.TsCase, record_id: str) -> dict[str, Any]:
     """Resolve a record to {basis, stage, stage_decision, evidence} (UT-010).  Dangling references are reported, not hidden."""
     case = get_case(actor, case.case_id)
@@ -662,7 +662,7 @@ def stage_journal(actor: Actor, case: m.TsCase) -> list[dict[str, Any]]:
     return [{"stage": c.STAGES[r[0]] if r[0] < len(c.STAGES) else "?", "kind": r[3], "record_id": r[4], "summary": r[5]} for r in rows]
 
 
-# ------------------------------------------------------------------------------------------------------------------ export
+# export
 def export_case(actor: Actor, case: m.TsCase, *, now: datetime | None = None, retention_days: int = 365) -> dict[str, Any]:
     """Redacted, integrity-checked, retention-labelled export (UT-090).  Refuses to export a case whose journal/blobs fail verification."""
     case = get_case(actor, case.case_id)

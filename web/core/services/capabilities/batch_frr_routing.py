@@ -197,7 +197,7 @@ def probe_ospf(cell, version: str):
     cell.runtime_version = "FRRouting 8.4.4 / cEOS 4.36.2F isolated pair"
 
 
-# --- BGP and RIP/RIPng against the disposable FRR peer (DUT eth3 <-> peer eth1) ----------------------------------------
+# BGP and RIP/RIPng against the disposable FRR peer (DUT eth3 <-> peer eth1)
 PAIR_LINK = (("198.18.0.1/30", "198.18.0.2/30"), ("2001:db8:44::1/64", "2001:db8:44::2/64"))
 DUMMY = "nmascap0"                                    # carries the prefix each side originates; lab prerequisite only
 ORIGIN = {"dut": {"IPV4": "203.0.113.1/24", "IPV6": "2001:db8:113::1/64"},

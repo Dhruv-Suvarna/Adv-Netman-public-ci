@@ -35,7 +35,6 @@ def codes(items) -> list[str]:
     return [item["code"] for item in items]
 
 
-# =============================================================================================================================
 class CanonicalizationTests(SimpleTestCase):
     VECTOR = {"b": [1, {"y": 2, "x": None}], "a": "text", "n": True}
     # Pinned test vectors: any accidental change to canonicalization or to a digest domain fails here.
@@ -107,7 +106,6 @@ class CanonicalizationTests(SimpleTestCase):
                 self.assertNotEqual(uat, other)
 
 
-# =============================================================================================================================
 class BundleFixture(TestCase):
     """One REAL, verified Partial (UAT) run (two of a four-Configlet plan) and one failed run, shared by every test of a subclass."""
 
@@ -239,7 +237,6 @@ class ModelImmutabilityTests(BundleFixture):
         self.assertEqual(golden.items.count(), prob.items.count())
 
 
-# =============================================================================================================================
 class EligibilityTests(BundleFixture):
     def refused(self, run):
         result = bs.create_uat_bundle(run, actor="tester")
@@ -344,7 +341,6 @@ class EligibilityTests(BundleFixture):
                 self.assertEqual(models.ConfigurationBundle.objects.count(), 0)
 
 
-# =============================================================================================================================
 class PrefixTests(BundleFixture):
     def test_the_bundle_is_exactly_the_executed_prefix_and_nothing_else(self):
         run = self.run_row()
@@ -385,7 +381,6 @@ class PrefixTests(BundleFixture):
         self.assertEqual(bs.create_uat_bundle(run, actor="tester").bundle.pk, uat.pk)   # idempotent: no second, "newer" artifact
 
 
-# =============================================================================================================================
 class ProbationTests(BundleFixture):
     def test_derivation_seals_the_same_payload_as_a_new_artifact_and_leaves_the_uat_untouched(self):
         uat = self.make_uat()
@@ -491,7 +486,6 @@ class ProbationTests(BundleFixture):
         self.assertFalse(bs.verify_bundle_integrity(uat).ok)
 
 
-# =============================================================================================================================
 class GoldenBoundaryTests(BundleFixture):
     def test_promotion_needs_soak_evidence_and_nothing_else_is_accepted_as_evidence(self):
         prob = bh.probation_of(self.make_uat())
@@ -528,7 +522,6 @@ class GoldenBoundaryTests(BundleFixture):
         self.assertFalse(hasattr(models, "GoldenBundle") or hasattr(models, "SoakTimer"))   # the Phase-8 absence guard still holds
 
 
-# =============================================================================================================================
 class RawBundleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -605,7 +598,6 @@ class RawBundleTests(TestCase):
         self.assertEqual(models.RawConfigletVerificationRun.objects.count(), runs_before)   # nothing was re-verified, no sandbox started
 
 
-# =============================================================================================================================
 class IntegrityTests(BundleFixture):
     def build(self):
         uat = self.make_uat()
@@ -692,7 +684,6 @@ class IntegrityTests(BundleFixture):
         self.assertEqual(bs.check_golden_eligibility(bs.get_bundle(prob.bundle_id)).blockers[0]["code"], "SOURCE_INTEGRITY_FAILED")
 
 
-# =============================================================================================================================
 class ExportTests(BundleFixture):
     def test_the_export_is_deterministic_read_only_bounded_and_self_verifying(self):
         prob = bh.probation_of(self.make_uat())
@@ -739,7 +730,6 @@ class ExportTests(BundleFixture):
             bs.export_document(bs.get_bundle(uat.bundle_id))
 
 
-# =============================================================================================================================
 class SideEffectAndAuditTests(BundleFixture):
     def test_every_bundle_action_is_database_and_audit_only(self):
         """create UAT, derive Probation, verify, export, list, read: no execute, executor, subprocess, socket, notification or credential."""

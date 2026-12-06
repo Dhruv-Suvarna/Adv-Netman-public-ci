@@ -43,7 +43,7 @@ TERMINAL_REASONS = MappingProxyType({
     TECHNICAL_PASS: "The observation window elapsed with sufficient healthy evidence and no configuration drift; the operator's approval is required.",
 })
 
-# --- capture / start blockers (the gate blockers live in ``bundles.codes.LEGACY_BLOCKERS``) --------------------------------------------
+# capture / start blockers (the gate blockers live in ``bundles.codes.LEGACY_BLOCKERS``)
 BOOTSTRAP_BLOCKERS = MappingProxyType({
     **LEGACY_BLOCKERS,
     "BOOTSTRAP_BASELINE_INCOMPLETE": ("A required managed device could not be captured.", "The baseline is all-or-nothing: every managed device must be read, unreachable / unsupported / failing devices are never silently omitted. Nothing was created."),

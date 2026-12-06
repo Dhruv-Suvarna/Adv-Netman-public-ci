@@ -69,7 +69,7 @@ class RequirementEvaluation:
     summary: dict
 
 
-# --- evidence access ---------------------------------------------------------------------------------------------
+# evidence access
 def _need(ctx: EvalContext, device: str, group_name: str):
     """(FactGroup, None) when usable evidence exists; else (None, UNKNOWN outcome).  Expired evidence is never used."""
     evidence = ctx.evidence.device(device)
@@ -90,7 +90,7 @@ def _facts(req: Requirement) -> dict:
     return req.expected or {}
 
 
-# --- POSTCHECK evaluators: (requirement, context) -> Outcome ------------------------------------------------------
+# POSTCHECK evaluators: (requirement, context) -> Outcome
 def _interface_present(req, ctx):
     group, missing = _need(ctx, req.device, "interfaces")
     if missing:
@@ -536,7 +536,7 @@ def _nat_rule(req, ctx):
     return Outcome(S.FAIL, "NAT_RULE_MISSING", f"No NAT rule translates traffic leaving {outside}.", {"rules": group.data["rules"]}, expected, group)
 
 
-# --- PRECHECK prerequisite: the base interface must already exist and be up, unless the plan creates it ---------------
+# PRECHECK prerequisite: the base interface must already exist and be up, unless the plan creates it
 def _interface_prerequisite(req, ctx, interfaces):
     interfaces = [name for name in interfaces if name]
     outcomes = []
@@ -758,7 +758,7 @@ REQUIRED_FACTS = {
 }
 
 
-# --- the engine --------------------------------------------------------------------------------------------------
+# the engine
 def _evaluate_one(req: Requirement, check_type: str, phase: str, ctx: EvalContext) -> Outcome:
     if check_type == UNKNOWN_TYPE:
         return Outcome(S.UNKNOWN, "REQUIREMENT_UNKNOWN_TYPE", f"Requirement type {req.kind or '(none)'} is not known to the health engine; it was NOT verified.")

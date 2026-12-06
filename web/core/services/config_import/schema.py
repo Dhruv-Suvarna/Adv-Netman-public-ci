@@ -99,6 +99,6 @@ class ParsedConfig:
     nat_rules: list[ParsedNatRule] = field(default_factory=list)
     unmanaged_blocks: list[UnmanagedBlock] = field(default_factory=list)
     parser_version: str = ""
-    # V2 Phase 4: management-VRF records {"vrfs": [...], "bindings": [...], "routes": [...], "services": [...]} -- empty
+    # Management-VRF records {"vrfs": [...], "bindings": [...], "routes": [...], "services": [...]} -- empty
     # unless a VRF carries a management access service, so every other import is unchanged.
     management: dict = field(default_factory=dict)

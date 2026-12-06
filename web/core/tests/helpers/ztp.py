@@ -64,7 +64,7 @@ class ZtpTestMixin:
                 patcher.start()
                 self.addCleanup(patcher.stop)
         if getattr(self, "relay_readback_present", True) and "default" in (getattr(type(self), "databases", None) or ()):
-            # V2 Phase 9: ZTP through a cEOS relay needs NMAS's fresh read-back of the relay's option 82 configuration.  This is
+            # ZTP through a cEOS relay needs NMAS's fresh read-back of the relay's option 82 configuration.  This is
             # the read-back of S1 as it really relays the test network (no gate is stubbed: ``relay_option82`` evaluates it), and
             # ``test_relay_option82`` exercises a missing / stale / forged one (a class sets ``relay_readback_present = False``).
             record_relay_readback()

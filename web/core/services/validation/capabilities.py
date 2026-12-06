@@ -80,7 +80,7 @@ def enumerate_object_capabilities(device) -> list[ObjectCapability]:
             status=capability.status, evidence=capability.evidence, field_path=path, probe=probe, extra=extra,
         ))
 
-    # ---- interfaces ------------------------------------------------------
+    # interfaces
     for interface in device.ordered(device.interfaces):
         iid = interface["id"]
         cap = _lookup(platform_drivers.capability_for, platform, interface.get("kind", ""))
@@ -93,7 +93,7 @@ def enumerate_object_capabilities(device) -> list[ObjectCapability]:
         add("interface", iid, f"interface {interface.get('name')} ({interface.get('kind')})",
             interface.get("kind", ""), cap, path=f"interfaces.{iid}", probe=probe)
 
-    # ---- routing ---------------------------------------------------------
+    # routing
     routing = device.routing
     for route in sorted((routing.get("static_routes") or {}).values(), key=lambda r: r.get("id", "")):
         protocol = platform_drivers.routing_object_protocol("static_routes", route)
@@ -126,7 +126,7 @@ def enumerate_object_capabilities(device) -> list[ObjectCapability]:
                 _lookup(platform_drivers.capability_for_routing, platform, protocol),
                 path=f"routing.bgp.{instance['id']}.networks.{network['id']}")
 
-    # ---- Phase-12 services / security / policy ---------------------------
+    # Phase-12 services / security / policy
     def sp(feature):
         return _lookup(platform_drivers.resolve_service_policy_capability, platform, feature)
 
@@ -208,7 +208,7 @@ def enumerate_object_capabilities(device) -> list[ObjectCapability]:
     return result
 
 
-# --- renderer probe -----------------------------------------------------------
+# renderer probe
 
 def _render_lines(driver, device, kwargs) -> list[str]:
     descriptors = driver.render_candidate(

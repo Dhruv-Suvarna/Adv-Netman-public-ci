@@ -131,7 +131,7 @@ T, R, RES, IF, RT, SV, MON, PL, VER, CONN = (
 # problem spelling, so a code alone tells an operator what was observed.  ``blocking`` is the DEFAULT policy for a
 # TARGET device or PLAN-level gate; a PEER or fleet-wide result is never blocking (see ``results.effective_blocking``).
 CODES = MappingProxyType({
-    # -- device liveness / telemetry --------------------------------------------------------------------------
+    # device liveness / telemetry
     "DEVICE_TELEMETRY_FRESH": _c(T, "Telemetry for the device is recent.", "None.", core=True),
     "DEVICE_TELEMETRY_STALE": _c(T, "Telemetry for the device is older than the freshness threshold.",
                                  "Check the gNMI collector and the device's management path.", blocking=True, core=True),
@@ -142,10 +142,10 @@ CODES = MappingProxyType({
                              "Verify the management path, credentials and that the device is running.", blocking=True, unknown_blocks=True, core=True),
     "CRITICAL_EVENTS_RECENT": _c(T, "Critical syslog events or SNMP traps were recorded recently.",
                                  "Review the Link Events monitoring page."),
-    # -- resources ---------------------------------------------------------------------------------------------
+    # resources
     "CPU_HIGH": _c(RES, "CPU utilisation against the project alert thresholds.", "Investigate load before changing the device.", blocking=True),
     "MEMORY_HIGH": _c(RES, "Memory utilisation against the dashboard thresholds.", "Investigate memory use before changing the device.", blocking=True),
-    # -- interfaces / links ------------------------------------------------------------------------------------
+    # interfaces / links
     "INTERFACE_EXPECTED_UP": _c(IF, "An interface is administratively and operationally up.", "None."),
     "INTERFACE_OPER_DOWN": _c(IF, "An interface is administratively up but operationally down.", "Check the link and the far end.", blocking=True),
     "INTERFACE_ADMIN_DOWN": _c(IF, "An addressed interface is administratively down.", "Confirm the shutdown is intended."),
@@ -153,7 +153,7 @@ CODES = MappingProxyType({
     "INTERFACE_MISSING": _c(IF, "An expected interface does not exist on the device.", "Create the interface or correct the plan.", blocking=True),
     "INTERFACE_STATE_MISMATCH": _c(IF, "An interface's admin state differs from the requirement.", "Compare the plan with the device.", blocking=True),
     "LINK_HEALTH_DEGRADED": _c(IF, "A link adjacent to the device is down or degraded.", "Review the Link State & Traffic monitoring page."),
-    # -- addressing / routing ----------------------------------------------------------------------------------
+    # addressing / routing
     "ADDRESS_EXPECTED_PRESENT": _c(RT, "An expected address is configured on its interface.", "None."),
     "ADDRESS_MISSING": _c(RT, "An expected address is not configured on its interface.", "Deploy or correct the address.", blocking=True),
     "ROUTE_EXPECTED_PRESENT": _c(RT, "An expected route is in the routing table.", "None."),
@@ -180,7 +180,7 @@ CODES = MappingProxyType({
     "BGP_SESSION_DOWN": _c(RT, "A BGP session is not Established.", "Check reachability, AS numbers and the far end.", blocking=True),
     "ROUTING_CONFIG_PRESENT": _c(RT, "The intended routing configuration is present.", "None."),
     "ROUTING_CONFIG_MISMATCH": _c(RT, "Routing configuration differs from the intended state.", "Compare the process, binding, neighbor or network with the plan.", blocking=True),
-    # -- services / policy -------------------------------------------------------------------------------------
+    # services / policy
     "FHRP_VIP_EXPECTED_PRESENT": _c(SV, "A virtual router address is configured.", "None."),
     "FHRP_VIP_MISSING": _c(SV, "A virtual router address is not configured.", "Deploy or correct the FHRP instance.", blocking=True),
     "DHCP_RELAY_EXPECTED_PRESENT": _c(SV, "A DHCP relay destination is configured on its interface.", "None."),
@@ -197,7 +197,7 @@ CODES = MappingProxyType({
                                  "Deploy or correct the attachment.", blocking=True),
     "NAT_RULE_EXPECTED_PRESENT": _c(SV, "A NAT rule is present on the device.", "None."),
     "NAT_RULE_MISSING": _c(SV, "A NAT rule is not present on the device.", "Deploy or correct the NAT rule.", blocking=True),
-    # -- Remove Configuration (running-config presence of the statements selected for removal) ------------------------
+    # Remove Configuration (running-config presence of the statements selected for removal)
     "CONFIG_REMOVED_CONFIRMED": _c(VER, "The configuration selected for removal is absent from the running configuration.", "None."),
     "CONFIG_STILL_PRESENT": _c(VER, "Configuration selected for removal is still present after execution.",
                                "Inspect the device; the removal was not applied or was re-added.", blocking=True),
@@ -210,7 +210,7 @@ CODES = MappingProxyType({
     "REMOVAL_TARGET_DRIFTED": _c(VER, "Only part of the configuration selected for removal is present.",
                                  "Refresh the running configuration and rebuild the removal.", blocking=True),
     "DHCP_SERVICE_UNHEALTHY": _c(SV, "The DHCP servers report an inactive service.", "Restore the DHCP service before changing relays.", blocking=True, unknown_blocks=True),
-    # -- monitoring / fleet conditions ---------------------------------------------------------------------------
+    # monitoring / fleet conditions
     "MONITORING_PIPELINE_UNHEALTHY": _c(MON, "The monitoring backend or telemetry collection is unhealthy.",
                                         "Restore InfluxDB / the topology service / the collectors.", blocking=True, unknown_blocks=True),
     "TOPOLOGY_SERVICE_UNAVAILABLE": _c(MON, "The topology service cannot be read.", "Start the topology service."),
@@ -218,7 +218,7 @@ CODES = MappingProxyType({
     "GRAFANA_UNAVAILABLE": _c(MON, "Grafana cannot be read.", "Restore Grafana; it only renders dashboards."),
     "TELEMETRY_COLLECTOR_SILENT": _c(MON, "No monitored device has fresh telemetry although the backend is reachable.",
                                      "Check the gNMI collector service."),
-    # -- change / plan preconditions ----------------------------------------------------------------------------
+    # change / plan preconditions
     "PLAN_VALIDATION_CURRENT": _c(PL, "The pinned validation is current and passing.", "None."),
     "PLAN_CURRENT": _c(PL, "The plan is current and pinned to the current validation.", "None."),
     "PLAN_VALIDATION_STALE": _c(PL, "The pinned validation is no longer current.", "Re-run Change Validation, then rebuild the plan.", blocking=True),
@@ -226,7 +226,7 @@ CODES = MappingProxyType({
     "PLAN_MISSING": _c(PL, "No plan has been built for the Change.", "Build the plan from a CURRENT passing validation.", blocking=True, unknown_blocks=True),
     "VALIDATION_NOT_PASSING": _c(PL, "The latest validation is not PASS / PASS_WITH_WARNINGS.", "Resolve the validation findings.", blocking=True, unknown_blocks=True),
     "PLAN_HEALTH_PRECONDITION_FAILED": _c(PL, "One or more blocking health preconditions failed.", "Resolve the blocking checks and re-run the precheck.", blocking=True),
-    # -- verification (pre/postcheck) --------------------------------------------------------------------------------
+    # verification (pre/postcheck)
     "POSTCHECK_REQUIREMENT_FAILED": _c(VER, "One or more plan verification requirements failed.", "Review the failed requirements.", blocking=True),
     "PRECHECK_DATA_UNAVAILABLE": _c(VER, "Evidence needed to evaluate a prerequisite is unavailable.", "Collect fresh evidence and re-run the precheck.", blocking=True, unknown_blocks=True),
     "POSTCHECK_DATA_UNAVAILABLE": _c(VER, "Evidence needed to evaluate a requirement is unavailable.", "Collect fresh evidence and re-evaluate.", blocking=True, unknown_blocks=True),
@@ -234,7 +234,7 @@ CODES = MappingProxyType({
     "REQUIREMENT_UNKNOWN_TYPE": _c(VER, "The requirement type is not known to the health engine.", "Rebuild the plan with a current planner."),
     "REQUIREMENT_DESCRIPTOR_INCOMPLETE": _c(VER, "The plan's requirement descriptor carries no expected facts (older plan).", "Rebuild the plan.", unknown_blocks=True),
     "EVIDENCE_CONFLICT": _c(VER, "Live evidence contradicts older telemetry; the live value was used.", "None; live evidence takes precedence."),
-    # -- IP connectivity (Phase 22): a read-only ping FROM a managed device TO an inventory-known destination -----
+    # IP connectivity (Phase 22): a read-only ping FROM a managed device TO an inventory-known destination
     "CONNECTIVITY_REACHABLE": _c(CONN, "A read-only ping from the device to the destination succeeded with no packet loss.", "None."),
     "CONNECTIVITY_DEGRADED": _c(CONN, "A read-only ping from the device to the destination showed partial packet loss.",
                                "Investigate the path for congestion or an intermittent failure."),

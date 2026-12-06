@@ -108,7 +108,7 @@ def used_count(grant) -> int:
     return grant.uses.filter(admitted=True, step__in=_scopes()[grant.operation].apply_steps).count()
 
 
-# ------------------------------------------------------------------------------------------------------------ issue
+# issue
 def issue(owner_user, *, executor: str, operation: str, devices, permitted_lines, verification: str, reason: str,
           not_before: datetime | None = None, expires_at: datetime, max_uses: int, now: datetime | None = None):
     now = now or timezone.now()
@@ -164,7 +164,7 @@ def issue(owner_user, *, executor: str, operation: str, devices, permitted_lines
     return grant
 
 
-# ----------------------------------------------------------------------------------------------------------- revoke
+# revoke
 def revoke(ref, actor_user, *, reason: str, now: datetime | None = None):
     actor = getattr(actor_user, "get_username", lambda: "")()
     with transaction.atomic():
@@ -183,7 +183,7 @@ def revoke(ref, actor_user, *, reason: str, now: datetime | None = None):
     return grant
 
 
-# -------------------------------------------------------------------------------------------------------- authorize
+# authorize
 def authorize(ref, *, executor: str, operation: str, device: str, step: str, lines=(), now: datetime | None = None):
     """Admit one step of the executor's work under the grant, or raise GrantRefused.  Both outcomes are recorded."""
     now = now or timezone.now()

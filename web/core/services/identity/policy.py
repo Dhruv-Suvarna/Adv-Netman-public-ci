@@ -66,7 +66,7 @@ READ_ROUTES = frozenset({
     "bootstrap_home", "bootstrap_run_detail", "automation_landing", "workbench_changes", "workbench_remove",
     "credential_status", "credential_status_json", "automation_section", "notifications", "notification_detail",
     "profile", "mfa_status", "audit_log",
-    # V2 Phase 3 -- template library
+    # Template library
     "template_library", "template_detail", "template_version_detail", "template_export",
     # Owner-delegated change grants -- NMAS database reads only
     "grant_list", "grant_detail",
@@ -74,13 +74,13 @@ READ_ROUTES = frozenset({
     "maintenance_list", "maintenance_detail", "maintenance_readiness", "maintenance_plan", "maintenance_history",
     # Lab 7 -- test governance (persisted evidence only; no test, device or GitHub call on a page view)
     "quality_unit_tests", "quality_artifact", "quality_coverage", "quality_cell",
-    # V2 Lifecycle Phase 2 -- managed devices (NMAS database reads only; no device or NetBox call on a page view)
+    # Managed devices (NMAS database reads only; no device or NetBox call on a page view)
     "managed_devices", "managed_devices_json", "managed_device_detail", "managed_device_json",
     # Lifecycle stage projection (NMAS database reads only; no device is contacted)
     "lifecycle_overview", "lifecycle_overview_json", "lifecycle_device", "lifecycle_device_json",
-    # V2 Phase 3 -- native ZTP (NMAS database reads only; no device, DHCP or lease-file access on a page view)
+    # Native ZTP (NMAS database reads only; no device, DHCP or lease-file access on a page view)
     "ztp_networks", "ztp_adapters_json", "ztp_session_json",
-    # V2 Phase 4 -- management multihoming (NMAS database reads only; no device or host access on a page view)
+    # Management multihoming (NMAS database reads only; no device or host access on a page view)
     "management_overview", "management_spof_json", "management_device", "management_device_json",
     # V2 Phases 5 / 6 -- isolation, commissioning and admission (NMAS database reads only; no device access on a page view)
     "commissioning_overview", "commissioning_device", "commissioning_device_json",
@@ -150,7 +150,7 @@ MUTATION_ROUTES: dict[str, Action] = {
     "workbench_remove_save": Action.EDIT,
     "workbench_revise": Action.EDIT,
     "workbench_archive": Action.EDIT,
-    # V2 Phase 3 -- templates: authoring is EDIT; publishing / retiring an immutable artifact is an APPROVE decision.
+    # Templates: authoring is EDIT; publishing / retiring an immutable artifact is an APPROVE decision.
     # Cloning only creates a Draft Change (EDIT); pushing it is still change_execute_run (EXECUTE).
     "template_extract": Action.EDIT,
     "template_import": Action.EDIT,
@@ -212,7 +212,7 @@ MUTATION_ROUTES: dict[str, Action] = {
     "maintenance_approve": Action.APPROVE,
     "maintenance_enter": Action.EXECUTE,
     "maintenance_restore": Action.EXECUTE,
-    # V2 Lifecycle Phase 2: recording expectations is EDIT; adopting a device, approving / revoking an attachment or a
+    # Recording expectations is EDIT; adopting a device, approving / revoking an attachment or a
     # bootstrap authorization and promoting an observed identity are APPROVE decisions; reading NetBox and a dry-run
     # authorization decision are VALIDATE.  None of them contacts a device or writes to NetBox.
     "managed_device_register": Action.EDIT,
@@ -294,7 +294,7 @@ MUTATION_ROUTES: dict[str, Action] = {
     "admission_reconcile": Action.APPROVE,
     "isolation_apply": Action.EXECUTE,
     "admission_execute": Action.EXECUTE,
-    # V2 Phase 7 -- decommissioning / restoration (evaluate reads the device; execute writes it through the governed transaction)
+    # Decommissioning / restoration (evaluate reads the device; execute writes it through the governed transaction)
     "decommission_request": Action.EDIT,
     "restoration_request": Action.EDIT,
     "decommission_evaluate": Action.VALIDATE,
@@ -306,11 +306,11 @@ MUTATION_ROUTES: dict[str, Action] = {
     "restoration_cancel": Action.APPROVE,
     "decommission_execute": Action.EXECUTE,
     "restoration_execute": Action.EXECUTE,
-    # V2 Phase 8 -- one outbox dispatch batch (NMAS-side projections; NetBox writes stay behind NMAS_NSOT_RECONCILE_WRITE)
+    # One outbox dispatch batch (NMAS-side projections; NetBox writes stay behind NMAS_NSOT_RECONCILE_WRITE)
     "infrastructure_dispatch": Action.APPROVE,
     # execution (the only device-push route)
     "change_execute_run": Action.EXECUTE,
-    # V2 Phase 5B: a traffic test puts real (bounded) traffic on the lab network; it configures nothing
+    # A traffic test puts real (bounded) traffic on the lab network; it configures nothing
     "traffic_run_create": Action.EXECUTE,
     # per-user state with no network or shared-control-plane effect
     "notification_mark_read": Action.VIEW,

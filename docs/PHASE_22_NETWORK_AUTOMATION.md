@@ -82,7 +82,7 @@ summary json"` via `docker exec` (`LINUX_COMMANDS`). Normalized fields: `family`
 classifies FULL/2-Way OSPF and Established BGP as PASS, anything else as FAIL (`OSPF_ADJACENCY_DOWN` /
 `BGP_SESSION_DOWN`). A device with no configured neighbors returns a genuine empty list (`ospf: []`), which
 `_routing_checks` correctly skips rather than fabricating a PASS or FAIL from nothing. RIP is not collected: the
-live Lab-1 baseline runs OSPF and BGP only (`AGENTS.md` frozen-routing list includes RIP historically, but no
+live Lab-1 baseline runs OSPF and BGP only (`CONTRIBUTING.md` frozen-routing list includes RIP historically, but no
 device in the approved live baseline configures a RIP process — confirmed by the same command allowlists having no
 RIP entry and by no RIP evidence anywhere in `docs/CURRENT_STATE.md`); this is an honest scope limit, not a
 fabricated RIP result.
@@ -140,7 +140,7 @@ Live read-only evidence (§17) proves this works end-to-end on both live platfor
 |---|---|---|---|---|---|---|
 | Arista cEOS 4.36.2F | R1, R2, R5, S1–S4, `mgmt_swt` (8 live) | LIVE VERIFIED | LIVE VERIFIED | LIVE VERIFIED | **LIVE VERIFIED this phase** (R1↔NMAS, R2↔R3, v4+v6) | `docker ps` confirms all 8 running |
 | Ubuntu 24.04 + FRRouting 8.4.4 | R3, R4 (2 live) | LIVE VERIFIED | LIVE VERIFIED | LIVE VERIFIED | **LIVE VERIFIED this phase** (R3↔NMAS, v4+v6) | `docker ps` confirms both running |
-| Nokia SR Linux | none deployed | NOT_LIVE_VERIFIED (`live.py` `HEALTH_CAPABILITIES["nokia_srlinux"] = UNSUPPORTED`) | same | same | same | Not part of the approved live baseline (`AGENTS.md`) |
+| Nokia SR Linux | none deployed | NOT_LIVE_VERIFIED (`live.py` `HEALTH_CAPABILITIES["nokia_srlinux"] = UNSUPPORTED`) | same | same | same | Not part of the approved live baseline (`CONTRIBUTING.md`) |
 | Cisco IOS 8000v | none deployed | NOT_IMPLEMENTED (`live.py` capability table) | same | same | same | No repository evidence of a read-only session |
 | SONiC | none deployed | NOT_IMPLEMENTED | same | same | same | No repository evidence of a read-only session |
 

@@ -64,7 +64,6 @@ class Command(BaseCommand):
         batch = ba.Batch.open(opts["dir"])
         getattr(self, "_" + opts["action"].replace("-", "_"))(batch, opts)
 
-    # ----------------------------------------------------------------------------------------------------------------
     def _prepare(self, batch, opts):
         batch.state["ticket"] = opts["ticket"]
         batch.save()

@@ -314,7 +314,6 @@ class NoDeviceActionTests(Base):
         self.assertEqual(models.ChangeExecutionRun.objects.count(), 1, "no execution run was started")
 
 
-# =============================================================================================================================
 class SimulatedEndToEndTests(Base):
     """The 20A acceptance rehearsal: a SHORTENED TEST soak on a controlled clock.  This is NOT the real seven-day soak (Phase 20B)."""
 

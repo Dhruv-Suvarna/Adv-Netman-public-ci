@@ -60,7 +60,7 @@ REQUIREMENT_MAP = MappingProxyType({
 # Recognised Phase-14 kinds that no current adapter can verify -- honest gaps, not silent passes.
 KNOWN_NOT_IMPLEMENTED = frozenset({
     "IDENTITY_PRESENT", "NAT_POOL_INTENDED",
-    "RAW_CONFIG_APPLIED",  # Phase 18: an opaque Raw Configlet with no operator-declared assertion can never confirm its own effect
+    "RAW_CONFIG_APPLIED",  # An opaque Raw Configlet with no operator-declared assertion can never confirm its own effect
 })
 
 

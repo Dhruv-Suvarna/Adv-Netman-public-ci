@@ -146,7 +146,7 @@ def _log(row, kind: str, actor: str, at: datetime, payload: dict, *, before: str
                     summary=summary or (f"{before} -> {row.state}" if before and before != row.state else kind))
 
 
-# ------------------------------------------------------------------------------------------------------- claims and locks
+# claims and locks
 def _claim(row, action: str, *, at: datetime) -> str:
     """Take the record for one device-contacting step.  -> the claim token.  Refused while anyone else holds it."""
     from core import models
@@ -271,7 +271,7 @@ def _guard(runtime: Runtime):
     return check
 
 
-# ------------------------------------------------------------------------------------------------------------ before entry
+# before entry
 def request(device: str, operator: str, reason: str, duration: timedelta, *, now: datetime, runtime: Runtime):
     """A new maintenance record.  Only a device of the writable managed scope can be requested (R5 cannot)."""
     from core import models
@@ -477,7 +477,7 @@ def queue(record_id, action: str, actor: str, *, now: datetime, plan_hash: str =
     return row
 
 
-# ------------------------------------------------------------------------------------------------------------------- entry
+# entry
 def _verdicts(report) -> dict:
     return {key: (cell["verdict"], cell["mechanism"]) for key, cell in report.cells.items()}
 
@@ -619,7 +619,7 @@ def _enter(row, actor: str, *, now, runtime: Runtime, token: str):
         _close(env)
 
 
-# -------------------------------------------------------------------------------------------------------- exit and restore
+# exit and restore
 def leave(record_id, actor: str, *, now, runtime: Runtime):
     """Manual exit: ACTIVE -> RESTORING -> the captured forwarding state restored and validated -> RESTORED.  On an
     escalated record an operator runs the restore again; an interrupted restore is simply run again."""
@@ -757,7 +757,7 @@ def _compare(base: dict, after) -> list:
     return found
 
 
-# ------------------------------------------------------------------------------------------------------------------ worker
+# worker
 def tick(*, now, runtime_factory=None) -> list[dict]:
     """One pass of the maintenance worker.  Idempotent; every item is claimed first, so concurrent ticks never act twice.
 
@@ -846,7 +846,7 @@ def _item(row, item: str, *, now, runtime) -> dict:
         _release(row, token)
 
 
-# ------------------------------------------------------------------------------------------------------ conflicting Changes
+# conflicting Changes
 def conflict(device: str) -> str:
     """Why a Change that targets ``device`` must not be executed now, or ''.
 

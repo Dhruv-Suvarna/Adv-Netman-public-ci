@@ -45,7 +45,7 @@ class ConnectivityCollector(Collector):
         if self._pool is not None:
             self._pool.shutdown(wait=False, cancel_futures=True)
 
-    # --- address discovery ---------------------------------------------------------------------------------------------------
+    # address discovery
     def _discover(self, force: bool = False) -> None:
         due = time.monotonic() - self._last_discovery >= self.config.address_refresh_interval
         missing = any(family not in self._addresses.get(name, {}) for name, endpoint in self._endpoints.items() for family in endpoint.families)
@@ -62,7 +62,7 @@ class ConnectivityCollector(Collector):
                 if self._discovery_error.get(name) != exc.code:
                     self.emit("connectivity.discovery_error", target=name, outcome=m.ERROR, data={"code": exc.code})
                 self._discovery_error[name] = exc.code
-                self._addresses.pop(name, None)          # an address we can no longer confirm is not probed as if it were current
+                self._addresses.pop(name, None)          # an address that can no longer be confirmed is not probed as current
                 continue
             self._discovery_error.pop(name, None)
             found = {family: address for family, address in found.items() if family in endpoint.families}
@@ -70,7 +70,7 @@ class ConnectivityCollector(Collector):
                 self.emit("connectivity.addresses", target=name, outcome=m.OK, data={"addresses": found})
             self._addresses[name] = found
 
-    # --- one cycle ---------------------------------------------------------------------------------------------------------------
+    # one cycle
     def _probe(self, spec: m.ProbeSpec) -> m.ProbeSample:
         source_address = self._addresses.get(spec.source, {}).get(spec.family, "")
         target_address = self._addresses.get(spec.destination, {}).get(spec.family, "")

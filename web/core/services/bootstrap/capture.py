@@ -96,7 +96,7 @@ def read_all(devices: dict, *, session_factory=None, now: datetime | None = None
     return {read.name: read for read in results}
 
 
-# --- sanitized sections ---------------------------------------------------------------------------------------------------------
+# sanitized sections
 def sanitize_sections(read: DeviceRead) -> tuple[list[dict], list[str]]:
     """-> (sections, problems).  Any missing / empty / unsanitizable section is a PROBLEM: the capture is all-or-nothing."""
     sections, problems = [], []
@@ -195,7 +195,7 @@ def build_payload(reads: dict, *, capture_started_at: datetime, capture_finished
     return payload, []
 
 
-# --- comparison of a later read with the captured baseline (configuration drift) ---------------------------------------------------
+# comparison of a later read with the captured baseline (configuration drift)
 @dataclass
 class ConfigComparison:
     device: str

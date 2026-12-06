@@ -25,7 +25,7 @@ SOURCE = "GIT"
 REPO_ROOT = settings.REPO_ROOT
 
 # Known runtime-log deltas that are expected to be dirty at any given time
-# (see AGENTS.md / docs/CURRENT_STATE.md) -- distinct from real project
+# (see CONTRIBUTING.md / docs/CURRENT_STATE.md) -- distinct from real project
 # source drift.
 KNOWN_RUNTIME_LOG_PATHS = frozenset({"Run_Logs.log", "logs/R2.log"})
 

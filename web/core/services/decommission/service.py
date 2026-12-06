@@ -67,7 +67,7 @@ def readiness_max_age_seconds() -> float:
     return float(getattr(settings, "NMAS_DECOMMISSION_READINESS_MAX_AGE_SECONDS", 1800))
 
 
-# ------------------------------------------------------------------------------------------------------------- runtime
+# runtime
 @dataclass
 class Runtime:
     """How NMAS reaches one deployment: the device session, the traffic observer, the continuous probe and the identity reader."""
@@ -196,7 +196,7 @@ def host_key(executor) -> str:
     return ""
 
 
-# ------------------------------------------------------------------------------------------------------------- request
+# request
 def request(device, *, actor: str, reason: str) -> Result:
     action = "DECOMMISSION_REQUEST_RECORD"
     text = " ".join(str(reason or "").split())[:300]
@@ -228,7 +228,7 @@ def _refuse_device(device, action: str, blockers_: list, *, actor: str) -> Resul
     return Result(False, action, None, blockers_)
 
 
-# ------------------------------------------------------------------------------------------------------------- evaluate
+# evaluate
 def evaluate(record, *, actor: str, runtime: Runtime | None) -> Result:
     """Dependencies, live traffic readiness, baseline snapshot and the governed plan.  -> READY or BLOCKED (with every reason)."""
     action = "DECOMMISSION_EVALUATE"
@@ -334,7 +334,7 @@ def _bound_outage_problems(record, authorization) -> list:
     return []
 
 
-# ------------------------------------------------------------------------------------------------------------- approve / cancel
+# approve / cancel
 def approve(record, *, actor: str, confirmation: str) -> Result:
     action = "DECOMMISSION_APPROVE"
     if record is None:
@@ -389,7 +389,7 @@ def cancel(record, *, actor: str, reason: str = "") -> Result:
     return Result(True, action, record)
 
 
-# ------------------------------------------------------------------------------------------------------------- execute
+# execute
 class TrafficNotMoved(Exception):
     """The transition step ran but production traffic was still observed on the device (the run takes its reverse path)."""
 
@@ -740,8 +740,8 @@ def reconcile(record, *, actor: str, runtime: Runtime | None) -> Result:
     return Result(ok, action, record, [] if ok else [blocker("DECOMMISSION_UNCERTAIN")])
 
 
-# ------------------------------------------------------------------------------------------------------------- restoration
-# ------------------------------------------------------------------------------------------------------------- recovery
+# restoration
+# recovery
 def _recovery(record) -> dict:
     return dict((record.outcome or {}).get("recovery") or {})
 

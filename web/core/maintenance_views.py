@@ -114,7 +114,7 @@ def _tracked_scope() -> dict:
     return {"devices": devices, "rows": rows, "out_of_scope": sorted(set(topo.devices) - set(devices))}
 
 
-# ------------------------------------------------------------------------------------------------------------------- pages
+# pages
 @require_GET
 def maintenance_list(request):
     rows = list(models.MaintenanceRecord.objects.all()[:300])
@@ -217,7 +217,7 @@ def maintenance_history(request, record_id):
     return render(request, "core/maintenance/history.html", context)
 
 
-# ------------------------------------------------------------------------------------------------------------------ actions
+# actions
 def _confirmed(request, row) -> bool:
     return request.POST.get("confirm") == "on" and request.POST.get("confirm_id", "").strip().upper() == row.record_id
 

@@ -312,7 +312,7 @@ def build_policy(network, *, now=None) -> dhcp.BootstrapPolicy:
         attachment = session.authorization.attachment
         relay = relay_for(network, attachment.upstream_device)
         if artifact is None or adapter is None or not relay or not isolation_service.enforced(attachment):
-            continue                    # Phase 5: no DHCP answer for a port whose isolation is not (or no longer) in force
+            continue                    # No DHCP answer for a port whose isolation is not (or no longer) in force
         params = adapter.select_discovery_parameters(artifact_url(network, artifact), session.transport, network.service_address)
         reservations.append(dhcp.Reservation(session.session_id, session.device.name, session.reserved_address, relay,
                                              attachment.upstream_interface, params.vendor_class_prefix, tuple(params.options)))

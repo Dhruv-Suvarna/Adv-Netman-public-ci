@@ -73,7 +73,7 @@ class RecoveryDeps:
     extra: dict = field(default_factory=dict)
 
 
-# ------------------------------------------------------------------------------------------------------------- policy store
+# policy store
 def load_policies(path: str | None = None) -> dict[str, dict]:
     path = path if path is not None else getattr(settings, "NMAS_TS_RECOVERY_POLICY_FILE", "")
     if not path or not Path(path).is_file():
@@ -119,7 +119,7 @@ def _policy(raw: dict) -> gov.RecoveryPolicy:
         max_evidence_age_seconds=int(raw.get("max_evidence_age_seconds", 300)))
 
 
-# -------------------------------------------------------------------------------------------------------------- live facts
+# live facts
 def sample_flows(flows: list) -> bool:
     """Protected-flow readiness: every configured flow answers with zero loss right now (read-only ping from the flow source)."""
     if not flows:
@@ -226,7 +226,7 @@ class _Authority:
         return f"human approval by {self.approved_by}"
 
 
-# ---------------------------------------------------------------------------------------------------------- the entry points
+# the entry points
 def recover(plan_id: str, *, deps: RecoveryDeps | None = None, policy_file: str | None = None) -> dict:
     """Evaluate and (only if every gate holds) execute one Troubleshooter plan through the Change Engine.  Returns a summary."""
     deps = _defaults(deps)
@@ -678,7 +678,7 @@ def approved_plans(*, now: datetime | None = None) -> list[str]:
             and not (plan.expires_at and plan.expires_at <= now)]
 
 
-# ------------------------------------------------------------------------------------------------- operations / restart safety
+# operations / restart safety
 IN_FLIGHT_PRE_EXECUTION = ("DRY_RUN_PASS", "PREAUTHORIZED", "PRECHECK_PASS")
 
 

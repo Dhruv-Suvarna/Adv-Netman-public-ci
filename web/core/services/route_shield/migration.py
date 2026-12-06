@@ -142,7 +142,7 @@ def with_cabling(definition: Definition, *, name: str, access_interface: str, co
     return replace(definition, name=name, routers=routers, covers=_covers(core_hops), core_management=tuple(core_management))
 
 
-# ---------------------------------------------------------------------------------------------------------------- building
+# building
 def _no(lines) -> tuple[str, ...]:
     return tuple(f"no {line}" for line in lines)
 
@@ -168,7 +168,7 @@ def forward_operations(d: Definition) -> list[Operation]:
     quiet = Check(f"cores left every client route alone for {d.core_quiet_seconds:.0f} s",
                   partial(checks.cores_quiet, cores=d.cores, prefixes=clients, seconds=d.core_quiet_seconds), d.core_quiet_seconds + 260)
 
-    # -- the core covers go in before anything else changes ------------------------------------------------------------------
+    # the core covers go in before anything else changes
     for cover in d.covers:
         steady = (Check(f"{cover.core} OSPF adjacencies unchanged by the covers", partial(checks.core_adjacencies_unchanged, core=cover.core), 10),) \
             if cover is d.covers_of(cover.core)[-1] else ()
@@ -177,7 +177,7 @@ def forward_operations(d: Definition) -> list[Operation]:
                              after=(Check(f"{cover.core} {cover.prefix} is the approved cover and forwards", partial(checks.cover_installed, cover=cover), 10), *steady),
                              undo_before=(quiet,), undo_after=(Check(f"{cover.core} {cover.prefix} is gone", partial(checks.cover_absent, cover=cover), 10),)))
 
-    # -- additive stages: nothing is replaced -------------------------------------------------------------------------------
+    # additive stages: nothing is replaced
     for s in d.switches.values():
         address = d.transit_v6[s.name]
         add(f"{s.name}-vlan99-ipv6", VLAN99_IPV6, s.name, PERMANENT, [f"interface {s.transit}", f"   ipv6 address {address}"],
@@ -231,7 +231,7 @@ def forward_operations(d: Definition) -> list[Operation]:
             description="client prefixes from IS-IS into OSPFv3", after=tuple(available) if r.name == last_router else (),
             pause=3.0 if r.name == last_router else 0.0)
 
-    # -- the protected switchover, one side at a time ------------------------------------------------------------------------
+    # the protected switchover, one side at a time
     for s_name, r_name in d.sides:
         s, r = d.switches[s_name], d.routers[r_name]
         s_shield = [f"ipv6 route {half} {s.router_v6}" for half in lab._halves(agg)]
@@ -289,7 +289,7 @@ def forward_operations(d: Definition) -> list[Operation]:
         remove(f"{s_name}-shield-remove", SHIELD_REMOVE, s_name, TEMPORARY, _no(s_shield), s_shield, description="switch shield removed",
                before=(s_takeover,), after=(*s_unshielded, *final), pause=3.0, undo_before=(s_alive,), undo_after=s_shielded)
 
-    # -- the core covers go last, and only once the cores are quiet ----------------------------------------------------------
+    # the core covers go last, and only once the cores are quiet
     temporary = tuple(line for op in ops if op.state == TEMPORARY and op.action == ADD for line in op.lines)
     clean = Check("no temporary migration line on any access device", partial(checks.no_temporary_lines, devices=d.access_devices, lines=temporary), 0)
     for index, cover in enumerate(d.covers):

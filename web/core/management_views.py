@@ -72,7 +72,7 @@ def device_summary(device) -> dict:
             "endpoint": resolve.endpoint(device.name)}
 
 
-# --- pages ----------------------------------------------------------------------------------------------------------------------
+# pages
 @require_GET
 def management_overview(request):
     attachments = list(models.NmasManagementAttachment.objects.order_by("id"))
@@ -122,7 +122,7 @@ def management_spof_json(request):
     return JsonResponse(nmas_side.spof_report())
 
 
-# --- NMAS attachments ------------------------------------------------------------------------------------------------------------
+# NMAS attachments
 @require_POST
 def management_attachment_register(request):
     post = request.POST
@@ -149,7 +149,7 @@ def management_attachment_observe(request, attachment_id):
     return _back(_overview_url(), nmas_side.observe_and_record(_attachment_or_404(attachment_id), actor=_actor(request)))
 
 
-# --- paths ---------------------------------------------------------------------------------------------------------------------------
+# paths
 @require_POST
 def management_path_register(request, device_id):
     device = _device_or_404(device_id)
@@ -203,7 +203,7 @@ def management_reconcile(request, device_id):
     return _back(_device_url(device), _Codes(result["blockers"]))
 
 
-# --- bootstrap credential retirement ---------------------------------------------------------------------------------------------
+# bootstrap credential retirement
 @require_POST
 def bcred_plan(request, device_id):
     device = _device_or_404(device_id)
@@ -232,7 +232,7 @@ def bcred_execute(request, device_id, transition_id):
     return _back(_device_url(device), bootstrap_credentials.execute(_transition_or_404(device, transition_id), actor=_actor(request)))
 
 
-# --- Device Builder: management VRF collection -----------------------------------------------------------------------------------
+# Device Builder: management VRF collection
 def _builder_target(change_id, intent_id):
     from .views import _resolve_editor_target
 

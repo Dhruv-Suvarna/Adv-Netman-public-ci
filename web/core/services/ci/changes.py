@@ -129,7 +129,7 @@ def _untracked(repo: Path, already: set[str]) -> list[ChangedFile]:
     return [ChangedFile(p, FileStatus.ADDED) for p in out.split("\0") if p and p not in already]
 
 
-# --- added-line source for the hygiene scan ---------------------------------------------------
+# added-line source for the hygiene scan
 
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 

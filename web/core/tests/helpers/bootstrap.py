@@ -175,7 +175,7 @@ def approved(world=None, *, start=T0, actor="operator"):
     return result, run, candidate, world
 
 
-# --- wiring the simulated network into the REAL default code paths (views / commands call the service with no injected fakes) -------------------
+# wiring the simulated network into the REAL default code paths (views / commands call the service with no injected fakes)
 from contextlib import contextmanager  # noqa: E402
 from unittest import mock  # noqa: E402
 

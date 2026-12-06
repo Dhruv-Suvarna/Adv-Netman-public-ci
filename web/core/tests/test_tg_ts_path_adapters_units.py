@@ -35,7 +35,7 @@ def arp(address, state, mac, *, reported=True):
                       "family": "ipv4"}}
 
 
-# ================================================================================================== forwarding
+# forwarding
 class ForwardingTests(SimpleTestCase):
     def test_route_queries_and_wanted_families_return_each_flow_prefix(self):
         ctx = fw.ForwardingContext(gateways={"r1": ["2001:db8::1"]})
@@ -76,7 +76,7 @@ class ForwardingTests(SimpleTestCase):
         self.assertTrue(fw.is_supported("ceos", "4.36.2F"))
 
 
-# ======================================================================================================= probes
+# probes
 class ProbeTests(SimpleTestCase):
     def ctx(self, **kw):
         return pr.ProbeContext(**{**P.CTX_KW, **kw})
@@ -117,7 +117,7 @@ class ProbeTests(SimpleTestCase):
                 pr.parse_response(raw, self.tcp(), timeout_s=2.0)
 
 
-# ===================================================================================================== protocol
+# protocol
 TARGET = {"device": "R1", "neighbor_device": "R2", "protocol": "ospf", "af": "ipv4", "interface": "Ethernet1", "neighbor_interface": "Ethernet1"}
 WANTED = list(proto.PROTOCOL_KEYS)
 

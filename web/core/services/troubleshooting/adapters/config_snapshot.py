@@ -62,7 +62,7 @@ def collect(cli: "col.CliCollector", target: "col.Target", transport, *, transpo
     return degrade_empty(cli.collect(target, [key], transport, transport_name=transport_name))
 
 
-# ---------------------------------------------------------------------------------------------------------------- reading (baseline side)
+# reading (baseline side)
 def guarded_reader(actor, *, now: Callable[[], datetime] | None = None) -> Callable[[list[str]], dict]:
     """``snapshot_reader`` for ``ConfigSnapshotBaseline``: newest immutable snapshot per device, with per-device fail-closed states.
 

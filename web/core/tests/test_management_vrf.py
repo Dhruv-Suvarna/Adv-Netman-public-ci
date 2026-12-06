@@ -467,7 +467,7 @@ class _EosConfig:
                     yield "!"
         return "\n".join(render(self.root, 0)) + "\nend\n"
 
-    # -- the Netmiko surface the executor uses ---------------------------------------------------------------------------
+    # the Netmiko surface the executor uses
     def send_command(self, command, **kwargs):
         assert command == "show running-config", command
         return self.text()

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 
-from core.tests.runner import OperatorClient  # V2 Phase 1: authenticated, MFA-verified operator
+from core.tests.runner import OperatorClient  # Authenticated, MFA-verified operator
 from django.test import TestCase
 from django.urls import reverse
 

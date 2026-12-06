@@ -44,7 +44,7 @@ site:
   description: >-
     Containerlab lab "srlceos01": 10 Arista cEOS + 5 Ubuntu Linux containers,
     dual-stack (IPv4/IPv6) addressing, RIPv2/OSPFv2/OSPFv3/eBGP routing.
-    Frozen Lab 1 baseline per AGENTS.md/LAB_REQUIREMENTS.md.
+    Frozen Lab 1 baseline per CONTRIBUTING.md/LAB_REQUIREMENTS.md.
 
 tags:
   ownership: csci5840-iac      # every object this script creates/touches
@@ -81,7 +81,7 @@ device_roles:
   - name: External / Unmanaged
     slug: external-unmanaged
     color: "9e9e9e"
-    description: "Outside ongoing configuration-management scope per AGENTS.md (R5, WebServer). Never a provisioning target."
+    description: "Outside ongoing configuration-management scope per CONTRIBUTING.md (R5, WebServer). Never a provisioning target."
 
 ipam_roles:
   - name: Loopback

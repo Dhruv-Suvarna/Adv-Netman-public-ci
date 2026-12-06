@@ -25,7 +25,7 @@ from core.services.execution.executors.base import APPLY
 from core.services.health.evidence import DeviceEvidence, FactGroup
 from core.tests.test_tg_cells import CellContext
 
-# -- 1. APPLY ----------------------------------------------------------------------------------------------------------
+# 1. APPLY
 APPLY_CELLS = {
     "service_policy.ACL_ATTACH_IPV4": ("   ip access-group CAP_ACL in",
                                        ["interface Ethernet1", "   no ip access-group CAP_ACL in"]),
@@ -35,7 +35,7 @@ APPLY_CELLS = {
                                        ["interface Ethernet1", "   no ipv6 dhcp relay destination 2001:db8::44"]),
 }
 
-# -- 2. exact inverses relative to each cell's captured baseline -------------------------------------------------------
+# 2. exact inverses relative to each cell's captured baseline
 EXACT_INVERSES = {
     ("arista_ceos", "interface.ACCESS"): ["no interface Ethernet1"],
     ("arista_ceos", "interface.MANAGEMENT"): ["no interface Management1"],
@@ -308,7 +308,7 @@ def _add_cases():
 _add_cases()
 
 
-# -- 3. OWNERSHIP ------------------------------------------------------------------------------------------------------
+# 3. OWNERSHIP
 OWNERSHIP = "does not belong to this candidate revision"
 MISSING_IFACE = "if_0000000000000000"   # well-formed, never created
 

@@ -24,7 +24,7 @@ D, R, S = models.DecommissionState, models.RestorationState, models.DeviceLifecy
 OPERATOR, APPROVER = L.OPERATOR, L.APPROVER
 
 
-# ------------------------------------------------------------------------------------------------------------- eos
+# eos
 class EosClosureTests(SimpleTestCase):
     def test_eos_parsers_build_blocks_paths_and_ops(self):
         text = H.router_config()
@@ -89,7 +89,7 @@ class EosClosureTests(SimpleTestCase):
         self.assertEqual(caught.exception.code, "RESTORE_CONFLICT")
 
 
-# ------------------------------------------------------------------------------------------------------------- readiness
+# readiness
 class ReadinessClosureTests(SimpleTestCase):
     NOW = timezone.now()
 
@@ -123,7 +123,7 @@ class ReadinessClosureTests(SimpleTestCase):
         self.assertIn("no packets", readiness.loss_findings({"f": {"sent": None, "received": None}})[0]["detail"])
 
 
-# ------------------------------------------------------------------------------------------------------------- observe
+# observe
 SNMP = "Ip: Forwarding OutRequests InDelivers\nIp: 1 {out} {inn}\n"
 SNMP6 = ("Ip6OutRequests {o6}\nIp6OutMcastPkts 1\nIp6InDelivers {i6}\nIp6InMcastPkts 1\nIcmp6OutNeighborSolicits 1\n"
          "Icmp6OutNeighborAdvertisements 0\nIcmp6InNeighborSolicits 0\nIcmp6InNeighborAdvertisements 1\n")
@@ -238,7 +238,7 @@ class ObserveClosureTests(SimpleTestCase):
         self.assertEqual(list(failing.adjacency_graph("IPV4", {}, {}).edges()), [])
 
 
-# ------------------------------------------------------------------------------------------------------------- dependencies
+# dependencies
 class DependencyClosureTests(TestCase):
     def setUp(self):
         self.upstream = L.adopt("S1").device
@@ -263,7 +263,7 @@ class DependencyClosureTests(TestCase):
         self.assertEqual(dependencies._live(models.ManagedDevice.objects.none()).count(), 0)  # pylint: disable=protected-access
 
 
-# ------------------------------------------------------------------------------------------------------------- service
+# service
 class ServiceHelperClosureTests(TestCase):
     def setUp(self):
         self.device = L.adopt("R1", role="router").device

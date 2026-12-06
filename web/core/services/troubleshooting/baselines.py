@@ -68,7 +68,7 @@ class StaticSources:
         return self._get("configs")
 
 
-# ------------------------------------------------------------------------------------------------------- Django-backed sources
+# Django-backed sources
 POLICY_ACTOR_PREFIX = "nmas-policy:"
 SCRIPT_ACTOR_PREFIX = "nmas-script:"
 
@@ -237,7 +237,7 @@ class DjangoBaselineSources:
         return adapter.configs(devices)
 
 
-# ------------------------------------------------------------------------------------------------------- device-scoped golden selection
+# device-scoped golden selection
 def _load_golden_scope(devices: list[str]) -> tuple[list[dict], list[dict]]:
     """Read-only ORM load -> plain dicts.  Only GOLDEN bundles with a ConfigurationBundleItem for a requested device, and only soaks that are
     (a) the soak of a selected golden's parent PROBATION bundle or (b) RUNNING on a PROBATION bundle that itself touches a requested device."""
@@ -368,7 +368,7 @@ def _select_soak(selected: list[dict], soaks: list[dict], ambiguities: list[dict
     return None, listing
 
 
-# ------------------------------------------------------------------------------------------------------------- historical normal
+# historical normal
 def learn_history(samples: list[dict], *, now: datetime, key: str | None = None, min_samples: int = 12, max_age_days: int = 30) -> dict[str, Any]:
     """Learn a per-hour-of-day normal from [{t, value}].  Returns overall and bucketed statistics + a confidence.
 
@@ -409,7 +409,7 @@ def anomaly(value: float, stats: dict, *, at: datetime | None = None, z_threshol
             "reason": f"value {value} vs normal {ref} (robust z={z:.1f}); an anomaly is a signal, not a fault verdict"}
 
 
-# ----------------------------------------------------------------------------------------------------------------- change facts
+# change facts
 def classify_changes(changes: list[dict], *, soak: dict | None, onset: datetime) -> list[dict]:
     """Annotate each change with approval and soak membership.  Unapproved = no approved change record (``approved`` not True)."""
     start = c.parse_time((soak or {}).get("started_at"))
@@ -437,7 +437,7 @@ def soak_window(soak: dict | None, onset: datetime) -> dict[str, Any]:
             if inside else "incident onset is outside any active soak window"}
 
 
-# ----------------------------------------------------------------------------------------------------------------------- drift
+# drift
 def assess_drift(configs: dict, *, changes: list[dict], production_impact: str) -> list[dict]:
     """Intended-vs-running differences, each tied to an approved change if one exists.  ``production_impact`` (NONE/DEGRADED/OUTAGE/UNKNOWN) is
     the *measured* service impact and is what decides priority -- conformity alone never does (UT-029/030)."""
@@ -487,7 +487,7 @@ def decide_preserve_or_remediate(drift: dict, *, soak_active: bool, causal_evide
                       "dry-run and continuous production-flow guard"}
 
 
-# ------------------------------------------------------------------------------------------------------------ assemble + persist
+# assemble + persist
 def gather(sources: BaselineSources, *, devices: list[str], flow: dict, now: datetime, onset: datetime, lookback_seconds: int = 7 * 86400) -> dict[str, Any]:
     """Pull every source once.  Result keys are always present; unavailable ones carry status=unavailable."""
     intent = sources.intent(devices, flow)

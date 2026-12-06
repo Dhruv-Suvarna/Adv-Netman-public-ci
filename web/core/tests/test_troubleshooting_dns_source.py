@@ -277,7 +277,7 @@ class CollectorTests(SimpleTestCase):
         self.assertEqual((w.calls, bundle["run"]["status"], bundle["missing"][0]["reason"]), ([], "REFUSED", "NOT_ADMITTED"))
 
 
-# ------------------------------------------------------------------------------------------------------------------ runtime -> RB05
+# runtime -> RB05
 def make_case(key):
     devs = ["c1", NS1, NS2]
     return repo.open_case(ACTOR, trigger_source="alert:test", idempotency_key=key, service_intent={"service": "dns", "target": S.RB05_TARGET},

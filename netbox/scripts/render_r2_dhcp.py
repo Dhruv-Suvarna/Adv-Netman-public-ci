@@ -89,10 +89,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print("Integrated candidate: PASS (DHCP section present, Vlan200 static IPv4/IPv6 preserved)")
 
-    # Semantic delta (Step 5/9): R2 rendered WITHOUT a dhcp context (the
-    # exact text/commands produced for every other device today, and for
-    # R2 itself before this phase) vs. WITH one -- the delta must be
-    # DHCP-only.
+    # Semantic delta: R2 rendered WITHOUT a dhcp context (what every other
+    # device produces) vs. WITH one -- the delta must be DHCP-only.
     base_candidate = render(FULL_TEMPLATE, base_context, base=BASE)
     base_commands = eos_commands(base_candidate)
     integrated_commands = eos_commands(integrated_candidate)

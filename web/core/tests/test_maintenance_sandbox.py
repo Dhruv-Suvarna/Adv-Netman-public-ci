@@ -92,7 +92,7 @@ class Lab:
         self.fail: tuple[str, str] | None = None             # (device, substring of the operation's last line)
         self.adjacency_down: set[str] = set()                # boundary routers whose access IS-IS adjacency is down
 
-    # -- derived routing ----------------------------------------------------------------------------------------------
+    # derived routing
     def metric(self, device: str, interface: str) -> int:
         found = [int(p.rsplit(" ", 1)[1]) for p in self.paths[device] if p.startswith(f"interface {interface} > isis metric ")]
         return min(found) if found else 10
@@ -151,7 +151,7 @@ class Lab:
         pair = dict(zip(("R1", "R2"), D.covers_of(core)[0].next_hops))
         return [pair[r] for r in self.core_routers()]
 
-    # -- health evidence (what read_device would return) -------------------------------------------------------------
+    # health evidence (what read_device would return)
     def health(self, device: dict) -> DeviceEvidence:
         name = device["name"]
         if name in D.cores:

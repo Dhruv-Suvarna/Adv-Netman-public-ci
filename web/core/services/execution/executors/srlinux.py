@@ -65,7 +65,7 @@ class SrLinuxExecutor(DeviceExecutor):
         self._inverses: dict[str, list[str]] = {}           # cfg_id -> inverse statements (never persisted)
         self._applied: dict[str, str] = {}                  # cfg_id -> configuration digest captured right before apply
 
-    # -- session --------------------------------------------------------------------------------------------------------
+    # session
     def connect(self) -> None:
         try:
             self._conn = self._connection_factory(self._device)
@@ -99,7 +99,7 @@ class SrLinuxExecutor(DeviceExecutor):
     def running_config_digest(self) -> str:
         return self.tree_digest(self.config_tree())
 
-    # -- contract -------------------------------------------------------------------------------------------------------
+    # contract
     def assess(self, spec: ConfigletSpec) -> Assessment:
         if spec.origin != "STRUCTURED" or not spec.lines or spec.object_type not in OBJECT_TYPES:
             return Assessment(REFUSE, False, {}, spec.integrity_error or "PLATFORM_EXECUTION_UNSUPPORTED")

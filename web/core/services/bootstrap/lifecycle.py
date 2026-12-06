@@ -60,7 +60,7 @@ def decision_of(run):
     return models.LegacyBootstrapDecision.objects.filter(run=run).select_related("golden_bundle").first()
 
 
-# --- audit + best-effort notifications -----------------------------------------------------------------------------------------
+# audit + best-effort notifications
 def audit_event(event_type: str, run, *, actor: str, summary: str, extra: dict | None = None) -> None:
     models.AuditEvent.objects.create(
         event_type=event_type, change=None, object_type="LegacyBootstrapRun", object_id=run.run_id, actor=actor, summary=f"legacy bootstrap: {summary}"[:255],
@@ -95,7 +95,7 @@ def note_for(run, event_type: str, severity: str, title: str, message: str, suff
     return Note(event_type, severity, title, message, f"BOOT:{run.run_id}:{suffix}", {"run_id": run.run_id, "candidate_bundle_id": run.candidate.bundle_id, **metadata})
 
 
-# --- start ----------------------------------------------------------------------------------------------------------------------
+# start
 @dataclass
 class StartResult:
     run: object | None
@@ -160,7 +160,7 @@ def start_bootstrap(candidate, *, actor: str, now: datetime | None = None) -> St
     return StartResult(run, created=True)
 
 
-# --- finalisation (inside the caller's transaction, on a row locked by the caller) --------------------------------------------------
+# finalisation (inside the caller's transaction, on a row locked by the caller)
 _OUTCOMES = {
     (State.COMPLETED, Result.PASS): (models.AuditEventType.LEGACY_BOOTSTRAP_READY, Notif.EventType.SOAK_COMPLETE, Notif.Severity.SUCCESS, "ready"),
     (State.COMPLETED, Result.FAIL): (models.AuditEventType.LEGACY_BOOTSTRAP_FAILED, Notif.EventType.SOAK_REGRESSION, Notif.Severity.ERROR, "failed"),
@@ -190,7 +190,7 @@ def finalize(run, pinned: SoakPolicy, samples, verdict, now: datetime, *, actor:
         notes.append(note_for(run, notification, severity, title, message, suffix, reason=verdict.reason, result=verdict.result or verdict.state))
 
 
-# --- cancel ----------------------------------------------------------------------------------------------------------------------
+# cancel
 @dataclass
 class CancelResult:
     run: object
@@ -215,7 +215,7 @@ def cancel_bootstrap(run, *, actor: str, now: datetime | None = None) -> CancelR
     return CancelResult(locked, cancelled=True)
 
 
-# --- the collector -----------------------------------------------------------------------------------------------------------------
+# the collector
 @dataclass
 class RunReport:
     run_id: str

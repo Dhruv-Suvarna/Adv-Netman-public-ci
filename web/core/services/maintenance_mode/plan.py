@@ -53,7 +53,7 @@ def proof_findings(steps, proofs) -> list:
     return findings
 
 
-# ---------------------------------------------------------------------------------------------------------- plan document
+# plan document
 # The reviewable, immutable plan.  Built once from what was observed and captured (read-only), hashed, shown to the
 # approver and bound to the approval by its hash.  At entry the same document is built again from fresh facts: any
 # difference in its basis makes the approved plan STALE and refuses the entry before anything is written.

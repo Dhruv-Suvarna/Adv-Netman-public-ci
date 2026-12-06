@@ -28,7 +28,7 @@ from core.tests import test_troubleshooting_target_policy as TP
 KEY = "k" * 40
 
 
-# ================================================================================================ research worker
+# research worker
 class FakeBroker:
     def fetch(self, url, *, purpose, principal, method):
         return ResearchResult(url=url, status=200, content_type="text/plain", body="ok", sha256="0" * 64, bytes_read=2)
@@ -60,7 +60,7 @@ class ResearchWorkerTests(SimpleTestCase):
             self.assertEqual(rw.main(), 0)
 
 
-# ======================================================================================================= readiness
+# readiness
 def readiness_report(*, admitted=True, problems=()):
     return {"version": "unit", "deployment_problems": list(problems), "sources": {"cli": True, "snmp": False},
             "devices": [{"device": "R1", "platform": "ceos", "admission": "ADMITTED" if admitted else "NOT_ADMITTED", "admitted": admitted,
@@ -88,7 +88,7 @@ class ReadinessTests(SimpleTestCase):
         self.assertIn("[NO_PATH] (operator) approve a management path", text)
 
 
-# ===================================================================================================== notify
+# notify
 class NotifyTests(SimpleTestCase):
     @override_settings(NMAS_TS_ALERT_EMAILS=("noc@example.test", ""), EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_recipients_and_send_deliver_to_the_configured_addresses(self):
@@ -104,7 +104,7 @@ class NotifyTests(SimpleTestCase):
             self.assertFalse(notify.send("x", "y"))
 
 
-# ================================================================================================= verification
+# verification
 class VerificationTests(TestCase):
     def setUp(self):
         self.case = G.make_case(key="tg-verify")
@@ -125,7 +125,7 @@ class VerificationTests(TestCase):
         self.assertEqual((out["cases"], out["mttr_seconds"]), (0, None))
 
 
-# ================================================================================================ target policy
+# target policy
 class TargetPolicyUnitTests(SimpleTestCase):
     setUp = TP.TargetPolicyTests.setUp
     request = TP.TargetPolicyTests.request
@@ -146,7 +146,7 @@ class TargetPolicyUnitTests(SimpleTestCase):
         self.assertEqual(str(AuthorizationRefused("CAPABILITY_REFUSED")), "CAPABILITY_REFUSED")
 
 
-# ================================================================================ reconcile / route intent / report
+# reconcile / route intent / report
 class ReconcileAndIntentTests(SimpleTestCase):
     def test_verdict_as_dict_returns_every_field(self):
         out = reconcile.Verdict("TS-1", outcome="RETAIN", reasons=["fault persists"]).as_dict()

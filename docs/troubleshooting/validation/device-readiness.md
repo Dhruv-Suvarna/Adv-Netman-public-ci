@@ -1,4 +1,4 @@
-# JOB-E78CED9B29DE (s2) — device discovery, bindings and qualification
+# Device discovery, bindings and qualification
 
 Worktree HEAD 4f950b3 + uncommitted overlay. Nothing deployed, admitted, approved, staged or committed.
 
@@ -10,7 +10,7 @@ Worktree HEAD 4f950b3 + uncommitted overlay. Nothing deployed, admitted, approve
 | production evidence | NONE — no gateway-recorded device session; Docker daemon not reachable from this worker; live state UNKNOWN |
 
 ## Discovered (tracked sources only)
-Sources: `inventory.yml` (network_devices, hosts), tracked `srlceos01.clab.yml` (15 nodes, 24 links), `devices.resolver` (authority/scope), `management.paths` (failover order), lifecycle registry, `AGENTS.md` baseline. `/home/student/clab-quickstart/srlceos01.clab.yml` differs from the tracked copy only in comments/header (runtime copy is not the source of truth; not re-diffed beyond header).
+Sources: `inventory.yml` (network_devices, hosts), tracked `srlceos01.clab.yml` (15 nodes, 24 links), `devices.resolver` (authority/scope), `management.paths` (failover order), lifecycle registry, `CONTRIBUTING.md` baseline. `/home/student/clab-quickstart/srlceos01.clab.yml` differs from the tracked copy only in comments/header (runtime copy is not the source of truth; not re-diffed beyond header).
 
 | device | class | platform (declared) | topology image | admission gates (matrix run against the local dev DB) |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Inspected both worker implementations and their integration. Corrected raw-diges
 
 Focused checks after changes: `core.tests.test_device_observations` 25/25 OK; `makemigrations --check --dry-run` no changes; `git diff --check` passed. Existing worker results retained without rerunning unchanged suites: s1 126 local tests and s2 60 local tests. No gateway-attested tests claimed. Gateway help rechecked: `grants: []`.
 
-Saved full local matrix as `JOB-E78CED9B29DE-device-readiness.json`: 9 MANAGED, 1 EXCLUDED (R5), 5 HOST, 0 EXTERNAL_PEER. All managed observed versions remain unknown, all managed admission results false. This is development database state, not production evidence.
+Saved full local matrix as `device-readiness.json`: 9 MANAGED, 1 EXCLUDED (R5), 5 HOST, 0 EXTERNAL_PEER. All managed observed versions remain unknown, all managed admission results false. This is development database state, not production evidence.
 
 Remaining engineering: connect authorized read-only, host-key-pinned sessions to signed observation ingest with retained evidence provenance; the ingest API alone does not collect evidence. Implement and locally test this bridge before requesting deployment. Remaining operational prerequisites: gateway grants, site provisioned trusted observation source, authoritative management/credential/session bindings, reviewed migration/binding deployment, independent device verification and lifecycle approval, per-device source collection and gateway-attested regression. No production mutation or external Git write performed.
 
@@ -71,9 +71,8 @@ files rather than rerunning them. Corrected the runner documentation's migration
 0038_device_observations. Fresh command-discovery check (`device_observe --help`) succeeds and exposes all
 four required arguments; `git diff --check` passes. Gateway help still returns `grants: []`.
 
-No live evidence, deployment, device admission, credential access or remote Git write was performed. Worker
-ownership: claude_a delivered s1 and f1/f3/f4; claude_b delivered s2 and f2; Codex performed master review and
-the documentation correction. Prior local test results remain local, and the historical 837 attested tests
+No live evidence, deployment, device admission, credential access or remote Git write was performed.
+Prior local test results remain local, and the historical 837 attested tests
 do not cover this overlay. No additional unblocked engineering gap was identified in this review.
 
 Unfinished external prerequisites: operator-provisioned trusted source/key, approved authorization reference

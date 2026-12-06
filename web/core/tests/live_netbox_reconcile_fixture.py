@@ -76,7 +76,7 @@ class LiveNetboxReconcile(TestCase):
         cls.api.http_session.trust_env = False
         cls.seeded = cls.seed()
 
-    # -- operator data in the disposable NetBox ---------------------------------------------------------------------------------
+    # operator data in the disposable NetBox
     @classmethod
     def seed(cls) -> dict:
         api = cls.api

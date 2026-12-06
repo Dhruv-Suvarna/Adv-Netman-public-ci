@@ -83,7 +83,7 @@ def _device_entry(intent) -> dict:
     phase12 = state["phase12"]
     for key in ("fhrp", "nat", "services", "security", "policy"):
         entry[key] = _canonical(phase12.get(key) or {})
-    # V2 Phase 4: management VRF intent -- the key exists ONLY when the revision holds an object (historical hashes unchanged)
+    # Management VRF intent -- the key exists ONLY when the revision holds an object (historical hashes unchanged)
     if phase12.get("management"):
         entry["management"] = _canonical(phase12["management"])
     return entry
@@ -97,7 +97,7 @@ def build_change_snapshot(change) -> dict:
         "targets": sorted(change.targets.values_list("device_name", flat=True)),
         "devices": [_device_entry(intent) for intent in intents],
     }
-    # Phase 18: enabled Raw Configlets (latest revision + verification status) are part of the EFFECTIVE Change input.  The key
+    # Enabled Raw Configlets (latest revision + verification status) are part of the EFFECTIVE Change input.  The key
     # exists ONLY when there is at least one, so the canonical hash of every Change without a Raw Configlet is unchanged
     # (historical validation runs and plans keep their exact input hash) while any raw add / edit / disable / re-verify changes it.
     raw_items = raw_store.snapshot_entries(change)

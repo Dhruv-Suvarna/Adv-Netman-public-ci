@@ -102,7 +102,7 @@ def verify_manifest(manifest, *, kind: str, stored_payload_digest: str, stored_b
                 legacy = legacy if isinstance(legacy, dict) else None
     elif kind == models.BundleKind.LEGACY_BASELINE:
         report.findings.append(finding("LEGACY_PROVENANCE_MISSING"))
-    elif kind == models.BundleKind.GOLDEN:   # Phase 20: a normal Golden bundle is only ever the product of a soak + an operator decision
+    elif kind == models.BundleKind.GOLDEN:   # A normal Golden bundle is only ever the product of a soak + an operator decision
         if not (isinstance(promotion, dict) and all(key in promotion for key in PROMOTION_KEYS)):
             report.findings.append(finding("PROMOTION_MISSING"))
     elif promotion is not None:

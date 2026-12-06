@@ -63,7 +63,7 @@ def present(management: dict | None) -> bool:
     return any((management or {}).get(key) for key in ("vrfs", "bindings", "routes", "services"))
 
 
-# --- intent mutation -----------------------------------------------------------------------------------------------------------
+# intent mutation
 def _new_id(prefix: str) -> str:
     return f"{prefix}_{uuid4().hex[:16]}"
 
@@ -202,7 +202,7 @@ def remove(revision, *, collection: str, object_id: str) -> dict:
     return obj
 
 
-# --- rendering -----------------------------------------------------------------------------------------------------------------
+# rendering
 def _s(text: str) -> dict:
     return {"kind": "static", "text": text}
 
@@ -514,7 +514,7 @@ def sonic_config_db(management: dict | None, unsupported: list) -> dict:
     return doc
 
 
-# --- Tier-1 structural validation (pure: used by the validation engine) ----------------------------------------------------------
+# Tier-1 structural validation (pure: used by the validation engine)
 def problems(platform: str, management: dict | None, interfaces: list[dict]) -> list[dict]:
     """-> [{"code", "object_id", "message"}] for one device's management intent."""
     if not present(management):
@@ -562,7 +562,7 @@ def problems(platform: str, management: dict | None, interfaces: list[dict]) -> 
     return found
 
 
-# --- capability classification -----------------------------------------------------------------------------------------------
+# capability classification
 FEATURES = ("VRF_DEFINE", "INTERFACE_BINDING", "STATIC_ROUTE", "SSH", "EAPI", "GNMI", "SYSLOG", "NTP", "SNMP", "NETCONF")
 _S, _NI, _U, _OOS = "SUPPORTED", "NOT_IMPLEMENTED", "UNSUPPORTED", "OUT_OF_SCOPE"
 

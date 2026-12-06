@@ -387,7 +387,7 @@ class ExternallyConsumedStructureTests(SimpleTestCase):
                 self.assertIn(name, nodes)
 
 
-# --- executables -------------------------------------------------------------------------------------------------------
+# executables
 
 def _units(text: str) -> dict[str, dict[str, list[str]]]:
     sections: dict[str, dict[str, list[str]]] = {}

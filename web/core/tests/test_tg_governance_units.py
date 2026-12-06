@@ -50,7 +50,7 @@ def _signed_report() -> dict:
     return data
 
 
-# --------------------------------------------------------------------------------------------- cases.py / cells.py
+# cases.py / cells.py
 class CaseAndCellHelperTests(SimpleTestCase):
     def test_case_from_dict_round_trips_a_valid_declaration(self):
         item = Case("X_OK", "web/core/views.py::home", "POSITIVE", "valid", "returns 200")
@@ -98,7 +98,7 @@ class CaseAndCellHelperTests(SimpleTestCase):
         self.assertEqual(cells_module.supported_platforms(rows), frozenset())
 
 
-# --------------------------------------------------------------------------------------------- coverage_data.py
+# coverage_data.py
 class CoverageDataHelperTests(SimpleTestCase):
     def test_file_coverage_counts_statements_and_branches(self):
         fc = coverage_data.FileCoverage("a.py", frozenset({1, 2}), frozenset({3}), ((1, 2),), ((1, 3), (2, 4)))
@@ -124,7 +124,7 @@ class CoverageDataHelperTests(SimpleTestCase):
         self.assertGreater(fc.statements, 0)
 
 
-# --------------------------------------------------------------------------------------------- evidence.py
+# evidence.py
 class EvidenceHelperTests(SimpleTestCase):
     def test_evidence_dir_returns_the_configured_directory(self):
         with mock.patch.dict("os.environ", {"NMAS_TEST_GOVERNANCE_DIR": "/tmp/tg-x"}), self.settings(NMAS_TEST_GOVERNANCE_DIR=None):
@@ -188,7 +188,7 @@ class EvidenceHelperTests(SimpleTestCase):
         self.assertEqual(state, Freshness.CURRENT)
 
 
-# --------------------------------------------------------------------------------------------- gate.py
+# gate.py
 class BaselineFileTests(SimpleTestCase):
     def test_write_then_load_baseline_returns_the_same_valid_data(self):
         path = _tmp() / "baseline.json"
@@ -207,7 +207,7 @@ class BaselineFileTests(SimpleTestCase):
             gate.write_baseline({"schema_version": 1}, _tmp() / "no-such-dir" / "baseline.json")
 
 
-# --------------------------------------------------------------------------------------------- inventory.py
+# inventory.py
 class InventoryHelperTests(SimpleTestCase):
     def test_artifact_type_and_role_are_returned_for_valid_paths(self):
         self.assertEqual(inventory.artifact_type("templates/R1.cfg.j2"), ArtifactType.JINJA)
@@ -276,7 +276,7 @@ class InventoryHelperTests(SimpleTestCase):
         self.assertNotEqual(inventory.fingerprint(changed, root), before)
 
 
-# --------------------------------------------------------------------------------------------- policy.py
+# policy.py
 class PolicyLookupTests(SimpleTestCase):
     def test_policy_lookups_return_the_matching_rules(self):
         self.assertIsNotNone(POLICY.excluded("docs/anything.md"))
@@ -293,7 +293,7 @@ class PolicyLookupTests(SimpleTestCase):
         self.assertEqual(POLICY.group_for("nowhere/unknown.py", ("no-such-subsystem",)).id, "unclassified")
 
 
-# --------------------------------------------------------------------------------------------- pylint_data.py
+# pylint_data.py
 class PylintDataHelperTests(SimpleTestCase):
     def test_is_critical_accepts_errors_and_correctness_symbols(self):
         self.assertTrue(pylint_data.is_critical({"type": "error", "symbol": "no-member"}))
@@ -311,7 +311,7 @@ class PylintDataHelperTests(SimpleTestCase):
         self.assertEqual(pylint_data.ArtifactLint("b.py", critical=1).status(None), PylintStatus.FAIL)
 
 
-# --------------------------------------------------------------------------------------------- report.py
+# report.py
 class ReportFileTests(SimpleTestCase):
     def test_canonical_excludes_non_canonical_fields(self):
         a = {"x": 1, "generated_at": "t1", "payload_sha256": "h1"}
@@ -368,7 +368,7 @@ class ReportFileTests(SimpleTestCase):
         self.assertEqual(report_module.evidence_fingerprint(inv, repo), report_module.evidence_fingerprint(inv, repo))
 
 
-# --------------------------------------------------------------------------------------------- runner.py
+# runner.py
 class RunnerHelperTests(SimpleTestCase):
     def test_child_env_passes_only_safe_keys_plus_requested_extras(self):
         with mock.patch.dict("os.environ", {"PATH": "/usr/bin"}, clear=False):
@@ -476,7 +476,7 @@ class RunnerHelperTests(SimpleTestCase):
             runner.build_and_gate(out, baseline={}, repo=repo)
 
 
-# --------------------------------------------------------------------------------------------- github_evidence.py
+# github_evidence.py
 class GitHubEvidenceHelperTests(SimpleTestCase):
     @staticmethod
     def _zip(members: dict) -> bytes:
@@ -519,7 +519,7 @@ class GitHubEvidenceHelperTests(SimpleTestCase):
         self.assertIsNone(github_evidence._NoRedirect().redirect_request(request, None, 307, "Temporary", {}, "https://evil.example/"))
 
 
-# --------------------------------------------------------------------------------------------- catalog_check.py
+# catalog_check.py
 class CatalogCheckHelperTests(SimpleTestCase):
     def test_generated_requirements_returns_template_config_and_cell_cases(self):
         root = _tmp()
@@ -558,7 +558,7 @@ class CatalogCheckHelperTests(SimpleTestCase):
         self.assertTrue(any(e.startswith("UNKNOWN_CELL Y_CELL") for e in result["errors"]))
 
 
-# --------------------------------------------------------------------------------------------- summary.py
+# summary.py
 class SummaryFigureTests(SimpleTestCase):
     def test_figures_returns_zero_totals_for_an_empty_report(self):
         empty = {"artifacts": [], "cases": [], "cells": [], "groups": [], "summary": {"pylint": {"status": "PASS", "critical": 0, "messages": 0},
@@ -571,7 +571,7 @@ class SummaryFigureTests(SimpleTestCase):
             summary.results_markdown({"artifacts": []})
 
 
-# --------------------------------------------------------------------------------------------- bundled evidence files
+# bundled evidence files
 class BundledEvidenceTests(SimpleTestCase):
     def test_the_bundled_baseline_report_verifies(self):
         path = REPO_ROOT / "docs/evidence/lab7/baseline-report.json.gz"
@@ -583,7 +583,7 @@ class BundledEvidenceTests(SimpleTestCase):
         self.assertNotIn(CellStatus.CLOSED, {c["status"] for c in data["cells"]})
 
 
-# --------------------------------------------------------------------------------------------- management command
+# management command
 class ManagementCommandTests(SimpleTestCase):
     """Each subcommand handler called directly: valid arguments print the result; invalid input / refused evidence /
     a failing gate exits non-zero or raises CommandError (never a silent success)."""
@@ -788,7 +788,7 @@ class ManagementCommandTests(SimpleTestCase):
             self.cmd.do_summarize(report=str(path))
 
 
-# --------------------------------------------------------------------------------------------- presentation.py
+# presentation.py
 class PresentationModelTests(SimpleTestCase):
     """Page models built from one fixture report: valid ids / filters give the expected rows; unknown ids, hostile filter
     values and absent evidence give an explicit empty / None model (the view turns None into 404)."""
@@ -924,7 +924,7 @@ class PresentationModelTests(SimpleTestCase):
         self.assertIsNone(p.cell_detail({}, "arista_ceos", "routing.OSPFV2"))
 
 
-# --------------------------------------------------------------------------------------------- tracer / session / symbols
+# tracer / session / symbols
 class TracerHelperTests(SimpleTestCase):
     def _tracer(self):
         from core.services.test_governance.tracer import DirectCallTracer

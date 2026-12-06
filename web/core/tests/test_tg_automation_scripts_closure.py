@@ -95,7 +95,7 @@ class ScriptCase(SimpleTestCase):
         return master.RUN_LOG.read_text()
 
 
-# --- master.py --------------------------------------------------------------------------------------------------------------------
+# master.py
 class MasterPushTests(ScriptCase):
     CFG = "hostname R1\ninterface Ethernet1\n   no switchport\n"
 
@@ -209,7 +209,7 @@ class MasterMainTests(ScriptCase):
         self.assertEqual(report.call_args.args[0][1], str(master.BASE / "address_report.py"))
 
 
-# --- hostserv.py ------------------------------------------------------------------------------------------------------------------
+# hostserv.py
 class HostServTests(ScriptCase):
     def test_console_exec_uses_the_fixed_container_name(self):
         docker = mock.Mock(return_value=SimpleNamespace(stdout="Hello world\n"))
@@ -275,7 +275,7 @@ class HostServTests(ScriptCase):
         self.assertIn("curl6: FAIL - timeout", log.call_args.args[1])
 
 
-# --- address_report.py ------------------------------------------------------------------------------------------------------------
+# address_report.py
 class AddressReportTests(ScriptCase):
     INSPECT = [{"NetworkSettings": {"Networks": {"other": {"IPAddress": "10.1.1.5"}, "clab": {"IPAddress": "172.20.20.3"}}}}]
 

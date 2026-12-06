@@ -37,7 +37,7 @@ _ELIGIBLE_STATUSES = (Status.PASS, Status.PASS_WITH_WARNINGS)
 _REFUSAL_BY_STATUS = {Status.BLOCKED: "VALIDATION_BLOCKED", Status.INCOMPLETE: "VALIDATION_INCOMPLETE"}
 
 
-# --- eligibility -------------------------------------------------------------------------------
+# eligibility
 def check_eligibility(change, *, sources=None, check_sources: bool = False) -> dict:
     """{"eligible", "code", "reason", "run", "currency"}.  Never runs validation; never writes."""
     currency = cvs.get_validation_currency(change, sources=sources, check_sources=check_sources)
@@ -75,7 +75,7 @@ def _raw_inputs(change, snapshot: dict) -> dict:
     return found
 
 
-# --- pure plan computation ---------------------------------------------------------------------
+# pure plan computation
 def _removal_inputs(change, snapshot: dict) -> dict:
     """{removal graph node id: (snapshot entry, removal item)} -- RE-DERIVED from the hashed snapshot text (never the page's copy)."""
     from ..validation.dependency_graph import node_id, removal_node_object_id
@@ -265,7 +265,7 @@ def compute_plan(change, run) -> dict:
     }
 
 
-# --- persistence (one transaction) -------------------------------------------------------------
+# persistence (one transaction)
 def persist_plan(change, run, document: dict, *, actor: str = "") -> models.ChangePlan:
     intents = {intent.device_name: intent for intent in change.device_intents.all()}
     with transaction.atomic():
@@ -351,7 +351,7 @@ def plan_for_run(run) -> models.ChangePlan | None:
     return run.plans.filter(planner_version=PLANNER_VERSION).first()
 
 
-# --- currency ----------------------------------------------------------------------------------
+# currency
 def get_plan_currency(plan: models.ChangePlan, *, sources=None, check_sources: bool = False) -> dict:
     """CURRENT only while the pinned validation is still the CURRENT latest run for unchanged accepted intent."""
     change = plan.change

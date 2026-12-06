@@ -51,7 +51,7 @@ def pin_of(raw: bytes) -> str:
     return "SHA256:" + base64.b64encode(hashlib.sha256(raw).digest()).decode().rstrip("=")
 
 
-# ================================================================================================ authorizations
+# authorizations
 class AuthorizationUnitTests(TestCase):
     setUp = oa_tests.AuthorizationTests.setUp
     grant = oa_tests.AuthorizationTests.grant
@@ -106,7 +106,7 @@ class AuthorizationUnitTests(TestCase):
             use.save()
 
 
-# =========================================================================================== version observations
+# version observations
 class ObservationUnitTests(TestCase):
     def setUp(self):
         self.device = L.adopt("S1").device
@@ -148,7 +148,7 @@ class ObservationUnitTests(TestCase):
         self.assertEqual(collector.CollectResult(False, ["REPLAY"]).messages, [observations.REFUSALS["REPLAY"]])
 
 
-# ============================================================================================== host-key pins
+# host-key pins
 class HostKeyPinTests(TestCase):
     def test_verdict_messages_and_evidence_digest_return_stable_values(self):
         self.assertEqual(pins.Verdict(False, ["PUBLIC_KEY_INVALID"]).messages, [pins.REFUSALS["PUBLIC_KEY_INVALID"]])
@@ -178,7 +178,7 @@ class HostKeyPinTests(TestCase):
         self.assertEqual(pins.enrollment_route(models.Platform.CISCO_C8000V_IOSXE), "no supported enrollment route")
 
 
-# =================================================================================== sessions and connections
+# sessions and connections
 class ConnectionAndSessionTests(SimpleTestCase):
     def test_eos_connection_sends_exactly_the_version_command(self):
         inner = mock.Mock(send_command=mock.Mock(return_value=EOS_OUT))
@@ -244,7 +244,7 @@ class ConnectionAndSessionTests(SimpleTestCase):
             self.assertEqual(evidence.validate_directory(d, approved_roots=(d,)), Path(d).resolve())
 
 
-# ============================================================================================ management helpers
+# management helpers
 class ManagementHelperTests(SimpleTestCase):
     def test_is_nmas_switch_self_returns_true_for_the_nmas_management_switch(self):
         device = SimpleNamespace(name="mgmt_swt")
