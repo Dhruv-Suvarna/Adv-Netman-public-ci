@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         marks[f"after_{hidden_behind}_visible"] = {row.spec.key: row.samples for row in store.probe_rows()}
     app.show(m.CONNECTIVITY)
     pump(app, 1.0)
-    history = store.probe_history("H1/IPV4")
+    history = store.probe_history("H1->H2/IPV4")
     gaps = [(b.ts - a.ts).total_seconds() for a, b in zip(history, history[1:])]
     evidence["hidden_collection"] = {
         "connectivity_sample_counts": marks, "hidden_for_seconds": 2 * args.hidden_seconds,
@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     evidence["connectivity"] = [{"row": row.spec.key, "destination": row.spec.destination, "source_address": row.source_address,
                                  "target_address": row.target_address, "state": row.state, "samples": row.samples, "failures": row.failures,
                                  "last_rtt_ms": row.last_rtt_ms, "last_sample": m.iso(row.last_ts)} for row in rows]
-    evidence["connectivity_expectation"] = {"rows": [row.spec.key for row in rows], "h4_ipv4_row_exists": any(row.spec.key == "H4/IPV4" for row in rows)}
+    evidence["connectivity_expectation"] = {"rows": [row.spec.key for row in rows], "h4_ipv4_row_exists": any(row.spec.source == "H4" and row.spec.family == m.V4 for row in rows)}
     evidence["services"] = {entry["observation"].component: {"state": entry["observation"].state, "evidence": entry["observation"].detail}
                             for entry in store.services()}
     telemetry = store.telemetry()

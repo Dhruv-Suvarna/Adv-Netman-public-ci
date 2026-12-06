@@ -1,4 +1,4 @@
-"""The console window: a persistent sidebar, five stacked views, a status bar, and the Save / Don't Save / Cancel close workflow.
+"""The console window: a persistent sidebar with a screen drop-down, five stacked views, a status bar, and the Save / Don't Save / Cancel close workflow.
 
 Navigation only raises a frame.  It does not create, destroy, start, stop or pause anything: all five views exist from start-up and
 all five collectors run for the whole lifetime of ``ConsoleRuntime`` regardless of which frame is on top.
@@ -101,9 +101,6 @@ class ConsoleApp:
         style.configure("Sidebar.TFrame", background="#1f2937")
         style.configure("SidebarTitle.TLabel", background="#1f2937", foreground="#f9fafb", font=("TkDefaultFont", 12, "bold"))
         style.configure("SidebarNote.TLabel", background="#1f2937", foreground="#9ca3af")
-        style.configure("Nav.TButton", anchor="w", padding=(12, 9))
-        style.configure("NavActive.TButton", anchor="w", padding=(12, 9), font=("TkDefaultFont", 10, "bold"))
-        style.map("NavActive.TButton", background=[("!disabled", "#bfdbfe")])
         style.configure("Summary.TLabel", font=("TkDefaultFont", 11, "bold"))
         style.configure("Section.TLabel", font=("TkDefaultFont", 10, "bold"))
         style.configure("Muted.TLabel", foreground="#6b7280")
@@ -125,10 +122,14 @@ class ConsoleApp:
             view = view_class(content, self.runtime)
             view.grid(row=0, column=0, sticky="nsew")
             self.views[view.key] = view
-            button = ttk.Button(sidebar, text=f"{index}  {view.title}", style="Nav.TButton", width=24, command=lambda key=view.key: self.show(key))
-            button.pack(fill=tk.X, pady=2)
-            self.nav[view.key] = button
+            self.nav[view.key] = f"{index}  {view.title}"           # the drop-down entry (Ctrl+<n> still jumps straight to it)
             self.root.bind(f"<Control-Key-{index}>", lambda _e, key=view.key: self.show(key))
+        ttk.Label(sidebar, text="Screen", style="SidebarNote.TLabel").pack(anchor="w")
+        self.screen = tk.StringVar()
+        self.screen_menu = ttk.Combobox(sidebar, textvariable=self.screen, state="readonly", width=26, values=list(self.nav.values()))
+        self.screen_menu.pack(fill=tk.X, pady=(2, 4))
+        by_label = {label: key for key, label in self.nav.items()}
+        self.screen_menu.bind("<<ComboboxSelected>>", lambda _e: self.show(by_label[self.screen.get()]))
         ttk.Label(sidebar, text="Collectors (always running)", style="SidebarNote.TLabel").pack(anchor="w", pady=(22, 4))
         self.collector_labels = {}
         for name in m.COLLECTORS:
@@ -147,8 +148,7 @@ class ConsoleApp:
         """Raise one view.  Nothing else changes: no collector is touched and no history is reset."""
         self.visible = key
         self.views[key].tkraise()
-        for name, button in self.nav.items():
-            button.configure(style="NavActive.TButton" if name == key else "Nav.TButton")
+        self.screen.set(self.nav[key])
         self.views[key].refresh()
         self._dirty.discard(key)
 
