@@ -15,7 +15,7 @@ The ordinary P1 path is not available to the sole owner/package author:
 - `docs/troubleshooting/compat-deployment.md` defines P1's approver as a **code reviewer (not the author)**;
 - `docs/troubleshooting/validation/production-p1-p3-signoff-packet.md` repeats that requirement and its original P1 attestation says
   the signer did not author the package;
-- `AGENTS.md` includes human review in the development workflow;
+- `CONTRIBUTING.md` includes human review in the development workflow;
 - none of the reviewed project policies defines an owner waiver, sole-owner substitute or emergency exception for P1.
 
 Therefore a sole-owner signature must not be entered in the original P1 attestation. Under the currently written ordinary process,

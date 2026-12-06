@@ -136,7 +136,7 @@ def _managed_scope_checks(snapshot: dict, bundle, change=None) -> list[dict]:
     if managed is None:  # backward-compatible injected/test bundles; live source always supplies this field in Phase 2
         return [_check("MANAGED_SCOPE", "WARNING", "Authoritative managed-device membership was not included in the source.")]
     requested = sorted(d["device_name"] for d in snapshot.get("devices") or [])
-    # V2 Phase 5A: a device admitted by THIS Change's provisioning request is reserved in NetBox (``planned``) and joins the managed
+    # A device admitted by THIS Change's provisioning request is reserved in NetBox (``planned``) and joins the managed
     # scope only after NSOT sync.  It is in scope for its own provisioning Change and for no other.  A RE-bootstrap reuses the
     # device's existing NetBox object, which may already carry the managed tag: the admission is still recorded here, because the
     # Configuration Validation CI check (``checks.intent_checks``) cannot see NetBox and accepts a NEW_DEVICE target only through

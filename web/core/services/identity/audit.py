@@ -144,7 +144,7 @@ def _route_name(request) -> str:
     return (match.view_name or "") if match is not None else ""
 
 
-# --- login throttling (durable: counted from the audit ledger itself, so it holds across Gunicorn workers) ---------
+# login throttling (durable: counted from the audit ledger itself, so it holds across Gunicorn workers)
 
 def login_throttled(username: str, ip: str | None) -> bool:
     window = timezone.now() - timedelta(seconds=settings.NMAS_LOGIN_FAILURE_WINDOW_SECONDS)

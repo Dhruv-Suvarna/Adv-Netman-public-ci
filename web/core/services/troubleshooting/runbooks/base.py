@@ -252,7 +252,7 @@ class Ctx:
         self.used: list[str] = []
         self.gaps: list[str] = []
 
-    # ------------------------------------------------------------------------------------------------------------ evidence access
+    # evidence access
     def _note(self, o: Obs) -> None:
         for e in o.evidence_ids:
             if e not in self.used:
@@ -311,7 +311,7 @@ class Ctx:
     def result(self, test_id: str) -> Result | None:
         return self.results.get(test_id)
 
-    # ------------------------------------------------------------------------------------------------------------- topology helpers
+    # topology helpers
     @property
     def src(self) -> str:
         return self.flow.get("src", "")

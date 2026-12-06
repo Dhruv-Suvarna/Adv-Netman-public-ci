@@ -104,7 +104,7 @@ def _codes(problems) -> list[str]:
     return [p.get("code", "") for p in problems if isinstance(p, dict)]
 
 
-# --- scope ------------------------------------------------------------------------------------------------------------------------
+# scope
 def scope_problems(scope: dict | None, *, now=None) -> list[dict]:
     """Why ``scope`` cannot authorize a live step ([] when it is well-formed, approved by a second person and current)."""
     now = now or timezone.now()
@@ -164,7 +164,7 @@ def scoped_operations(scope: dict | None, name: str) -> set[str]:
     return set()
 
 
-# --- per-device gates ---------------------------------------------------------------------------------------------------------------
+# per-device gates
 def live_attachments(device):
     return list(device.attachments.filter(attachment_service.LIVE_ATTACHMENT).order_by("id"))
 
@@ -341,7 +341,7 @@ def quiescence_gate(device, report: dict) -> dict:
                  maintenance=maintenance, scope=sorted(names))
 
 
-# --- traffic ---------------------------------------------------------------------------------------------------------------------------
+# traffic
 def traffic_gate(flows, *, now, freshness_seconds: int = DEFAULT_TRAFFIC_FRESHNESS_SECONDS) -> dict:
     """Every declared production flow has a fresh PASSED traffic-runner run (the continuity baseline)."""
     if not flows:
@@ -382,7 +382,7 @@ def continuity_gate(device, upstream: dict, flows, scope: dict | None) -> dict:
     return _gate("CONTINUITY", PASS, **evidence)
 
 
-# --- report ----------------------------------------------------------------------------------------------------------------------------
+# report
 #: A prerequisite that a scoped step itself produces: before that step completes the gate is PLANNED (non-blocking); once the
 #: operator declares the step completed (``completed``) the prerequisite must really hold, so a failed step cannot hide.
 PRODUCED_BY = {"BOOTSTRAP_AUTHORIZATION_REQUIRED": "BOOTSTRAP_AUTHORIZE", "MANAGEMENT_PATH_NOT_APPROVED": "MANAGEMENT_PATH_APPROVE",

@@ -58,7 +58,7 @@ class StopLoop(Exception):
     pass
 
 
-# --------------------------------------------------------------------------------------------- cEOS syslog forwarder
+# cEOS syslog forwarder
 
 
 class CeosSyslogForwardTests(unittest.TestCase):
@@ -119,7 +119,7 @@ class CeosSyslogForwardTests(unittest.TestCase):
         self.assertEqual(seen, ["%A-1-X: one", "%B-6-Y: two"])
 
 
-# ------------------------------------------------------------------------------------------------- SNMP trap ingest
+# SNMP trap ingest
 
 
 ADDRESS = "UDP: [192.168.200.11]:41234->[192.168.200.100]:162"
@@ -199,7 +199,7 @@ class SnmpTrapIngestTests(unittest.TestCase):
         self.assertIn("OK device=R1 event_type=linkDown", self.log.read_text())
 
 
-# ------------------------------------------------------------------------------------------------ InfluxDB retention
+# InfluxDB retention
 
 
 class FakeBucketSession:
@@ -249,7 +249,7 @@ class InfluxdbRetentionTests(unittest.TestCase):
             self.run_script({"id": "b1", "name": "telemetry", "retentionRules": []})
 
 
-# ------------------------------------------------------------------------------------------ Linux link notifications
+# Linux link notifications
 
 
 class LinuxLinkNotificationsTests(unittest.TestCase):
@@ -268,7 +268,7 @@ class LinuxLinkNotificationsTests(unittest.TestCase):
         self.assertEqual(namespace["links"](), {1: (1, 1), 2: (1, 1), 3: (1, 2), 4: (2, 2)})
 
 
-# -------------------------------------------------------------------------------------------------- Linux MFA rollback
+# Linux MFA rollback
 
 
 class LinuxMfaRollbackTests(unittest.TestCase):

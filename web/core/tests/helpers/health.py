@@ -52,7 +52,7 @@ def edge(a, b, status="UP", plane="data"):
     return {"id": f"{a}--{b}", "source": a, "target": b, "plane": plane, "status": status, "health_reason": f"synthetic {status}", "endpoint_state": []}
 
 
-# --- fake device sessions -----------------------------------------------------------------------------------------
+# fake device sessions
 class FakeSession:
     def __init__(self, outputs, ping_outputs=None):
         self.outputs, self.ran, self.closed = outputs, [], False
@@ -145,7 +145,7 @@ def linux_outputs(*, interfaces=None, routes=(), nft="", frr_config="hostname R3
             "frr_config": frr_config, "nft": nft}
 
 
-# --- synthetic normalized evidence --------------------------------------------------------------------------------
+# synthetic normalized evidence
 def device_evidence(name, *, now=NOW, source="LIVE", age=0.0, complete=True, platform="ceos", live_ok=True, **groups):
     """Evidence for one device.  groups: interfaces/addresses/virtual_addresses/routes/ospf/bgp/config/nat (None => unavailable)."""
     evidence = ev.DeviceEvidence(device=name, platform=platform, live_attempted=live_ok, live_error="" if live_ok else "TIMEOUT")

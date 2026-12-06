@@ -94,7 +94,7 @@ EXPECTED = {
     },
 }
 CANONICAL = {"nmas-resources", "nmas-link-events", "nmas-link-state-traffic"}
-# V2 Phase 8: the hand-authored lifecycle dashboard (core.services.infrastructure.grafana enforces its own contract as well).
+# The hand-authored lifecycle dashboard (core.services.infrastructure.grafana enforces its own contract as well).
 LIFECYCLE = {"nmas-device-lifecycle"}
 LEGACY = {"nmas-fleet-overview", "nmas-streaming-telemetry", "nmas-snmp-monitoring", "nmas-critical-syslog"}
 

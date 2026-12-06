@@ -22,7 +22,7 @@ Subscription mode: **STREAM + SAMPLE**, `sample_interval_ns = 20000000000`
 all six paths below. ON_CHANGE was evaluated (accepted by the RPC, returns
 an initial sync value, no error) but not adopted for production streams
 because verifying real change-triggered delivery would require flapping a
-real topology interface, which AGENTS.md prohibits.
+real topology interface, which CONTRIBUTING.md prohibits.
 
 ## Streams
 

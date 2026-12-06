@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 
-# --- subsystems -------------------------------------------------------------------------------
+# subsystems
 
 SOURCE, TEST, DOC, CI, RUNTIME, META = "source", "test", "doc", "ci", "runtime", "meta"
 
@@ -170,7 +170,7 @@ PATH_RULES: tuple[PathRule, ...] = (
     PathRule("device_ztp", (f"{_SVC}/ztp/**", "web/core/ztp_views.py", "web/core/management/commands/nmas_ztp.py",
                             "web/core/templates/core/provisioning/_ztp_panel.html", "web/core/templates/core/provisioning/ztp_networks.html",
                             "labs/ztp-isolated/**", "web/core/tests/fixtures/ztp/**", "docs/evidence/v2-phase3-ztp/**",
-                            # V2 Phase 9: governed DHCP relay option 82 and its live proof (relay -> downstream native ZTP)
+                            # Governed DHCP relay option 82 and its live proof (relay -> downstream native ZTP)
                             "web/core/tests/live_option82_ztp_fixture.py", "docs/evidence/v2-phase9-closure/option82/**")),
     PathRule("device_commissioning", (f"{_SVC}/isolation/**", f"{_SVC}/commissioning/**", "web/core/commissioning_views.py",
                                       # read-only live commissioning acceptance gates, runbook and live-scope template
@@ -179,7 +179,7 @@ PATH_RULES: tuple[PathRule, ...] = (
                                       "web/core/templates/core/provisioning/commissioning_overview.html",
                                       "web/core/tests/live_isolation_commissioning_fixture.py",
                                       "labs/isolation-commissioning-isolated/**", "docs/evidence/v2-phase5-6-isolation-commissioning/**",
-                                      # V2 Phase 9: IPv6 admission (OSPFv3 isolation and dual-stack admission) and its live proof
+                                      # IPv6 admission (OSPFv3 isolation and dual-stack admission) and its live proof
                                       "web/core/tests/live_ipv6_admission_fixture.py", "docs/evidence/v2-phase9-closure/ipv6-admission/**",
                                       # V2 Phase 7 decommission / restoration and Phase 8 outbox consumers (NSOT, topology, monitoring)
                                       f"{_SVC}/decommission/**", "web/core/decommission_views.py", "web/core/management/commands/nmas_decommission.py",
@@ -190,7 +190,7 @@ PATH_RULES: tuple[PathRule, ...] = (
                                       f"{_SVC}/infrastructure/**", "web/core/infrastructure_views.py",
                                       "web/core/templates/core/infrastructure/**", "web/core/management/commands/nmas_infrastructure.py",
                                       "docs/evidence/v2-phase7-9/phase8/**",
-                                      # V2 Phase 9: Ubuntu/FRR trusted-upstream isolation (nftables) and its live proof
+                                      # Ubuntu/FRR trusted-upstream isolation (nftables) and its live proof
                                       "web/core/tests/live_frr_isolation_fixture.py", "labs/frr-isolation-isolated/**",
                                       # the production R4 privilege wrapper (only NMAS's fixed nft / vtysh isolation operations)
                                       "deploy/r4-isolation-priv/**", "web/core/tests/test_r4_isolation_priv.py",
@@ -245,7 +245,7 @@ PATH_RULES: tuple[PathRule, ...] = (
         "labs/phase9-frr-acl-isolated/**", "docs/evidence/v2-phase9-closure/frr-acl/**",
         "labs/phase9-frr-pbr-isolated/**", "docs/evidence/v2-phase9-closure/frr-pbr/**",
         "docs/evidence/v2-phase7-9/phase9/**",
-        # V2 Phase 9: a RIP instance disabled in intent, live on cEOS (runs in the decommission fixture's NMAS namespace)
+        # A RIP instance disabled in intent, live on cEOS (runs in the decommission fixture's NMAS namespace)
         "web/core/tests/live_disabled_rip_fixture.py", "docs/evidence/v2-phase9-closure/disabled-rip/**",
     )),
     PathRule("web_deployment", ("deploy/**",)),
@@ -316,7 +316,7 @@ def glob_match(pattern: str, path: str) -> bool:
     return bool(_regex(pattern).match(path))
 
 
-# --- cross-subsystem impact (curated, direct edges; expansion is transitive) ------------------
+# cross-subsystem impact (curated, direct edges; expansion is transitive)
 
 @dataclass(frozen=True)
 class Edge:
@@ -466,7 +466,7 @@ DJANGO_WIDE_CONSUMERS = (
 )
 
 
-# --- what each subsystem directly requires -----------------------------------------------------
+# what each subsystem directly requires
 
 @dataclass(frozen=True)
 class Selection:

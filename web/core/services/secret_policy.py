@@ -73,7 +73,7 @@ def _check(value: Any, context: str) -> None:
             _check(item, context)
 
 
-# --- V2 Phase 1: redaction for request / audit evidence ------------------------------------------
+# redaction for request / audit evidence
 #
 # ``assert_no_secret_shaped_keys`` above REJECTS: a caller building structured metadata must never put a secret in it.
 # Request auditing is different -- the middleware records data the *browser* chose to send, so it must never fail the

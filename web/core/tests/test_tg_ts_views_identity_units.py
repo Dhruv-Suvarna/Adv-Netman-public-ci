@@ -46,7 +46,7 @@ def body(response):
     return json.loads(response.content)
 
 
-# ======================================================================================================== views
+# views
 class ViewUnitTests(TestCase):
     setUp = V.ViewsBase.setUp
     # set by ViewsBase.setUp
@@ -111,7 +111,7 @@ class ViewUnitTests(TestCase):
         self.assertFalse(tv.m.TsCase.objects.filter(affected_scope__devices=["r9"]).exists())
 
 
-# =================================================================================================== intake scope
+# intake scope
 LINKS = {"links": [{"value": "r1:Ethernet1|r2:Ethernet1", "scope": {"a": "r1", "b": "r2"}}]}
 
 
@@ -135,7 +135,7 @@ class IntakeScopeTests(TestCase):
         self.assertIsNone(intake_scope.selected_link(LINKS, ""))
 
 
-# ================================================================================================== qualification
+# qualification
 class QualificationTests(TestCase):
     def test_management_paths_returns_the_registered_summary(self):
         from core.tests.helpers import lifecycle as L
@@ -157,7 +157,7 @@ class QualificationTests(TestCase):
         self.assertEqual(qualification.report_cfg(None), {})
 
 
-# ======================================================================================================= research
+# research
 class FakeTls:
     def __init__(self, response: bytes):
         self.sent, self.closed, self.response = b"", False, response
@@ -208,7 +208,7 @@ class ResearchTransportTests(SimpleTestCase):
         self.assertIsInstance(research.broker_from_settings(), research.ResearchBroker)
 
 
-# ============================================================================================ single-admin exception
+# single-admin exception
 class SingleAdminExceptionUnitTests(TestCase):
     setUp = SAE.SingleAdminExceptionTests.setUp
     capability = SAE.SingleAdminExceptionTests.capability

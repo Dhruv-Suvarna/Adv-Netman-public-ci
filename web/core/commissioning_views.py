@@ -71,7 +71,7 @@ def device_context(device) -> dict:
     }
 
 
-# --- pages ----------------------------------------------------------------------------------------------------------------------
+# pages
 @require_GET
 def commissioning_overview(request):
     context = {
@@ -110,7 +110,7 @@ def commissioning_device_json(request, device_id):
                          "outbox": [{"id": e.pk, "topic": e.topic, "state": e.state, "payload_digest": e.payload_digest} for e in found["outbox"]]})
 
 
-# --- isolation ------------------------------------------------------------------------------------------------------------------
+# isolation
 @require_POST
 def isolation_require(request, device_id):
     device = _device_or_404(device_id)
@@ -168,7 +168,7 @@ def isolation_cancel(request, device_id, policy_id):
     return _isolation_action(request, device_id, policy_id, lambda p, actor: isolation.cancel(p, actor=actor, reason=reason))
 
 
-# --- commissioning --------------------------------------------------------------------------------------------------------------
+# commissioning
 @require_POST
 def commissioning_open(request, device_id):
     device = _device_or_404(device_id)
@@ -209,7 +209,7 @@ def commissioning_reconcile(request, device_id, record_id):
     return _record_action(request, device_id, record_id, lambda r, actor: commissioning.reconcile(r, actor=actor))
 
 
-# --- dependencies ---------------------------------------------------------------------------------------------------------------
+# dependencies
 @require_POST
 def dependency_add(request, device_id):
     device = _device_or_404(device_id)
@@ -227,7 +227,7 @@ def dependency_remove(request, device_id, dependency_id):
     return _back(_device_url(device), dependencies.remove(row, actor=_actor(request), reason=str(request.POST.get("reason", ""))))
 
 
-# --- admission ------------------------------------------------------------------------------------------------------------------
+# admission
 def _lines(value) -> list[str]:
     return [item.strip() for item in str(value or "").replace(",", "\n").splitlines() if item.strip()][:admission_service.MAX_ITEMS + 1]
 

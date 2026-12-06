@@ -51,7 +51,7 @@ event_config=base/'nmas-link-events.json'
 event_text=json.dumps(payload['events'],sort_keys=True)
 event_changed=not watcher.exists() or watcher.read_text()!=payload['watcher'] or not event_config.exists() or event_config.read_text()!=event_text
 event_pid=pathlib.Path('/run/nmas-link-events.pid')
-# This container has no init/reaper (PID 1 is not systemd -- see AGENTS.md),
+# This container has no init/reaper (PID 1 is not systemd -- see CONTRIBUTING.md),
 # so an exited watcher becomes a zombie whose /proc/<pid>/cmdline path still
 # *exists* (as an empty file) until something reaps it, which here is never.
 # A bare `.exists()` check on that path therefore misreports a dead watcher

@@ -55,7 +55,7 @@ def routing_settle_seconds() -> float:
     return float(getattr(settings, "NMAS_ISOLATION_ROUTING_SETTLE_SECONDS", 20))
 
 
-# ------------------------------------------------------------------------------------------------------------- access
+# access
 @dataclass
 class Access:
     """How NMAS reaches the trusted upstream.  The default is the production cEOS executor resolved through ``nsot_live``."""
@@ -106,7 +106,7 @@ def read_config(executor) -> str:
         raise ExecutorError("PREVIOUS_STATE_UNAVAILABLE") from None
 
 
-# ------------------------------------------------------------------------------------------------------------- results
+# results
 @dataclass
 class IsolationResult:
     ok: bool
@@ -177,7 +177,7 @@ def _check(policy, kind: str, ok: bool, *, code: str = "", facts: dict | None = 
                                                 facts=facts or {}, recorded_by=actor[:150], correlation_id=correlation_id)
 
 
-# ------------------------------------------------------------------------------------------------------------- require
+# require
 def require_problems(device, attachment, network) -> list[dict]:
     problems = []
     if device.is_terminal or device.origin != models.DeviceOrigin.REGISTERED_NEW or device.lifecycle_state not in ELIGIBLE_LIFECYCLE \
@@ -236,7 +236,7 @@ def require(device, attachment, *, network, actor: str) -> IsolationResult:
     return IsolationResult(True, action, policy)
 
 
-# ------------------------------------------------------------------------------------------------------------- plan
+# plan
 def _read_upstream(policy, access):
     """Connect, read the configuration and its digest.  -> (executor | None, text, digest, problem | None)."""
     executor = access.executor_factory(upstream_device(policy))
@@ -378,7 +378,7 @@ def approve(policy, *, actor: str, confirmation: str) -> IsolationResult:
     return IsolationResult(True, action, policy)
 
 
-# ------------------------------------------------------------------------------------------------------------- apply
+# apply
 def _poll(check, access, deadline_seconds: float):
     """Run ``check()`` -> failed rows until it passes or the deadline passes (routing withdrawal is not instantaneous)."""
     deadline = time.monotonic() + deadline_seconds
@@ -502,7 +502,7 @@ def apply(policy, *, actor: str, confirmation: str, access: Access | None = None
                            {"run": str(result.run.run_id) if result.run is not None else "", "outcome": result.outcome, "report": result.report})
 
 
-# ------------------------------------------------------------------------------------------------------------- verify
+# verify
 def counters(executor, intent: dict) -> dict:
     """Deny-entry match counters of the policy's four port ACLs (sequence ``DENY_SEQUENCE``), or of the nftables table's
     drop rules per chain (Ubuntu/FRR)."""
@@ -724,7 +724,7 @@ def retire_absent(policy, *, actor: str, reason: str, access: Access | None = No
     return IsolationResult(True, action, policy, [], {"presence": presence, "upstream_digest": digest})
 
 
-# ------------------------------------------------------------------------------------------------------------- gates
+# gates
 def _latest(policy, kind: str, *, with_device: bool | None = None, since=None):
     rows = policy.checks.filter(kind=kind)
     if with_device is not None:
@@ -782,7 +782,7 @@ def isolate_problems(device, *, now=None) -> list[dict]:
     return problems
 
 
-# ------------------------------------------------------------------------------------------------------------- release
+# release
 def presence_of(policy, text) -> dict:
     return frr.presence(policy.intent, text) if is_frr(policy) else intent_service.presence(text, eos.render_apply(policy.intent))
 

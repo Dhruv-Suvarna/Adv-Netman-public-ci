@@ -43,7 +43,7 @@ class FakeWorld:
         self.overwrites_primary = True
         self.closed: list[str] = []
 
-    # -- simulated device state ---------------------------------------------------------------------------------------------
+    # simulated device state
     def mutate(self, spec: ConfigletSpec) -> None:
         device = self.state[spec.device]
         expected = spec.expected
@@ -76,7 +76,7 @@ class FakeWorld:
         """Postcheck evidence built from the CURRENT simulated state of every device the plan touches."""
         return h.evidence_set(*[self.evidence(name) for name in self.state])
 
-    # -- factories -----------------------------------------------------------------------------------------------------------
+    # factories
     def factory(self, device: dict) -> "FakeExecutor":
         return FakeExecutor(self, device["name"])
 
@@ -131,7 +131,7 @@ class FakeExecutor(DeviceExecutor):
         self.world.closed.append(self.device)
 
 
-# --- prepared Changes ------------------------------------------------------------------------------------------------------
+# prepared Changes
 def precheck(change, sources, *, now=h.NOW, snapshot=None, fail=None):
     """An explicit, persisted Phase-15 precheck on fakes.  ``fail={"R1": TimeoutError()}`` makes a device unreachable."""
     session = h.session_factory({n: (h.linux_outputs() if n in ("R3", "R4") else h.eos_outputs()) for n in ("R1", "R2", "R3", "R4")}, fail=fail)

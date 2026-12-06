@@ -174,7 +174,7 @@ class FlowWireDecoder:
         self.counters: Counter = Counter()
         self.loss: Counter = Counter()          # units lost per event code (records / export packets / datagrams)
 
-    # -- public ---------------------------------------------------------------------------------
+    # public
     def decode(self, datagram: bytes, exporter_addr: str, exporter: str | None = None, received_at: datetime | None = None) -> dict:
         """Decode ONE datagram.  Never raises on hostile input.  ``exporter`` is the device name placed into records."""
         received = nz.to_utc(received_at) if received_at is not None else self.clock()
@@ -194,7 +194,7 @@ class FlowWireDecoder:
     def template_summary(self) -> list[dict]:
         return [{"exporter_addr": k[0], "domain": k[1], "templates": sorted(d.templates), "expected_seq": d.expected_seq} for k, d in sorted(self.domains.items(), key=str)]
 
-    # -- internals ------------------------------------------------------------------------------
+    # internals
     def _event(self, out: dict, code: str, detail: str, count: int = 1, **extra) -> None:
         self.counters[code] += count
         if code in LOSS_EVENTS:
@@ -498,9 +498,7 @@ class FlowWireDecoder:
         return ctx["export"], ctx["export"], "export_time"
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Input adapter: queue + backpressure + FlowCollector bridge
-# --------------------------------------------------------------------------------------------------------------------
 def _widen(prefixes: Iterable[str], privacy: str) -> tuple[list[str], bool]:
     out, widened = [], False
     for p in prefixes:

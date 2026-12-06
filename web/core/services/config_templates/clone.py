@@ -92,7 +92,7 @@ def _unresolved(parsed) -> list[str]:
     return [block.label[:200] for block in parsed.unmanaged_blocks]
 
 
-# --- INCREMENTAL: what the template adds to a running device -------------------------------------------------------------
+# INCREMENTAL: what the template adds to a running device
 def overlay(template_intent: dict, running_intent: dict) -> dict:
     """Pure.  -> {"new": intent of whole new objects, "operations": contribution operations on existing objects,
     "context": [...already on the device...], "differs": [...same object, different value: NOT changed...]}"""
@@ -206,7 +206,7 @@ def _apply_incremental(*, change, intent, revision, resolved: dict, device_name:
     return applied, warnings
 
 
-# --- the clone ---------------------------------------------------------------------------------------------------------
+# the clone
 def clone_into_change(*, version, device_name: str, platform: str, parameter_values: dict | None = None, parameter_set: str = "",
                       actor: str = "", change=None, title: str = "", mode: str = FULL,
                       target_type: str = models.DeviceIntentTargetType.EXISTING_DEVICE, session_factory=None) -> CloneResult:

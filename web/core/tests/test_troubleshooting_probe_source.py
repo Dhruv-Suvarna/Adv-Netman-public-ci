@@ -275,7 +275,7 @@ class ContractTests(SimpleTestCase):
         self.assertEqual(pr.describe_source(gateway={"live": True})["label"], "LIVE_GATEWAY_PINNED")
 
 
-# ------------------------------------------------------------------------------------------------------------------ runtime -> RB02
+# runtime -> RB02
 def make_case(key, flow=None):
     devs = ["h1", "h2"]
     return repo.open_case(ACTOR, trigger_source="alert:test", idempotency_key=key, service_intent={"service": "web"}, flow_scope=flow or S.FLOW,

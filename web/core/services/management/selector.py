@@ -59,7 +59,7 @@ class Evaluation:
                 "decision": self.decision, "reason": self.reason, "probes": self.probes, "codes": codes.codes(self.blockers)}
 
 
-# --- state row ----------------------------------------------------------------------------------------------------------------
+# state row
 def state_for(device, *, create: bool = True) -> models.DeviceManagementState | None:
     row = models.DeviceManagementState.objects.filter(device=device).first()
     if row is None and create:
@@ -96,7 +96,7 @@ def _path_write(path, **fields):
     path.save()
 
 
-# --- in-flight ----------------------------------------------------------------------------------------------------------------
+# in-flight
 def in_flight(device) -> dict:
     """What, if anything, is writing to the device right now."""
     lock = models.ExecutionDeviceLock.objects.filter(device=device.name).select_related("run", "maintenance").first()
@@ -110,7 +110,7 @@ def in_flight(device) -> dict:
     return {}
 
 
-# --- health accounting ----------------------------------------------------------------------------------------------------------
+# health accounting
 def apply_probe(path, report, *, limits=None) -> str:
     """Update one path's counters and health from one probe report (selector write).  -> the new health."""
     limits = limits or policy.effective(path)
@@ -160,7 +160,7 @@ def _transition(device, kind, *, from_path=None, to_path=None, reason_code: str,
     return row
 
 
-# --- the decision -------------------------------------------------------------------------------------------------------------
+# the decision
 def decide(device, state, candidates, *, now=None, busy: dict | None = None) -> tuple[str, object | None, str]:
     """Pure decision over already-probed paths.  -> (decision, target path or None, reason code)."""
     now = now or timezone.now()

@@ -76,8 +76,7 @@ class NotificationAdmin(admin.ModelAdmin):
     date_hierarchy = "created_at"
 
 
-# =============================================================================
-# Phase 8 -- Device Intent / Change / Configlet, read-only development aids.
+# Device Intent / Change / Configlet, read-only development aids.
 #
 # These registrations are for local inspection only, not the intended
 # operator workflow (that is Phase 9's Device Builder UI). Identifiers and
@@ -87,7 +86,6 @@ class NotificationAdmin(admin.ModelAdmin):
 # like it rewrites history. No field here ever holds a raw secret --
 # *_ref/metadata JSON is policed by core.services.secret_policy at the
 # service layer before it ever reaches these rows.
-# =============================================================================
 
 
 class ChangeTargetInline(admin.TabularInline):
@@ -216,8 +214,7 @@ class AuditEventAdmin(admin.ModelAdmin):
         return False
 
 
-
-# --- V2 Phase 1: website MFA (recovery path) and capability evidence --------------------------------------------------
+# website MFA (recovery path) and capability evidence
 
 @admin.register(AppMfaDevice)
 class AppMfaDeviceAdmin(admin.ModelAdmin):

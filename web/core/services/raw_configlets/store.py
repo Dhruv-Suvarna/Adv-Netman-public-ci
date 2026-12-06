@@ -160,7 +160,7 @@ def create_raw_configlet(change, *, target_device, name, content, priority, desc
                        {"raw_id": raw_id, "revision": 1, "device": clean["target_device"], "platform": clean["platform"], "priority": clean["priority"],
                         "content_hash": revision.content_hash}, object_id=raw_id)
             return raw, revision
-        except IntegrityError:  # a concurrent creation took this id: the DB UNIQUE constraint decides, we retry with the next
+        except IntegrityError:  # a concurrent creation took this id: the DB UNIQUE constraint decides; retry with the next
             continue
     raise RuntimeError("Could not allocate a Raw Configlet identifier.")
 
@@ -207,7 +207,7 @@ def set_enabled(raw, enabled: bool, *, actor: str = "") -> bool:
     return True
 
 
-# --- reads ----------------------------------------------------------------------------------------------------------------------
+# reads
 def list_raw(change):
     return list(change.raw_configlets.order_by("sequence"))
 

@@ -93,7 +93,7 @@ class Run:
     _expected: dict = field(default_factory=dict)
     _startup: dict = field(default_factory=dict)
 
-    # -- evidence ---------------------------------------------------------------------------------------------------------
+    # evidence
     def note(self, stage: str, status: str, **facts) -> None:
         self.stages.append({"stage": stage, "at": timezone.now().isoformat(), "status": status, **facts})
 
@@ -125,7 +125,7 @@ class Run:
         executor = self.env.executors[device]
         return executor.config_state_digest() if hasattr(executor, "config_state_digest") else None
 
-    # -- precheck (read-only) ---------------------------------------------------------------------------------------------
+    # precheck (read-only)
     def precheck(self) -> list[dict]:
         """Everything that must hold before the first write.  -> blockers; nothing was sent to any device."""
         env, blockers = self.env, []
@@ -151,7 +151,7 @@ class Run:
         self.note("precheck", "BLOCKED" if blockers else "PASS", blockers=[b["code"] for b in blockers], host=host, probes=detail if not blockers else None)
         return blockers
 
-    # -- forward ----------------------------------------------------------------------------------------------------------
+    # forward
     def drive(self) -> str:
         """Run the operations.  -> SUCCEEDED, FAILED_ROLLED_BACK or FAILED_COMPENSATION_INCOMPLETE.  The caller ran
         ``precheck`` first; a run with nothing applied that fails is rolled back by definition."""
@@ -250,7 +250,7 @@ class Run:
             return False
         return True
 
-    # -- final state and persistence --------------------------------------------------------------------------------------
+    # final state and persistence
     def finish(self) -> None:
         env = self.env
         env.notify("before", "FINAL_VALIDATION")
@@ -280,7 +280,7 @@ class Run:
             self.note("PERSISTENCE", "VERIFIED", device=name)
             env.notify("after", f"PERSISTENCE-{name}")
 
-    # -- reverse path -----------------------------------------------------------------------------------------------------
+    # reverse path
     def compensate(self) -> None:
         """Undo, newest first, exactly what this run applied.  Stops at the first step that cannot be proven safe or
         restored; the startup configuration this run wrote follows the restored running configuration."""

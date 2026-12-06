@@ -73,7 +73,7 @@ class LiveObserver:
         self.routers, self.hosts, self.flows = dict(routers), dict(hosts), list(flows)
         self.window_seconds, self.sleep = float(window_seconds), sleep
 
-    # -- reads -------------------------------------------------------------------------------------------------------------
+    # reads
     def _read(self, router: str, command: str) -> str | None:
         reader = self.routers.get(router)
         if reader is None:
@@ -150,7 +150,7 @@ class LiveObserver:
                 found[name] = {}
         return found
 
-    # -- the observation ---------------------------------------------------------------------------------------------------
+    # the observation
     def observe(self, device: str, *, window_seconds: float | None = None) -> Observation:
         started = datetime.now(timezone.utc)
         before = self.counters()

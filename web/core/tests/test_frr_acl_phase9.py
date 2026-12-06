@@ -154,7 +154,7 @@ def seeded_nft(interface="eth2"):
     return FakeNft({"acl4_LEGACY": legacy, "filter_in": [HOOK_IN[1], f'iifname "{interface}" meta nfproto ipv4 jump acl4_LEGACY']})
 
 
-# --- grammar ---------------------------------------------------------------------------------------------------------
+# grammar
 class NftAclGrammarTests(SimpleTestCase):
     def test_listed_table_with_protocol_names_parses_to_the_rendered_model(self):
         model = nft_acl.table_from_ruleset(DOCKER + LISTED)
@@ -389,7 +389,7 @@ class NftAclDirectCaseTests(SimpleTestCase):
         self.assertEqual(nft_acl.jump_commands("OUT", []), "")
 
 
-# --- renderer --------------------------------------------------------------------------------------------------------
+# renderer
 class UbuntuAclRendererTests(SimpleTestCase):
     CODES = ("ACL_IPV4_STANDARD", "ACL_IPV4_EXTENDED", "ACL_IPV6_STANDARD", "ACL_IPV6_EXTENDED", "ACL_ATTACH_IPV4", "ACL_ATTACH_IPV6")
 
@@ -446,7 +446,7 @@ class UbuntuAclRendererTests(SimpleTestCase):
                 self.assertEqual({r.kind for r in requirements}, {"ACL_DEFINED", "ACL_ATTACHMENT_INTENDED"})
 
 
-# --- executor --------------------------------------------------------------------------------------------------------
+# executor
 class AclExecutorTests(SimpleTestCase):
     """The registered LinuxExecutor against a fake nft that applies transactions atomically, as nft does."""
 
@@ -560,7 +560,7 @@ class AclExecutorTests(SimpleTestCase):
         self.assertIsNone(linux.acl_request(spec("acl", (nft_acl.TABLE_HEADER, *nft_acl.hook_header("IN"), "}"))))
 
 
-# --- import / postcheck ----------------------------------------------------------------------------------------------
+# import / postcheck
 class AclImportAndPostcheckTests(SimpleTestCase):
     ADDR = json.dumps([{"ifname": "eth1", "flags": ["UP"], "mtu": 1500, "addr_info": []}])
 
@@ -611,7 +611,7 @@ class AclImportAndPostcheckTests(SimpleTestCase):
                          ["CAP_ACL", "Cap.v6-x"])
 
 
-# --- live runner (offline) -------------------------------------------------------------------------------------------
+# live runner (offline)
 class AclProbePlanTests(SimpleTestCase):
     """Direct cases for the live runner's planning helpers, with no container touched."""
 

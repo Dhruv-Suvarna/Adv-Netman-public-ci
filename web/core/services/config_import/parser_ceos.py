@@ -414,7 +414,7 @@ def parse(text: str) -> ParsedConfig:
     return result
 
 
-# --- V2 Phase 4: management VRF ------------------------------------------------------------------------------------------
+# management VRF
 _MGMT_VRF_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
 _SERVICE_HEADERS = {"management ssh": "SSH", "management api http-commands": "EAPI", "management api gnmi": "GNMI"}
 MAX_MANAGEMENT_VRFS = 2

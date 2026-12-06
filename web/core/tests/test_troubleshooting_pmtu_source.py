@@ -271,7 +271,7 @@ class ContractTests(SimpleTestCase):
         self.assertEqual(pr.describe_source()["label"], "SIMULATED")
 
 
-# ------------------------------------------------------------------------------------------------------------------ runtime -> HC21 / RB06
+# runtime -> HC21 / RB06
 def pm_deps(runner, case, **kw):
     ctx = pr.ProbeContext(authorization={"id": "AP-1", "case_id": case.case_id, "expires_at": iso(T0 + timedelta(hours=1)), "operations": AUTH_OPS}, pmtu_protocols=("icmp",), **CTX_KW)
     return deps(runner, case, ctx=ctx, **kw)

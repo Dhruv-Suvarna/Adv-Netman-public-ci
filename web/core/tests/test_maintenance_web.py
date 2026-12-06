@@ -73,7 +73,7 @@ class MaintenancePagesTests(TestCase):
     def url(self, name, row=None):
         return reverse(f"core:{name}", args=[row.record_id] if row is not None else [])
 
-    # -- routes ---------------------------------------------------------------------------------------------------------
+    # routes
     def test_every_maintenance_route_is_classified_and_device_changes_need_execute(self):
         for name in ("maintenance_list", *PAGES):
             self.assertIn(name, policy.READ_ROUTES)
@@ -106,7 +106,7 @@ class MaintenancePagesTests(TestCase):
         self.assertContains(page, "Outside the writable managed scope")
         self.assertContains(page, "H1, H2")                                   # single-homed to S1, from the tracked cabling
 
-    # -- RBAC -----------------------------------------------------------------------------------------------------------
+    # RBAC
     def test_a_viewer_can_change_nothing(self):
         row = self.planned(state=lifecycle.APPROVED)
         viewer = self.clients["viewer"]

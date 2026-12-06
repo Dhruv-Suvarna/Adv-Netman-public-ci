@@ -51,7 +51,7 @@ class Temp(SimpleTestCase):
         self.tmp = Path(tmp.name)
 
 
-# ===================================================================================== worker credential sync
+# worker credential sync
 FULL_STORE = {"schema_version": 2, "secrets": {"r1-nmas-diag": {"current": "c1", "pending": None, "history": ["old"]},
                                                "r1-admin": {"current": "admin-secret", "pending": None}}}
 
@@ -111,7 +111,7 @@ class WorkerCredentialSyncTests(Temp):
         self.assertIn("FAILED", err.getvalue())
 
 
-# =============================================================================== diagnostic target overlay
+# diagnostic target overlay
 class FakeNetwork:
     """The diagnostic host table, namespace table and namespace routes, reached only through ``_run``."""
 
@@ -217,7 +217,7 @@ class DiagnosticOverlayTests(Temp):
         self.assertEqual(json.loads(out.getvalue())["targets"], 1)
 
 
-# ======================================================================================== sandbox policy renderer
+# sandbox policy renderer
 def reviewed_manifest():
     return {"topology_id": "srlceos01", "inventory_revision": "a" * 64,
             "deployment_paths": {"production_database": "/home/student/Scripts/clab_dualstack_lab-deploy/web/db.sqlite3",
@@ -251,7 +251,7 @@ class RenderPolicyTests(Temp):
         self.assertEqual(oct((self.tmp / "out/research-egress.nft").stat().st_mode & 0o777), "0o600")
 
 
-# ===================================================================================== Stage B inventory report
+# Stage B inventory report
 class StageBInventoryTests(Temp):
     def fixture(self):
         """The standalone suite's inventory/topology/database, created by running its own main in a captured temp root."""
@@ -291,7 +291,7 @@ class StageBInventoryTests(Temp):
         self.assertEqual(json.loads(out.read_text())["schema"], "nmas.stage-b-diagnostic-eligibility/1")
 
 
-# ======================================================================================== fault-campaign harness
+# fault-campaign harness
 class BreakHarnessTests(Temp):
     def policy_file(self, *, live: bool) -> Path:
         policy = json.loads((SANDBOX / "fault-campaign.fixture.json").read_text(encoding="utf-8"))

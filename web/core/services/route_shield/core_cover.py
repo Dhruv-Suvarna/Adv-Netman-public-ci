@@ -192,7 +192,7 @@ class KernelCoverExecutor(DeviceExecutor):
             return is_approved(route)
         return any(route == known for known in self._sandbox_covers)
 
-    # -- transport ------------------------------------------------------------------------------------------------------
+    # transport
     def _run(self, argv: list[str]):
         try:
             return self._runner(self._device["container"], argv, self._timeout)
@@ -216,7 +216,7 @@ class KernelCoverExecutor(DeviceExecutor):
         self._read_json(["ip", "-j", "-6", "route", "show", "default"])
         self._connected = True
 
-    # -- reads ----------------------------------------------------------------------------------------------------------
+    # reads
     def routes(self, prefix: str) -> list[dict]:
         """Every kernel route for exactly ``prefix``."""
         return [row for row in self._read_json(["ip", "-j", "-6", "route", "show", str(ipaddress.ip_network(prefix))])]
@@ -300,7 +300,7 @@ class KernelCoverExecutor(DeviceExecutor):
         return {"hostname": name.stdout.strip(), "platform": "FRRouting" if "FRRouting" in version.stdout else "unknown",
                 "version": (re.search(r"FRRouting (\S+)", version.stdout) or [None, ""])[1]}
 
-    # -- contract -------------------------------------------------------------------------------------------------------
+    # contract
     def _route(self, spec: ConfigletSpec) -> CoverRoute | None:
         if spec.object_type != OBJECT_TYPE or spec.device != self._device.get("name"):
             return None
@@ -357,7 +357,7 @@ class KernelCoverExecutor(DeviceExecutor):
         return CompensationOutcome("COMPENSATED", detail={"action": "NONE_NEEDED" if now == before else "INVERSE_APPLIED"})
 
 
-# -- fail-closed prechecks and postchecks (pure: facts in, blocker rows out) ----------------------------------------------------
+# fail-closed prechecks and postchecks (pure: facts in, blocker rows out)
 def _block(code: str, core: str, detail: str) -> dict:
     return {"code": code, "device": core, "detail": detail}
 

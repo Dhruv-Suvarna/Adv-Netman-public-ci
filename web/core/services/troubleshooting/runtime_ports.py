@@ -65,7 +65,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# ===================================================================================================== write guard / executor
+# write guard / executor
 class WriteGuardedExecutor:
     """Writes are DISABLED by default.  ``supports()`` is False while disabled, so dry-run BLOCKS the plan long before EXECUTING;
     ``apply``/``compensate`` additionally refuse (defence in depth).  Read-only dry-run/readback are delegated."""
@@ -141,7 +141,7 @@ def digest_readback(config_reader: Callable[[str], Any] | None) -> Callable[[dic
     return read
 
 
-# ========================================================================================================== device state port
+# device state port
 class DeviceStatePort:
     """Authoritative per-device admission: managed inventory first, then Change lifecycle (decommission in flight), then maintenance.
 
@@ -188,7 +188,7 @@ class DeviceStatePort:
         return out
 
 
-# ======================================================================================================== alternate path port
+# alternate path port
 class AlternatePathPort:
     """Existing redundancy only.  ``provider(request, op) -> {"mechanism", "edges": [edge ids], "capacity_ok", "lossless_demonstrated",
     "evidence_ids"} | None``.  No provider / no answer / any edge not UP in current telemetry => ``verified=False``."""
@@ -231,7 +231,7 @@ class AlternatePathPort:
                 "evidence_ids": list(alt.get("evidence_ids") or []), "mechanism": alt["mechanism"], "edges": list(alt["edges"])}
 
 
-# ========================================================================================================= step-up / approval
+# step-up / approval
 def step_up_port(verifier: Callable[[str, str], bool] | None) -> Callable[[repo.Actor, Any], bool]:
     """NMAS has no MFA service; a verifier(actor_name, plan_id) must be injected.  Missing/erroring verifier => False (fail closed)."""
     def check(actor: repo.Actor, plan) -> bool:
@@ -244,7 +244,7 @@ def step_up_port(verifier: Callable[[str, str], bool] | None) -> Callable[[repo.
     return check
 
 
-# ============================================================================================================== flow sampling
+# flow sampling
 def _loss_of(raw: dict | None) -> tuple[float | None, float]:
     """Normalise a source reading to (loss_pct|None, coverage 0..1).  Missing numbers are NEVER treated as zero loss."""
     if not isinstance(raw, dict):
@@ -314,7 +314,7 @@ class FlowSampler:
             pass
 
 
-# ======================================================================================================= soak ledger (pure part)
+# soak ledger (pure part)
 def _p(ts: str) -> datetime:
     return c.parse_time(ts)
 
@@ -389,7 +389,7 @@ def assess_ledger(ledger: dict | None, now: datetime) -> dict:
     return {**out, "state": "PASSED", "reasons": []}
 
 
-# ================================================================================================== soak ledger (persistence)
+# soak ledger (persistence)
 def read_ledger(plan: m.TsRemediationPlan) -> dict | None:
     return (m.TsRemediationPlan.objects.get(pk=plan.pk).approval or {}).get("soak_ledger")
 
@@ -514,7 +514,7 @@ def monitor_once(actor: repo.Actor, flow_source: Callable[[dict], dict | None] |
     return out
 
 
-# ========================================================================================================== composition
+# composition
 @dataclass
 class PortConfig:
     flow_source: Callable[[dict], dict | None] | None = None

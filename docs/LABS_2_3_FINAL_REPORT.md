@@ -563,7 +563,7 @@ PIDs/container IDs/hashes.
   outside the management path.
 - Pre-existing Lab-1 baseline default credentials (`admin`/`[REMOVED_PHASE23_PLAINTEXT]` for
   cEOS, `[REMOVED_PHASE23_PLAINTEXT]` for host root) are frozen Lab-1 defaults, out of scope
-  per `AGENTS.md`, and are clearly distinguished in the documentation from
+  per `CONTRIBUTING.md`, and are clearly distinguished in the documentation from
   the new monitoring-specific secret handling described above — none of the
   monitoring subsystems reuse or depend on those defaults.
 
@@ -935,7 +935,7 @@ idempotency evidence were demonstrated separately.
   `:notification`/`:interleave`/YANG-Push capability among 351 enumerated
   capabilities.
 - **H1 → WebServer connectivity** is a pre-existing Lab-1 application-layer
-  issue, out of scope per `AGENTS.md`/`GAP_ANALYSIS.md`, and did not block
+  issue, out of scope per `CONTRIBUTING.md`/`GAP_ANALYSIS.md`, and did not block
   any mandatory Labs 2/3 verification.
 - **A real production topology link failure was intentionally not
   performed.** Disruptive link tests are prohibited under the frozen-

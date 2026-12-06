@@ -39,7 +39,7 @@ class ReservationFailed(Exception):
         self.released, self.created = released, created
 
 
-# --- pure rules ----------------------------------------------------------------------------------------------------------------
+# pure rules
 def management_networks() -> list:
     """The production management (VLAN 200) networks, from the tracked inventory -- never from the browser."""
     management = inventory.load_inventory().get("management") or {}
@@ -101,7 +101,7 @@ def vlan_policy_blockers(parsed: dict, *, disposable: bool) -> list[dict]:
     return []
 
 
-# --- planning (read-only) ------------------------------------------------------------------------------------------------------
+# planning (read-only)
 def plan(run, gateway, *, registry_names=(), reuse_device_id=None) -> tuple[dict, list[dict]]:
     """-> (plan document, blockers).  Reads NetBox; writes nothing.
 
@@ -151,7 +151,7 @@ def plan(run, gateway, *, registry_names=(), reuse_device_id=None) -> tuple[dict
     return document, blockers
 
 
-# --- writes --------------------------------------------------------------------------------------------------------------------
+# writes
 def release(gateway, created: list) -> list[dict]:
     """Delete, newest first, exactly the objects recorded in ``created``.  Never raises: every object's fate is reported."""
     report = []
@@ -213,7 +213,7 @@ def activate(gateway, refs: dict, *, managed: bool) -> dict:
     return {**refs, "status": "active", "managed_scope": joined}
 
 
-# --- the real gateway ----------------------------------------------------------------------------------------------------------
+# the real gateway
 class NetboxGateway:
     """pynetbox-backed gateway.  Every upstream error becomes ``IpamUnavailable`` (no upstream text leaves this class)."""
 

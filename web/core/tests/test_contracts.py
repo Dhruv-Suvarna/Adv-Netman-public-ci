@@ -281,7 +281,7 @@ class EditingHasNoSideEffectsTests(TestCase):
         )
 
 
-# --- Phase 15: health / precheck / postcheck ----------------------------------------------------------------------------
+# health / precheck / postcheck
 HEALTH_MODULES = (
     health_codes, health_device, health_evaluators, health_evidence, health_fleet, health_inventory, health_live, health_persistence,
     health_postchecks, health_prechecks, health_requirements, health_results, health_scope, health_telemetry, health_thresholds,
@@ -430,9 +430,7 @@ class HealthReadOnlyContractTests(SimpleTestCase):
                     self.assertNotIn(token, inspect.getsource(module).lower())
 
 
-# =============================================================================
-# Phase 17 -- structured execution boundary
-# =============================================================================
+# Structured execution boundary
 EXECUTION_DIR = WEB_ROOT / "core" / "services" / "execution"
 EXECUTION_IO_LIBRARIES = ("netmiko", "paramiko", "pygnmi", "subprocess", "socket", "urllib", "http", "requests", "pynetbox", "git", "github", "influxdb", "influxdb_client")
 # the modules that legitimately talk to a device, and the ONLY library each may import (SR Linux: the gNMI session
@@ -558,7 +556,7 @@ class ExecutionBoundaryContractTests(SimpleTestCase):
         # delta (user-directed 2026-11-30).  No other module may reach the engine.
         self.assertEqual(callers, {"core/services/execution/engine.py", "core/services/execution_service.py", "core/views.py",
                                    "core/services/troubleshooting/recovery.py"})
-        # V2 Phase 5A: provisioning adds NO caller.  Its package never names the engine entry point, never spawns an executor of its own,
+        # Provisioning adds NO caller.  Its package never names the engine entry point, never spawns an executor of its own,
         # and contributes policy only through the three hooks the engine itself calls.
         from core.services.provisioning import gate as provisioning_gate
 
@@ -609,7 +607,7 @@ def engine_module():
     return importlib.import_module("core.services.execution.engine")
 
 
-# --- Phase 19: immutable configuration bundles ---------------------------------------------------------------------------------
+# immutable configuration bundles
 BUNDLES_DIR = WEB_ROOT / "core" / "services" / "bundles"
 BUNDLE_IO_LIBRARIES = ("netmiko", "paramiko", "subprocess", "socket", "urllib", "http", "requests", "pynetbox", "git", "github", "influxdb", "influxdb_client", "docker")
 # A bundle is evidence: it never reaches the engine, a device, NetBox, the lifecycle, notifications, credentials, Git or CI.
@@ -667,7 +665,7 @@ class BundleBoundaryContractTests(SimpleTestCase):
                                 r"|\bnb\.(dcim|ipam)\b|\b(reconcile_object|ensure_tag|ensure_custom_field|ensure_interface_mac)\()")
             with self.subTest(module=module.__name__, check="no NetBox write"):
                 self.assertIsNone(writes.search(source))
-        # Phase 20: golden.py records the APPROVE atomically with the bundle.  One-time legacy bootstrap: legacy.py records ITS single approval the same way.
+        # golden.py records the APPROVE atomically with the bundle.  One-time legacy bootstrap: legacy.py records ITS single approval the same way.
         self.assertEqual(created, {"AuditEvent", "ConfigurationBundle", "ConfigurationBundleItem", "GoldenDecision", "LegacyBootstrapDecision"})
         self.assertEqual(offenders, [], "a bundle is only ever created: nothing is updated, repaired or deleted")
 

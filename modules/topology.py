@@ -54,7 +54,7 @@ def resolve_monitoring_metadata(
     `address`/`address_v6` are the literal, verified management-VLAN
     (Vlan200) addresses recorded in inventory.yml -- never derived from a
     naming/numbering pattern. "auto" (R5's documented design: no static
-    Vlan200 SVI -- see R5.cfg.j2/AGENTS.md) resolves to the live
+    Vlan200 SVI -- see R5.cfg.j2/CONTRIBUTING.md) resolves to the live
     Containerlab-assigned `management_ipv4`/`management_ipv6` for BOTH
     families instead. A genuinely absent IPv6 stays `None`.
     """

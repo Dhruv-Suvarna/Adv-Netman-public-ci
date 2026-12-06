@@ -166,10 +166,10 @@ The existing report also lists the stored paths. FIXTURE_VERIFIED (TSACC-031) an
 
 ## 14. Concurrent unauthorized-ID fault campaign observed during this work
 
-At 22:35:01Z a concurrent Codex session (separate process, started 22:32:47Z) ran
+At 22:35:01Z a concurrent development session (separate process, started 22:32:47Z) ran
 `NMAS-R2-E1-20261117-PRESENTATION-001`, an `admin_shutdown` of R2 Ethernet1, with **no authorization_id** recorded. The
-harness restored it at 22:40:11Z. Two agents operating on this lab at the same time contradicts `AGENTS.md`
-("Only one coding agent should edit this working tree at a time").
+harness restored it at 22:40:11Z. Two sessions running faults against this lab at the same time is unsafe: each
+sees the other's fault as unexplained.
 
 NMAS behaviour:
 - Intake detected it within the confirmation window: TS-20261117-52FAF2F8, `ADMIN_STATE_MISMATCH`, `AUTO_REMEDIATE` under

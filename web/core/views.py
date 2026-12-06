@@ -222,7 +222,6 @@ def device_builder_delete_change(request, change_id):
     return redirect(f"{reverse('core:device_builder_changes')}?deleted={quote(change_id)}")
 
 
-# =============================================================================
 # Phase 9 -- interactive Device Builder editing shell.
 #
 # Typing never reaches any of these views: the browser mutates only its own
@@ -231,7 +230,6 @@ def device_builder_delete_change(request, change_id):
 # explicit "Create Draft Change" / "Add Device Intent" submit calls the two
 # creation views below. None of this performs a NetBox/Git/GitHub/live-
 # device request -- see docs/DEVICE_BUILDER_FOUNDATION.md.
-# =============================================================================
 
 _SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9_-]")
 
@@ -1246,14 +1244,12 @@ def set_theme(request):
     return response
 
 
-# =============================================================================
 # Phase 13 -- Tier-2 project-aware Change validation UI.
 #
 # Every view is a thin adapter over core.services.change_validation_service:
 # resolve the Change, authorize the HTTP method, call the service, render.
 # GET never persists anything; only the explicit POST "Run Change Validation"
 # appends a validation run.  Validation uses committed/accepted intent only.
-# =============================================================================
 
 def _validation_page(request, change, run, *, historical: bool):
     check_sources = request.GET.get("check_sources") == "1"
@@ -1400,9 +1396,7 @@ def network_config_validation_report(request, change_id, run_id):
     return response
 
 
-# =============================================================================
 # Phase 14 -- unified priority / dependency PLAN
-# =============================================================================
 # Thin adapters over core.services.change_plan_service.  GET never builds or
 # persists anything; only the explicit POST "Build Plan" does, and it ignores every
 # POST field (sources, paths and IDs are fixed server-side).  Nothing here deploys,
@@ -1492,9 +1486,7 @@ def change_plan_report(request, change_id, plan_id):
     return response
 
 
-# =============================================================================
 # Phase 15 -- fleet / per-device health and Change prechecks
-# =============================================================================
 # Thin adapters over core.services.health_service.  GET is read-only and never opens a device session (Fleet Quick
 # reads the existing telemetry once).  Only the explicit POST actions -- record a snapshot, run Deep Health for ONE
 # managed device, run a Change precheck -- may perform bounded read-only live queries, and each ignores every POST
@@ -1657,9 +1649,7 @@ def change_precheck_detail(request, change_id, run_id):
                   _run_context(run, back_url=reverse("core:change_precheck", args=[change.change_id]), back_label=f"Back to {change.change_id} precheck"))
 
 
-# =============================================================================
 # Phase 17 -- structured execution (Complete / Partial (UAT))
-# =============================================================================
 # Thin adapters over core.services.execution_service.  GET never executes, validates, plans or prechecks anything.
 # Only the explicit POST "Execute" reaches the mutating engine, and it takes NO command, path, device or Configlet
 # text from the browser: the operator supplies only (a) a confirmation of the Change's own mode, (b) for Partial (UAT)
@@ -1753,9 +1743,7 @@ def change_execution_report(request, change_id, run_id):
     return response
 
 
-# =============================================================================
 # Phase 18 -- Raw Configlets (an explicit, separate escape hatch from the structured Device Builder)
-# =============================================================================
 # Thin adapters over core.services.raw_configlet_service.  GET pages never verify, plan or execute anything and never start a
 # sandbox.  Saving a revision, Verify and enable/disable are explicit CSRF POSTs; Verify takes only the revision NUMBER the
 # operator was looking at.  Nothing here accepts a command, image, path, URL or device credential from the browser, and there is
@@ -1940,9 +1928,7 @@ def raw_configlet_verification(request, change_id, raw_id, run_id):
     })
 
 
-# =============================================================================
 # Phase 19 -- immutable configuration bundles (UAT -> Probation -> Golden foundations)
-# =============================================================================
 # Thin adapters over core.services.bundle_service.  GET pages (list, detail, manifest export) are read-only: they create, verify-and-store,
 # repair and contact nothing.  The two mutating endpoints are explicit CSRF POSTs and only create an ARTIFACT (database rows + one audit
 # event): they never execute a Configlet, touch a device / NetBox / Git, start a soak or change the Change lifecycle.  The browser supplies
@@ -2161,7 +2147,7 @@ def soak_decision(request, soak_id):
     return redirect(f"{target}?{urlencode({'notice': 'REJECTED'})}")
 
 
-# --- One-time legacy baseline bootstrap ---------------------------------------------------------------------------------------------------
+# One-time legacy baseline bootstrap
 # GET pages are read-only and contact NO device.  Every POST below changes APPLICATION state only (candidate / run / decision rows, audit,
 # notifications -- and, for the explicit approval, the initial Golden artifact).  The capture and the readiness probe READ the devices through the existing
 # read-only allowlisted sessions; nothing here configures a device, NetBox, Git or Containerlab.  The browser supplies only a confirmation (and an optional
@@ -2306,14 +2292,12 @@ def _legacy_bundle_context(bundle, integrity, notice) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
 # Automation workbench: Configuration Changes (incremental patch) and Remove Configuration (intentional removal).
 #
 # Both pages share one split layout: LEFT = what the operator wants to change / remove, RIGHT = the sanitized,
 # line-numbered running configuration.  GET never contacts a device.  The only device reads are explicit POSTs
 # (a read-only snapshot capture, and the read-only import a contribution uses as context).  Nothing here executes:
 # "Push / Execute" hands off to the Change's own precheck + Execute pages (the one explicitly approved execution path).
-# ---------------------------------------------------------------------------
 _WORKFLOW_PAGES = {
     models.ChangeWorkflow.CONFIGURATION_CHANGES: "core:workbench_changes",
     models.ChangeWorkflow.REMOVE_CONFIGURATION: "core:workbench_remove",
@@ -2594,7 +2578,7 @@ def workbench_archive(request, change_id):
     return _workbench_redirect(change.metadata["workflow"], device=guard.get("device", ""), snapshot=guard.get("snapshot_id", ""))
 
 
-# --- V2 Phase 3: template library -----------------------------------------------------------------------------------------
+# template library
 # Thin views over core.services.config_templates.  A template is only ever read here; "Use Template" produces an ordinary
 # Change in Device Builder, and the ONE execution route remains that Change's own Execute page.
 
@@ -2782,12 +2766,10 @@ def template_version_from_change(request, change_id, intent_id):
                               notice="Draft template version created from the working intent. Review it, then publish.")
 
 
-# =============================================================================
 # V2 Phase 5A -- new-device provisioning.  Thin: every rule lives in ``provisioning_service``; a view parses the POST, calls ONE stage and
 # redirects to the detail page, where the recorded ProvisioningEvent (advanced or blocked, with its codes) is what the operator reads.
 # No view here writes to a device: the approved plan is executed through the ordinary ``change_execute_run`` route, whose engine gate
 # enforces the provisioning approval.
-# =============================================================================
 
 
 def _provisioning_or_404(prov_id):
@@ -2931,10 +2913,8 @@ def provisioning_decommission(request, prov_id):
     return _provisioning_step(request, prov_id, lambda run: provisioning_service.decommission(run, actor=_actor(request)))
 
 
-# =============================================================================
 # V2 Phase 5B -- traffic / test workbench.  The browser sends endpoint NAMES, a test family and a few numbers; it never sends an address,
 # a pid, a flag or a command.  Every rule and bound lives in ``traffic_service``; these views only parse and render.
-# =============================================================================
 _TRAFFIC_FIELDS = ("source", "destination", "address_family", "family", "protocol", "count", "size", "max_hops", "port", "timeout", "duration",
                    "bandwidth_kbps", "parallel", "length", "change_id", "prov_id", "soak_id")
 

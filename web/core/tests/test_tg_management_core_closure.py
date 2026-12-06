@@ -62,7 +62,7 @@ def free_port() -> int:
     return port
 
 
-# --- eos_facts ------------------------------------------------------------------------------------------------------------------
+# eos_facts
 class EosFactsTests(SimpleTestCase):
     def setUp(self):
         self.facts = eos_facts.parse(M.eos_config(ports={"Ethernet3": "access200", "Ethernet5": "trunk200", "Ethernet6": "trunk101",
@@ -123,7 +123,7 @@ class EosFactsTests(SimpleTestCase):
         self.assertEqual(eos_facts.serial_from_show_version("Arista cEOSLab\n"), "")
 
 
-# --- guard / policy / resolve (pure) --------------------------------------------------------------------------------------------
+# guard / policy / resolve (pure)
 class GuardPolicyTests(SimpleTestCase):
     def test_address_problems_accepts_a_management_address_inside_its_network(self):
         self.assertEqual(guard.address_problems("192.168.200.1", network="192.168.200.0/24", layer2=True), [])
@@ -182,7 +182,7 @@ class GuardPolicyTests(SimpleTestCase):
         self.assertEqual((doc["decision"], doc["codes"]), ("LOST", ["MGMT_NO_USABLE_PATH"]))
 
 
-# --- registry / NMAS side / probes / selector (database) -------------------------------------------------------------------------
+# registry / NMAS side / probes / selector (database)
 @override_settings(NMAS_MGMT_MIN_PROBE_INTERVAL_SECONDS=0)
 class _Lab(TestCase):
     def setUp(self):

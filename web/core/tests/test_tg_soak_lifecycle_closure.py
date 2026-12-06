@@ -39,7 +39,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
         self.f.run = result.run
         return result.run
 
-    # --- ids and lookup -------------------------------------------------------------------------------------------------------
+    # ids and lookup
     def test_parse_soak_id_returns_the_primary_key(self):
         self.assertEqual((lifecycle.parse_soak_id("SOAK-000042"), lifecycle.parse_soak_id("SOAK-1234567")), (42, 1234567))
 
@@ -58,7 +58,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
             with self.subTest("unknown " + repr(value)):
                 self.assertIsNone(lifecycle.get_run(value))
 
-    # --- audit / notifications ------------------------------------------------------------------------------------------------
+    # audit / notifications
     def test_audit_event_records_one_event_with_run_metadata(self):
         run = self.begin()
         before = models.AuditEvent.objects.count()
@@ -100,7 +100,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
             self.assertIsNone(lifecycle.publish([note, note]))
         self.assertEqual(len(logs.records), 2)
 
-    # --- finalisation, progress and reports ----------------------------------------------------------------------------------
+    # finalisation, progress and reports
     def test_finalize_records_state_evidence_audit_and_one_note(self):
         run = self.begin()
         policy = SoakPolicy.from_dict(run.policy)
@@ -136,7 +136,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
         self.assertEqual(lifecycle.TickReport(now=T0, runs=[report]).to_dict(),
                          {"now": "2026-09-21T12:00:00Z", "dry_run": False, "runs": [report.to_dict()]})
 
-    # --- service read models / eligibility / overview ------------------------------------------------------------------------
+    # service read models / eligibility / overview
     def test_list_runs_and_active_run_return_the_running_soak(self):
         run = self.begin()
         self.assertEqual([r.pk for r in ss.list_runs(bundle=self.f.prob)], [run.pk])
@@ -171,7 +171,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
         result = overview.overview(now=T0)
         self.assertEqual((result["active"], result["awaiting_decision"], result["finished"]), ([], [], []))
 
-    # --- configuration state ---------------------------------------------------------------------------------------------------
+    # configuration state
     def test_read_device_and_read_return_per_section_digests(self):
         with configs(healthy()):
             one = config_state.read_device("R1", now=T0)
@@ -195,7 +195,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
         self.assertEqual(result["R1"], {"state": config_state.UNAVAILABLE, "baseline": "a" * 64, "current": "", "changed_sections": [],
                                         "error": "CONNECTION_FAILED"})
 
-    # --- sampling / assessment ------------------------------------------------------------------------------------------------
+    # sampling / assessment
     def test_guard_returns_an_intact_uninterfered_guard(self):
         checked = sampling.guard(self.f.prob)
         self.assertEqual((checked.integrity_ok, checked.interference, checked.ok), (True, [], True))
@@ -231,7 +231,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
         self.assertNotEqual(unreadable.result, models.SoakSampleResult.PASS)
         self.assertEqual(unreadable.findings[-1]["check_code"], "CONFIG_READ_UNAVAILABLE")
 
-    # --- baseline -------------------------------------------------------------------------------------------------------------
+    # baseline
     def test_build_and_digest_return_the_pinned_start_document(self):
         policy = ss.current_policy()
         document = baseline_module.build(self.f.prob, policy=policy, started_at=T0, required_end_at=sh.END, device_digests={"R1": {"digest": "d"}},
@@ -251,7 +251,7 @@ class SoakLifecycleClosureTests(sh.SoakFixture):
     def test_repository_head_returns_a_commit_sha_or_empty(self):
         self.assertRegex(baseline_module.repository_head(), r"^([0-9a-f]{40})?$")
 
-    # --- interference ---------------------------------------------------------------------------------------------------------
+    # interference
     def test_bundle_devices_and_find_interference_return_overlapping_later_runs(self):
         self.assertEqual(interference.bundle_devices(self.f.prob), ["R1", "R2"])
         sh.history_run(self.f.prob, ["R2", "R7"], state="RUNNING")

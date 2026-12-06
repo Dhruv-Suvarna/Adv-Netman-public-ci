@@ -23,7 +23,7 @@ def _xdg(variable: str, fallback: str) -> Path:
 
 @dataclass(frozen=True)
 class ConsoleConfig:
-    # --- lab identity -------------------------------------------------------------------------------------------------
+    # lab identity
     lab_name: str = "srlceos01"
     expected_lab_containers: int = 15
     repo_root: Path = REPO_ROOT
@@ -33,7 +33,7 @@ class ConsoleConfig:
     endpoint_mgmt_interface: str = "eth0"          # Containerlab's own management NIC inside an endpoint; never a probe address
     container_runtime: str = "docker"
 
-    # --- read-only data sources -----------------------------------------------------------------------------------------
+    # read-only data sources
     automation_db_path: Path | None = None         # default: <deploy_root>/web/db.sqlite3
     netbox_env_file: Path | None = None            # default: <deploy_root>/netbox/.env  (URL + token; the token never leaves the adapter)
     netbox_url: str = ""                           # default: NETBOX_URL from the env file, else http://127.0.0.1:8000
@@ -50,7 +50,7 @@ class ConsoleConfig:
     freeradius_container: str = "human_mfa-human-mfa-radius-1"
     privacyidea_container: str = "nmas-human-mfa-pi-privacyidea-1"
 
-    # --- polling periods (seconds): observation, not load generation ------------------------------------------------------
+    # polling periods (seconds): observation, not load generation
     connectivity_interval: float = 5.0
     counters_interval: float = 10.0
     services_interval: float = 15.0
@@ -58,7 +58,7 @@ class ConsoleConfig:
     nsot_interval: float = 120.0
     address_refresh_interval: float = 60.0         # how often endpoint addresses are re-discovered
 
-    # --- bounds -----------------------------------------------------------------------------------------------------------
+    # bounds
     retention_seconds: float = 7200.0              # in-memory connectivity history (clamped to >= one hour)
     ping_wait_seconds: int = 1
     command_timeout: float = 8.0
@@ -70,7 +70,7 @@ class ConsoleConfig:
     recent_events: int = 2000                      # the in-memory "recent events" ring shown in the UI
     automation_rows: int = 25
 
-    # --- local persistence (never inside the Git checkout) ------------------------------------------------------------------
+    # local persistence (never inside the Git checkout)
     save_dir: Path = field(default_factory=lambda: _xdg("XDG_DATA_HOME", ".local/share") / "sessions")
     spool_dir: Path = field(default_factory=lambda: _xdg("XDG_STATE_HOME", ".local/state") / "spool")
 

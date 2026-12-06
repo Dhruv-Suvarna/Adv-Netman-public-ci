@@ -33,7 +33,7 @@ class RecoveryOperationsTests(TestCase):
                                                             tier=2, risk="HIGH", operations=[rx.OP], evidence_ids=["EV-1"])
         return self.plan
 
-    # ------------------------------------------------------------------------------------------------------------- succession
+    # succession
     def test_successor_policy_is_used_when_predecessor_is_expired(self):
         self.write_policies(rx.policy(id="ARP-OLD", expires_at=PAST), rx.policy(id="ARP-NEW", supersedes="ARP-OLD"))
         out = self.run_recovery()
@@ -67,7 +67,7 @@ class RecoveryOperationsTests(TestCase):
         self.assertIn("ONE_EXECUTION_LEFT", new["warnings"])
         self.assertGreater(new["cooldown_remaining_seconds"], 500)
 
-    # ------------------------------------------------------------------------------------------------------------ restart safety
+    # restart safety
     def test_unexpected_error_fails_the_plan_closed_and_is_never_retried(self):
         with mock.patch.object(recovery.notify, "send"):
             self.assertEqual(recovery.fail_closed(self.plan.record_id, "RuntimeError: boom"), "BLOCKED")

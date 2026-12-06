@@ -19,15 +19,15 @@ Protocol = platform_drivers.RoutingProtocol
 
 CEOS_KINDS = {"ROUTED_PHYSICAL", "ACCESS", "TRUNK", "SUBINTERFACE", "SVI", "MANAGEMENT", "LOOPBACK"}
 UBUNTU_KINDS = {"ROUTED_PHYSICAL", "SUBINTERFACE", "SVI", "MANAGEMENT", "LOOPBACK"}
-# Phase 20.5: routed physical/subinterface/loopback/mgmt are real, fixture-tested NMAS
+# Routed physical/subinterface/loopback/mgmt are real, fixture-tested NMAS
 # implementations (see test_srlinux_driver.py); access/trunk/SVI remain NOT_IMPLEMENTED
 # pending a MAC-VRF/IRB bridging model.
 SRLINUX_KINDS = {"ROUTED_PHYSICAL", "SUBINTERFACE", "LOOPBACK", "MANAGEMENT"}
-# Phase 20.5: same scope as SR Linix -- routed/subinterface/loopback/mgmt are real,
+# Same scope as SR Linix -- routed/subinterface/loopback/mgmt are real,
 # fixture-tested NMAS implementations (see test_ios8000v_driver.py); access/trunk/SVI
 # remain NOT_IMPLEMENTED pending a bridge-group/BVI model.
 IOS_KINDS = {"ROUTED_PHYSICAL", "SUBINTERFACE", "LOOPBACK", "MANAGEMENT"}
-# Phase 20.5: ConfigDB's routed-interface and VLAN/VLAN_MEMBER/VLAN_INTERFACE
+# ConfigDB's routed-interface and VLAN/VLAN_MEMBER/VLAN_INTERFACE
 # tables are real, fixture-tested NMAS implementations (see test_sonic_driver.py).
 SONIC_KINDS = {"ROUTED_PHYSICAL", "SUBINTERFACE", "LOOPBACK", "MANAGEMENT", "ACCESS", "TRUNK", "SVI"}
 

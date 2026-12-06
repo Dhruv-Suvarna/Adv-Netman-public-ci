@@ -78,7 +78,7 @@ def _refuse(device, action, blockers_, *, actor, session=None, actor_kind=events
     return ZtpResult(False, action, session, list(blockers_), event)
 
 
-# --- enrollment material ----------------------------------------------------------------------------------------------------
+# enrollment material
 def locked_sha512_crypt() -> str:
     """A SHA-512 crypt hash of 32 random bytes that are discarded at once: a password field no one can satisfy."""
     secret = secrets.token_hex(32)
@@ -126,7 +126,7 @@ def context_for(session, *, locked_password_hash: str = "") -> BootstrapContext:
         locked_password_hash=locked_password_hash)
 
 
-# --- open / cancel --------------------------------------------------------------------------------------------------------------
+# open / cancel
 def open_problems(device, auth, network, *, now=None) -> list[dict]:
     now = now or timezone.now()
     problems = []
@@ -255,7 +255,7 @@ def cancel_session(session, *, actor: str, reason: str) -> ZtpResult:
     return ZtpResult(True, action, fresh, [], event)
 
 
-# --- failures -------------------------------------------------------------------------------------------------------------------
+# failures
 def record_failure(session, code: str, *, retryable: bool, actor: str, detail: str = "") -> ZtpResult:
     """Record a failure with the adapter's native guidance.  Retryable: the session stays open (attempts + 1).  Not retryable:
     the session closes FAILED; the device is NOT failed automatically (``fail_device`` is a separate, evidenced step)."""
@@ -285,7 +285,7 @@ def fail_device(session, *, actor: str) -> ZtpResult:
     return ZtpResult(result.ok, "ZTP_FAIL_DEVICE", session, result.blockers, result.event)
 
 
-# --- management: first contact, host-key enrollment, verification --------------------------------------------------------------
+# management: first contact, host-key enrollment, verification
 def contact_management(session, *, actor: str, observe=management.observe_host_key) -> ZtpResult:
     """Read the device's SSH host key over the bootstrap network (key exchange only).  Recorded as UNTRUSTED first contact."""
     action = "ZTP_MANAGEMENT_CONTACT"
@@ -411,7 +411,7 @@ def verify_management(session, *, actor: str, run=management.run_commands) -> Zt
     return ZtpResult(True, action, fresh, [], moved.event, {"verification": report.as_dict()})
 
 
-# --- status (UI / API) ----------------------------------------------------------------------------------------------------------
+# status (UI / API)
 def status(session) -> dict:
     """Every evidence stage, separately -- nothing is displayed as complete without its own record."""
     device, auth = session.device, session.authorization

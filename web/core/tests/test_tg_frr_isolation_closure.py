@@ -40,7 +40,7 @@ def enforced_upstream():
     return upstream
 
 
-# ===================================================================================================================== frr.py
+# frr.py
 class FrrRenderClosureTests(SimpleTestCase):
     def test_digest_returns_the_same_value_for_equal_content_in_any_key_order(self):
         self.assertEqual(frr.digest({"a": 1, "b": [2]}), frr.digest({"b": [2], "a": 1}))
@@ -227,7 +227,7 @@ class FrrReadBackClosureTests(SimpleTestCase):
         self.assertEqual(frr.neighbor_entry(rows, "10.254.30.5"), {"mac": "aa:bb:cc:00:00:01", "interface": F.PORT})
 
 
-# ============================================================================================================ the executor
+# the executor
 class FrrExecutorClosureTests(SimpleTestCase):
     def test_state_digest_returns_the_same_value_for_the_same_state(self):
         self.assertEqual(state_digest("table inet t {\n}\n", F.FRR_TEXT), state_digest("table inet t {\n}\n", F.FRR_TEXT))
@@ -312,7 +312,7 @@ class FrrExecutorClosureTests(SimpleTestCase):
         session.close.assert_called_once_with()
 
 
-# ============================================================================================ service / admission helpers
+# service / admission helpers
 class FrrServiceClosureTests(SimpleTestCase):
     FRR_POLICY = SimpleNamespace(upstream_platform=models.Platform.UBUNTU_FRR, upstream_device="R4", upstream_interface=F.PORT, intent=INTENT)
     CEOS_POLICY = SimpleNamespace(upstream_platform=models.Platform.ARISTA_CEOS, upstream_device="S1", upstream_interface="Ethernet7")
@@ -367,7 +367,7 @@ class FrrServiceClosureTests(SimpleTestCase):
         self.assertEqual(found, [{"check": "routes_v6", "detail": "route table unreadable"}])
 
 
-# ============================================================================================================= linux_ssh
+# linux_ssh
 class Stream:
     def __init__(self, data=b"", status=0):
         self.data, self.channel = data, SimpleNamespace(recv_exit_status=lambda: status)

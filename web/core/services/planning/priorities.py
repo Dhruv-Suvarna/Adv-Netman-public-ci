@@ -71,7 +71,7 @@ CATALOGUE: dict[str, ObjectClass] = {
     "mgmt_vrf_binding": ObjectClass(P.ADDRESSING, O.ACTIVATE_ATTACH, N.INTERFACES, "management VRF interface binding", "MGMT_VRF_BOUND"),
     "mgmt_vrf_route": ObjectClass(P.BASIC_FORWARDING, O.CREATE_DEFINE, N.ROUTING, "management VRF route", "MGMT_VRF_ROUTE_PRESENT"),
     "mgmt_vrf_service": ObjectClass(P.HIGHER_LEVEL_SERVICES, O.ACTIVATE_ATTACH, N.SERVICES, "management VRF service", "MGMT_SERVICE_IN_VRF"),
-    # Phase 18: an OPAQUE operator-authored Raw Configlet.  Its priority is the operator's explicit, declared value (never inferred
+    # An OPAQUE operator-authored Raw Configlet.  Its priority is the operator's explicit, declared value (never inferred
     # from command text), so the priority below is only the catalogue default; ACTIVATE_ATTACH orders it after structured
     # definitions of the same priority.  Dependencies still override priority (see ``ordering``).
     "raw_configlet": ObjectClass(P.HIGHER_LEVEL_SERVICES, O.ACTIVATE_ATTACH, N.OTHER, "raw Configlet", "RAW_CONFIG_APPLIED"),

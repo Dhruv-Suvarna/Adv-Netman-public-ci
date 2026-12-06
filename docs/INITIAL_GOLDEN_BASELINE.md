@@ -1,4 +1,4 @@
-# Checkpoint 04 Manifest — Initial Golden baseline (one-time legacy bootstrap)
+# Initial Golden baseline (Checkpoint 4, one-time legacy bootstrap)
 
 Prepared: 2026-09-22
 

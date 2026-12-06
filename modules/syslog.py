@@ -55,11 +55,9 @@ def docker_exec_json(container, script, payload, timeout=600):
     return docker("exec", "-i", container, "python3", "-c", script, data=json.dumps(payload), timeout=timeout)
 
 
-# --------------------------------------------------------------------------
 # cEOS: real EOS remote-logging config (correct on any healthy build) plus a
 # supplementary forwarder that works around this specific cEOS-lab build's
 # broken rsyslogd. See docs/SYSLOG_IMPLEMENTATION.md for the verified defect.
-# --------------------------------------------------------------------------
 
 def configure_ceos(item, syslog_policy):
     context = {"receiver": syslog_policy["receiver"], "source_interface": item["source_interface"]}
@@ -90,10 +88,8 @@ def configure_ceos(item, syslog_policy):
     print(item["device"] + ": " + result.strip(), flush=True)
 
 
-# --------------------------------------------------------------------------
 # R3/R4 (Ubuntu/FRR): install and run rsyslog without systemd, forwarding
 # critical-or-worse local syslog(3) events to NMAS.
-# --------------------------------------------------------------------------
 
 def configure_linux(item, syslog_policy):
     config = render("linux_syslog.conf.j2", syslog_policy)
@@ -102,9 +98,7 @@ def configure_linux(item, syslog_policy):
     print(item["device"] + ": " + result.strip(), flush=True)
 
 
-# --------------------------------------------------------------------------
 # NMAS receiver: ingestion pipeline (raw log already exists/verified).
-# --------------------------------------------------------------------------
 
 def influx():
     env = dict(line.split("=", 1) for line in (RUNTIME / "monitoring.env").read_text().splitlines() if "=" in line)
@@ -120,7 +114,7 @@ def ensure_receiver(items):
     # Keyed by every hostname spelling a device might actually report: RFC 5424
     # HOSTNAME syntax disallows "_", so mgmt_swt's Linux/EOS kernel hostname is
     # reported as "mgmt-swt" over the wire even though inventory.yml (and the
-    # device tag we want stored/queried) uses "mgmt_swt" -- verified live.
+    # stored/queried device tag) uses "mgmt_swt" -- verified live.
     device_map = {}
     for item in items:
         entry = {"device": item["device"], "platform": item["platform"]}
@@ -136,16 +130,13 @@ def ensure_receiver(items):
     }
     script = (MONITORING / "scripts/provision_syslog_receiver.py").read_text()
     print(command(["sudo", "-n", "python3", "-c", script], json.dumps(payload)).strip(), flush=True)
-    # Base rsyslog/logrotate wiring is unchanged by this phase; still converge
-    # it defensively (idempotent/no-op unless drifted) so --syslog-only is
-    # self-sufficient even if NMAS base setup has not run in this session.
+    # Converge base rsyslog/logrotate wiring too (idempotent; a no-op unless
+    # drifted) so --syslog-only works even when NMAS base setup has not run.
     command(["bash", str(MONITORING / "scripts/install_nmas_receivers.sh")])
 
 
-# --------------------------------------------------------------------------
 # Verification: config presence, a fresh critical test marker end-to-end,
 # raw-log evidence, and InfluxDB storage -- per device.
-# --------------------------------------------------------------------------
 
 def tag(value):
     return str(value).replace("\\", "\\\\").replace(" ", "\\ ").replace(",", "\\,").replace("=", "\\=")

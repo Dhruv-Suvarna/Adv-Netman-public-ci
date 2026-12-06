@@ -55,7 +55,7 @@ def bundle_digest(*, kind: str, payload_digest: str, parent_bundle_digest: str =
         "kind": kind, "payload_digest": payload_digest, "parent_bundle_digest": parent_bundle_digest,
         "source_uat_bundle_digest": source_uat_bundle_digest,
     }
-    if promotion is not None:   # Phase 20: a GOLDEN bundle's digest also covers its soak / operator-decision provenance.  Absent for UAT / PROBATION,
+    if promotion is not None:   # A GOLDEN bundle's digest also covers its soak / operator-decision provenance.  Absent for UAT / PROBATION,
         value["promotion"] = promotion   # so their digests are byte-identical to Phase 19.
     if legacy_bootstrap is not None:   # one-time legacy bootstrap: the candidate / initial Golden digest also covers the LEGACY_BOOTSTRAP provenance block.
         value["legacy_bootstrap"] = legacy_bootstrap   # Absent for every other bundle, so all existing digests stay byte-identical.

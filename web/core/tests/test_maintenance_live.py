@@ -695,11 +695,10 @@ class ServiceFixture(TestCase):
         self.observations.append(observation(device, moved=False, found=found))
 
 
-
 class ServiceTests(ServiceFixture):
     """Entry, exit, the deadline, the worker and Change refusal."""
 
-    # -- entry --------------------------------------------------------------------------------------------------------
+    # entry
     def test_r1_becomes_active_only_with_both_directions_proven_and_zero_loss(self):
         row = self.approved()
         self.assertEqual((row.state, [step["mechanism"] for step in row.snapshot["steps"]]), (lifecycle.APPROVED, [policy.ISIS_NORTHBOUND, policy.OSPFV3_SOUTHBOUND]))
@@ -762,7 +761,7 @@ class ServiceTests(ServiceFixture):
         self.assertEqual((row.state, self.log), (lifecycle.APPROVED, []))
         self.assertIn("TRANSITION_PROVEN_NOT_AUTHORIZED", [f["code"] for f in row.snapshot["findings"]])
 
-    # -- the plan -----------------------------------------------------------------------------------------------------
+    # the plan
     def test_the_plan_is_reviewable_hashed_and_names_every_action_check_and_inverse(self):
         row = self.approved()
         document = row.snapshot["plan"]
@@ -860,7 +859,7 @@ class ServiceTests(ServiceFixture):
         run = executor.Run(environment([]), bad, guard=lambda op: protection.violations((op,), writable={"S1"})[0])     # and the executor refuses the write itself
         self.assertEqual((run.drive(), run.failure["code"]), (executor.ROLLED_BACK, protection.PROTECTED_SCOPE))
 
-    # -- exit and restore ---------------------------------------------------------------------------------------------
+    # exit and restore
     def test_manual_exit_restores_from_the_stored_pre_state(self):
         row = self.enter(self.approved())
         self.assertEqual(len(self.configured()), 2)                           # S1 and R1 carry the drain metrics
@@ -897,7 +896,7 @@ class ServiceTests(ServiceFixture):
         self.assertIn("ADJACENCY_NOT_RESTORED", [f["code"] for f in row.snapshot["findings"]])
         self.assertEqual(row.snapshot["evidence"]["restore_verification"]["attempts"], service.VERIFY_ATTEMPTS)
 
-    # -- deadline and worker ------------------------------------------------------------------------------------------
+    # deadline and worker
     def test_the_deadline_worker_runs_the_same_restore_and_the_requested_window_does_not(self):
         row = self.enter(self.approved())
         self.clock[0] = T0 + timedelta(hours=5)                              # past the requested four hours
@@ -1006,7 +1005,7 @@ class ServiceTests(ServiceFixture):
         self.assertIn("DEVICE_LOCKED", [f["code"] for f in row.snapshot["findings"]])
         self.assertEqual(list(models.ExecutionDeviceLock.objects.values_list("device", "maintenance_id")), [("S1", other.pk)])
 
-    # -- scope ---------------------------------------------------------------------------------------------------------
+    # scope
     def test_only_the_writable_managed_scope_can_be_requested(self):
         self.runtime.writable = lambda: {"R1", "R2", "R3", "R4", "S1", "S2", "mgmt_swt"}
         with self.assertRaises(model.MaintenanceError) as caught:
@@ -1022,7 +1021,7 @@ class ServiceTests(ServiceFixture):
                                     alternates=observation_.alternates, mechanisms=observation_.mechanisms)
         self.assertIn(readiness.DEPENDENCY_STRANDED, [f.code for f in report.blockers])
 
-    # -- Changes, status, evidence -------------------------------------------------------------------------------------
+    # Changes, status, evidence
     def test_conflicting_changes_are_refused(self):
         self.assertEqual(service.conflict("R1"), "")
         row = self.enter(self.approved())

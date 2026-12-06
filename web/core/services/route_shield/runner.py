@@ -140,7 +140,7 @@ def _execute(transition: model.Transition, env: Environment) -> Result:
                       read_back=readback.action, probes_lost=lost())
         return "" if readback.action == SKIP_SATISFIED else "READ_BACK_MISMATCH"
 
-    # -- precheck -------------------------------------------------------------------------------------------------------
+    # precheck
     if env.probes is None or env.host_gate is None:
         return abort(gates.PROBES_UNHEALTHY if env.probes is None else gates.HOST_GATE, "no probe source / host gate was supplied")
     ok, facts = env.host_gate()
@@ -169,7 +169,7 @@ def _execute(transition: model.Transition, env: Environment) -> Result:
     if _failed(result.stages[-1]["checks"]):
         return abort(gates.OLD_ROUTE_ABSENT, "the original owner check failed", result.stages[-1]["checks"])
 
-    # -- shield ---------------------------------------------------------------------------------------------------------
+    # shield
     reason = apply("shield-install", transition.install_spec())
     if reason:
         return abort(gates.SHIELD_UNCONFIRMED, reason)
@@ -180,7 +180,7 @@ def _execute(transition: model.Transition, env: Environment) -> Result:
     if lost():
         return abort(gates.PACKET_LOSS, "production probes were lost while the shield was installed")
 
-    # -- protected change -----------------------------------------------------------------------------------------------
+    # protected change
     for step, spec in zip(transition.steps, transition.step_specs()):
         reason = apply("transition", spec)
         if reason:
@@ -200,7 +200,7 @@ def _execute(transition: model.Transition, env: Environment) -> Result:
     if lost():
         return abort(gates.PACKET_LOSS, "production probes were lost during the protected change")
 
-    # -- shield removal and final state ---------------------------------------------------------------------------------
+    # shield removal and final state
     reason = apply("shield-remove", transition.remove_spec())
     if reason:
         return abort("SHIELD_REMOVAL_FAILED", reason)

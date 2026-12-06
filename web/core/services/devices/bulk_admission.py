@@ -88,7 +88,7 @@ MEMBERS = (
 BY_NAME = {m.name: m for m in MEMBERS}
 
 
-# --------------------------------------------------------------------------------------------------------------- checkpoint
+# checkpoint
 @dataclass
 class Batch:
     root: Path
@@ -139,7 +139,7 @@ def _run(argv: list[str], timeout: int = 30) -> subprocess.CompletedProcess:
     return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
 
 
-# ----------------------------------------------------------------------------------------------------------------- EVIDENCE
+# EVIDENCE
 def console_public_key(member: Member) -> str:
     container = f"clab-{LAB}-{member.name}"
     if member.frr:
@@ -180,7 +180,7 @@ def phase_evidence(batch: Batch, member: Member) -> dict:
                       evidence_ref=ref, evidence_digest=verdict.evidence_digest, registered=verdict.registered, codes=codes)
 
 
-# -------------------------------------------------------------------------------------------------------------------- ADOPT
+# ADOPT
 def phase_adopt(batch: Batch, member: Member) -> dict:
     from . import lifecycle
 
@@ -193,7 +193,7 @@ def phase_adopt(batch: Batch, member: Member) -> dict:
     return batch.mark(member.name, "ADOPT", "DONE", device_id=result.device.device_id, changed=result.changed)
 
 
-# ------------------------------------------------------------------------------------------------------------------- ATTACH
+# ATTACH
 def topology_edge(edge_id: str) -> dict | None:
     import urllib.request
 
@@ -252,7 +252,7 @@ def phase_attach(batch: Batch, member: Member) -> dict:
                       codes=[] if ok else ["ATTACHMENT_NOT_VERIFIED"])
 
 
-# --------------------------------------------------------------------------------------------------------------- CREDENTIAL
+# CREDENTIAL
 def phase_credential(batch: Batch, member: Member, *, broker_commands=None) -> dict:
     from modules import diagnostic_accounts as da
 
@@ -300,7 +300,7 @@ def phase_credential(batch: Batch, member: Member, *, broker_commands=None) -> d
                       verification=verification.as_dict())
 
 
-# --------------------------------------------------------------------------------------------------------------------- PATH
+# PATH
 def phase_path(batch: Batch, member: Member) -> dict:
     from ..management import paths
 
@@ -326,7 +326,7 @@ def phase_path(batch: Batch, member: Member) -> dict:
     return batch.mark(member.name, "PATH", "DONE", path=result.path.path_id, approval_state=result.path.approval_state)
 
 
-# ---------------------------------------------------------------------------------------------- the exception document
+# the exception document
 def exception_document(batch: Batch, *, minutes: int = 25, issued_at: datetime | None = None, grant: bool = True) -> dict:
     """The exact-target scope for the single bulk window.  Targets are only the PENDING records this batch created."""
     issued = issued_at or dj_timezone.now()
@@ -386,7 +386,7 @@ def admitted(row: dict) -> bool:
         and row["phases"].get("CREDENTIAL") == "DONE"
 
 
-# ----------------------------------------------------------------------------------------------------- IDENTITY + ACTIVATE
+# IDENTITY + ACTIVATE
 def activate(batch: Batch, member: Member) -> dict:
     from ..management import selector
 

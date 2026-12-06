@@ -88,7 +88,7 @@ def snapshot_context(text: str, platform: str) -> dict:
     return {"interfaces": interfaces, "bgp_processes": bgp, "ospf_processes": ospf, "protected_interfaces": protected}
 
 
-# --- direct CLI --------------------------------------------------------------------------------------------------------
+# direct CLI
 def parse_direct_cli(fragment: str, platform: str, snapshot_text: str) -> dict:
     """Normalize a small CLI fragment onto structured operations.  Nothing is sent anywhere; unrecognised text is rejected."""
     context = snapshot_context(snapshot_text, platform)
@@ -161,7 +161,7 @@ def parse_direct_cli(fragment: str, platform: str, snapshot_text: str) -> dict:
     return {"operations": operations, "rejected": rejected}
 
 
-# --- validation of one operation (pure; the authoritative semantic validation is the Phase-13 engine) --------------------
+# validation of one operation (pure; the authoritative semantic validation is the Phase-13 engine)
 def check_operation(op: dict, platform: str, context: dict) -> list[str]:
     problems = []
     key = op.get("op")
@@ -195,7 +195,7 @@ def check_operation(op: dict, platform: str, context: dict) -> list[str]:
     return problems
 
 
-# --- building the Change ---------------------------------------------------------------------------------------------
+# building the Change
 def _collect_ids(value, found: set) -> None:
     if isinstance(value, dict):
         if isinstance(value.get("id"), str):

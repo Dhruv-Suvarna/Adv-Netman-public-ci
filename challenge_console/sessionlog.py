@@ -57,7 +57,7 @@ class SessionLog:
                             "data": {"schema": SCHEMA, "app": APP_NAME, "version": VERSION, "session_id": self.session_id,
                                      "started_at": iso(self.started_at), **self.metadata}})
 
-    # --- producers (any thread) ---------------------------------------------------------------------------------------------
+    # producers (any thread)
     def append(self, event: Event) -> None:
         self.append_record(event.to_record())
 
@@ -68,7 +68,7 @@ class SessionLog:
             return
         self._queue.put(record)
 
-    # --- the writer thread ----------------------------------------------------------------------------------------------------
+    # the writer thread
     def _run(self) -> None:
         while True:
             item = self._queue.get()
@@ -111,7 +111,7 @@ class SessionLog:
             for barrier in barriers:
                 barrier.set()
 
-    # --- control ----------------------------------------------------------------------------------------------------------------
+    # control
     def flush(self, timeout: float = 5.0) -> bool:
         """Block until everything appended so far is on disk."""
         if not self._thread.is_alive():

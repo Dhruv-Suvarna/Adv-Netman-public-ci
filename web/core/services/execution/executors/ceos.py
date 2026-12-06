@@ -132,10 +132,10 @@ CONFIG_BLOCK_TYPES = frozenset({"acl", "acl_attachment", "dhcp_relay", "fhrp", "
                                 # a statement of the route-shield workflow (temporary cover / floating static routes): never
                                 # judged from the routing table, where a floating copy of an installed route is invisible
                                 "route_shield",
-                                # V2 Phase 5: a trusted-upstream isolation statement (ACL definition / attachment / OSPF passive
+                                # A trusted-upstream isolation statement (ACL definition / attachment / OSPF passive
                                 # interface), carrying its own exact inverse and presence paths like a route-shield statement
                                 "isolation",
-                                # V2 Phase 9: a DHCP relay option 82 statement, inverted against the relay's own pre-change read-back
+                                # A DHCP relay option 82 statement, inverted against the relay's own pre-change read-back
                                 "dhcp_relay_option82"})
 DECLARED_INVERSE_TYPES = frozenset({"route_shield", "isolation", "dhcp_relay_option82"})
 
@@ -265,7 +265,7 @@ def config_inverse(spec_lines, running_text: str) -> list[str] | None:
     return [line for block in reversed(undo) for line in block]   # dependants are removed before what they reference
 
 
-# V2 Phase 4 -- management VRF.  The VRF definition, VRF routes and VRF services are configuration blocks inverted against the
+# Management VRF.  The VRF definition, VRF routes and VRF services are configuration blocks inverted against the
 # captured running configuration (``management_inverse``: it also understands the nested ``management ssh / vrf X / no
 # shutdown`` sub-blocks, which ``config_inverse`` refuses); the interface binding is a snapshot type, because a VRF change
 # discards the interface's addresses and only the captured-section inverse restores them exactly.
@@ -443,7 +443,7 @@ class CeosExecutor(DeviceExecutor):
         self._config_applied: dict[str, str] = {}          # cfg_id -> configuration digest captured right before that apply
         self._config_found: dict[str, str] = {}            # cfg_id -> the (sanitized) configuration a modelled apply found
 
-    # -- session --------------------------------------------------------------------------------------------------------
+    # session
     def connect(self) -> None:
         self._conn = self._connection_factory(self._device)
 
@@ -667,7 +667,7 @@ class CeosExecutor(DeviceExecutor):
             return CompensationOutcome("COMPENSATION_FAILED", "STATE_NOT_RESTORED")
         return CompensationOutcome("COMPENSATED", detail={"action": "ORIGINAL_LINES_RESTORED", "commands": len(restore)})
 
-    # -- contract -------------------------------------------------------------------------------------------------------
+    # contract
     def assess(self, spec: ConfigletSpec) -> Assessment:
         if spec.origin == "REMOVAL":
             return self._assess_removal(spec)

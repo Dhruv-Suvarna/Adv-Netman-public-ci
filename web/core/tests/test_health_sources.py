@@ -94,7 +94,7 @@ class FleetQuickTests(SimpleTestCase):
             self.assertIsNotNone(fleet.get_fleet_health(snapshot=snap, now=h.NOW))
 
 
-# --- real-format samples (trimmed from output captured read-only on the live cEOS / FRR devices) ----------------------
+# real-format samples (trimmed from output captured read-only on the live cEOS / FRR devices)
 EOS_INTERFACES = '{"interfaces": {"Ethernet2": {"name": "Ethernet2", "interfaceStatus": "connected", "lineProtocolStatus": "up"}, "Ethernet3": {"interfaceStatus": "disabled", "lineProtocolStatus": "down"}}}'
 FRR_OSPF = '{"neighbors": {"192.168.255.1": [{"priority": 1, "nbrState": "Full\\/DR", "ifaceName": "Vlan101:192.168.100.1"}]}}'
 FRR_OSPF6 = '{"neighbors": [{"neighborId": "192.168.255.1", "state": "Full", "interfaceName": "Vlan101"}]}'

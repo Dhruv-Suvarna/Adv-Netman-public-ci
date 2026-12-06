@@ -61,7 +61,7 @@ class FakeHost:
                        for family in (config["ipv4"], config["ipv6"])]
         self.egress = [a.replace("/24", "/64") if a and ":" in a else a for a in self.egress if a] or ["10.224.76.50/22"]
 
-    # -- documents --------------------------------------------------------------------------------------------------
+    # documents
     def sets(self):
         cfg = self.cfg
         if cfg["kind"] == "diagnostic":
@@ -88,7 +88,7 @@ class FakeHost:
     def addr_doc(name, addresses):
         return {"ifname": name, "addr_info": [{"local": a.split("/")[0], "prefixlen": int(a.split("/")[1])} for a in sorted(addresses)]}
 
-    # -- the command boundary ---------------------------------------------------------------------------------------
+    # the command boundary
     def __call__(self, argv, *, capture=False, check=True, stdin=None):
         argv = list(argv)
         self.calls.append(argv)
@@ -236,7 +236,7 @@ class Harness(SimpleTestCase):
         return json.loads(self.state_path.read_text())
 
 
-# ======================================================================================================== pure helpers
+# pure helpers
 class PrimitiveTests(SimpleTestCase):
     def test_sha256_returns_the_hex_digest(self):
         self.assertEqual(na.sha256(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
@@ -414,7 +414,7 @@ class RootOwnedFileTests(SimpleTestCase):
             na.verify_resolver_root_receipt(na.PRODUCTION_NETNS_ETC, "CHG-NOT-THE-APPROVED-CHANGE")
 
 
-# =================================================================================================== configuration
+# configuration
 class ConfigurationTests(Harness):
     def test_parse_config_returns_reviewed_keys(self):
         values = na.parse_config(self.env, test_mode=True)
@@ -477,7 +477,7 @@ class ConfigurationTests(Harness):
                 na.normalized_config(path, kind, test_mode=True)
 
 
-# ======================================================================================================== state & receipts
+# state & receipts
 class StateTests(Harness):
     def test_new_state_read_state_and_persist_roundtrip(self):
         state = na.new_state(self.config, "policy", generation="a" * 32, status="activating")
@@ -559,7 +559,7 @@ class StateTests(Harness):
         self.assertEqual(na.resolver_content({"dns_servers": []}), b"")
 
 
-# =========================================================================================================== host policy
+# host policy
 class HostPolicyTests(Harness):
     def test_host_policy_and_route_commands_return_the_exact_diagnostic_policy(self):
         policy = na.host_policy(self.config, "a" * 32)
@@ -592,7 +592,7 @@ class HostPolicyTests(Harness):
                 na.host_sysctl(self.config, "net.ipv4.ip_forward")
 
 
-# ====================================================================================================== lifecycle
+# lifecycle
 class LifecycleTests(Harness):
     def test_preflight_returns_a_read_only_report(self):
         report = na.preflight(self.config, self.state_path, self.netns_etc)

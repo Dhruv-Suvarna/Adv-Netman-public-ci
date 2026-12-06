@@ -52,7 +52,7 @@ def get_run(soak_id: str):
     return models.ProbationSoakRun.objects.select_related("bundle__change", "bundle__source_uat").filter(pk=pk).first() if pk else None
 
 
-# --- audit + best-effort notifications -----------------------------------------------------------------------------------------
+# audit + best-effort notifications
 def audit_event(event_type: str, run, *, actor: str, summary: str, extra: dict | None = None) -> None:
     models.AuditEvent.objects.create(
         event_type=event_type, change=run.bundle.change, object_type="ProbationSoakRun", object_id=run.soak_id, actor=actor,
@@ -92,7 +92,7 @@ def note_for(run, event_type: str, severity: str, title: str, message: str, suff
                 {"soak_id": run.soak_id, "bundle_id": run.bundle.bundle_id, **metadata})
 
 
-# --- start ----------------------------------------------------------------------------------------------------------------------
+# start
 @dataclass
 class StartResult:
     run: object | None
@@ -164,7 +164,7 @@ def start_soak(bundle, *, actor: str, now: datetime | None = None, session_facto
     return StartResult(run, created=True)
 
 
-# --- finalisation (always inside the caller's transaction, on a row locked by the caller) -----------------------------------------
+# finalisation (always inside the caller's transaction, on a row locked by the caller)
 _OUTCOMES = {
     (State.COMPLETED, Result.PASS): (models.AuditEventType.PROBATION_SOAK_READY, Notif.EventType.SOAK_COMPLETE, Notif.Severity.SUCCESS, "ready"),
     (State.COMPLETED, Result.FAIL): (models.AuditEventType.PROBATION_SOAK_FAILED, Notif.EventType.SOAK_REGRESSION, Notif.Severity.ERROR, "failed"),
@@ -194,7 +194,7 @@ def finalize(run, policy: SoakPolicy, facts, verdict, now: datetime, *, actor: s
         notes.append(note_for(run, notification, severity, title, message, suffix, reason=verdict.reason, result=verdict.result or verdict.state))
 
 
-# --- cancel ---------------------------------------------------------------------------------------------------------------------
+# cancel
 @dataclass
 class CancelResult:
     run: object
@@ -218,7 +218,7 @@ def cancel_soak(run, *, actor: str, now: datetime | None = None) -> CancelResult
     return CancelResult(locked, cancelled=True)
 
 
-# --- the collector --------------------------------------------------------------------------------------------------------------
+# the collector
 @dataclass
 class RunReport:
     soak_id: str
@@ -301,7 +301,7 @@ def run_tick(*, now: datetime | None = None, snapshot=None, session_factory=None
     return report
 
 
-# --- read models for the pages ---------------------------------------------------------------------------------------------------
+# read models for the pages
 def progress(run, *, now: datetime | None = None) -> dict:
     """Server-side progress of a run (the page never counts down on its own clock).  Read-only."""
     now = now or timezone.now()

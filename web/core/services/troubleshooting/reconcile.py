@@ -213,7 +213,7 @@ def reconcile(case_id: str, *, apply: bool = False, cause_case: str = "", note: 
     return v
 
 
-# ------------------------------------------------------------------------------------------------ stalled operator/AI cases
+# stalled operator/AI cases
 STALE_SCHEMA = "nmas.troubleshooting.stale-case-reconciliation/1"
 STALE_STATES = ("OPEN", "TESTING", "AI_INVESTIGATING")             # never REMEDIATING / VERIFYING: those carry live work
 EXPIRABLE_PLAN_STATES = ("PROPOSED", "RISK_ASSESSED", "DRY_RUN_PASS")            # never authorized: expired with the case
@@ -371,7 +371,7 @@ def _note(case, actor_name: str, v: Verdict, note: str, now):
     return ev
 
 
-# ----------------------------------------------------------------------------------------- execution outcome amendment
+# execution outcome amendment
 AMEND_SCHEMA = "nmas.troubleshooting.execution-amendment/1"
 
 

@@ -155,7 +155,7 @@ class ImpactExpansionTests(SimpleTestCase):
             ({"execution"}, {"bundles"}, {"planning", "validation", "models_schema"}),
             ({"raw_configlets"}, {"bundles", "execution"}, {"models_schema", "device_builder"}),
             ({"models_schema"}, {"bundles"}, {"topology", "nsot"}),
-            # Phase 23: the provider reaches every device-session consumer; the
+            # The provider reaches every device-session consumer; the
             # Django rotation/2FA layer reaches none of them.
             ({"device_secrets"}, {"credentials", "execution", "health", "nsot"}, {"models_schema", "topology"}),
             ({"credentials"}, set(), {"execution", "health", "nsot", "device_secrets"}),

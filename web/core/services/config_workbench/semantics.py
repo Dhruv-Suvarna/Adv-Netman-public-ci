@@ -26,7 +26,7 @@ MANAGEMENT_INTERFACES = frozenset({"vlan200"})
 MANAGEMENT_VLANS = frozenset({1, 200})
 MANAGEMENT_NETWORKS = (ipaddress.ip_network("192.168.200.0/24"), ipaddress.ip_network("2001:db8:200::/64"))
 ALL_VLANS = "vlan:*"
-ANY_ACL = "acl:*"      # a redacted ``snmp-server community`` line may name an ACL we cannot see
+ANY_ACL = "acl:*"      # a redacted ``snmp-server community`` line may name an unseen ACL
 
 # Removability reasons (stable codes shown to the operator)
 PROTECTED_MANAGEMENT = "PROTECTED_MANAGEMENT_PLANE"
@@ -156,7 +156,6 @@ class ConfigModel:
         return found
 
 
-# --------------------------------------------------------------------------------------------------------------------
 _IFACE = re.compile(r"^interface (\S+)$")
 _VLAN = re.compile(r"^vlan ([\d,\-]+)$")
 _ROUTE = re.compile(r"^(ip|ipv6) route (\S+)(?: (\S+))?")
@@ -216,7 +215,7 @@ class _Builder:
         self.owner: dict[int, str] = {}
         self.named: dict[str, set[str]] = {"acl": set(), "route_map": set(), "prefix_list": set(), "pbr_policy": set(), "pbr_class": set()}
 
-    # -- registration -----------------------------------------------------------------------------------------------
+    # registration
     def add(self, obj: ConfigObject) -> ConfigObject:
         if obj.id in self.objects:  # duplicate identity (e.g. a repeated stanza): keep the first, fold the lines in
             existing = self.objects[obj.id]
@@ -253,7 +252,7 @@ class _Builder:
         obj.lines = sorted(set(obj.lines) | set(self.objects[member_id].lines))
         self.named.setdefault(kind, set()).add(name)
 
-    # -- top level --------------------------------------------------------------------------------------------------
+    # top level
     def build(self) -> ConfigModel:
         for root in self.tree.roots:
             self.top(root)
@@ -360,7 +359,7 @@ class _Builder:
         for child in node.descendants():
             self.attribute(child, f"unmanaged:{node.number}", removable=False, reason=UNMANAGED)
 
-    # -- interfaces -------------------------------------------------------------------------------------------------
+    # interfaces
     def interface(self, node: Node, name: str) -> None:
         lower = name.lower()
         svi = re.fullmatch(r"vlan(\d+)", lower)
@@ -473,7 +472,7 @@ class _Builder:
                                      operation=operation, removable=removable, reason=reason,
                                      removal_lines=_child_removal(child, statement)))
 
-    # -- routing ----------------------------------------------------------------------------------------------------
+    # routing
     def router_simple(self, node: Node, kind: str, oid: str, label: str) -> None:
         proc = self.add(ConfigObject(id=oid, kind=kind, label=label, node=node, lines=node.span(), removal_lines=[f"no {node.stripped}"]))
         self.router_children(node, proc)
@@ -581,7 +580,7 @@ class _Builder:
             refs.add(f"nat_pool:{m.group(1)}")
         return refs
 
-    # -- ACL / PBR --------------------------------------------------------------------------------------------------
+    # ACL / PBR
     def acl(self, node: Node, name: str, family: str, *, standard: bool) -> None:
         header = f"no {family} access-list {'standard ' if standard else ''}{name}"
         acl = self.add(ConfigObject(id=f"acl:{name}", kind="acl", label=f"ACL {name}", node=node, lines=node.span(), removal_lines=[header]))
@@ -627,7 +626,7 @@ class _Builder:
                     obj.protected, obj.removable, obj.reason = True, False, PROTECTED_MANAGEMENT
                     break
 
-    # -- references from unmanaged / generic lines ------------------------------------------------------------------
+    # references from unmanaged / generic lines
     def scan_named_references(self) -> None:
         """A named ACL / route-map / prefix-list mentioned anywhere else (SNMP, management APIs, NAT ...) is referenced.
 

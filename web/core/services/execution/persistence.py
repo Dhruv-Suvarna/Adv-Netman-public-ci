@@ -31,11 +31,11 @@ def _safe(value, context):
     return secret_policy.assert_no_secret_shaped_keys(value, context=context)
 
 
-# --- results -------------------------------------------------------------------------------------------------------------
+# results
 def start_result(run, spec, phase: str, *, previous_state: dict | None = None, now: datetime | None = None):
     now = now or timezone.now()
     facts = dict(previous_state or {})
-    if spec.origin == "RAW":  # Phase 18: the history references the EXACT pinned revision, whatever the executor recorded
+    if spec.origin == "RAW":  # The history references the EXACT pinned revision, whatever the executor recorded
         facts["raw"] = dict(spec.raw or {})
     return models.ConfigletExecutionResult.objects.create(
         run=run, configlet_id=spec.pk, cfg_id=spec.cfg_id, sequence=spec.sequence, device=spec.device, object_type=spec.object_type,
@@ -78,7 +78,7 @@ def add_not_attempted(run, specs, *, now: datetime | None = None) -> None:
         )
 
 
-# --- run finalisation ------------------------------------------------------------------------------------------------------
+# run finalisation
 def _audit_metadata(run, outcome: str, report: dict) -> dict:
     state = report.get("state") or {}
     return {
@@ -151,7 +151,7 @@ def record_blocked(change, plan, *, precheck_run, mode: str, actor: str, blocker
     return run
 
 
-# --- notifications (persist first, Slack second; a failure here never corrupts the run) -----------------------------------
+# notifications (persist first, Slack second; a failure here never corrupts the run)
 _NOTIFICATION = {
     Outcome.SUCCEEDED: ("DEPLOYMENT_SUCCEEDED", "SUCCESS"),
     Outcome.UAT_SCOPE_APPLIED: ("UAT_PARTIAL", "INFO"),
@@ -195,7 +195,7 @@ def notify_outcome(run, notifier=None) -> bool:
         return False
 
 
-# --- reads ---------------------------------------------------------------------------------------------------------------
+# reads
 def get_run(change, run_id):
     import uuid
 

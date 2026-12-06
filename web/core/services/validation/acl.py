@@ -124,7 +124,7 @@ def evaluate(acl: dict, flow: dict) -> dict:
     return {"verdict": IMPLICIT_DENY, "entry": None, "reason": "no explicit entry matched; the implicit end-of-list deny applies"}
 
 
-# --- shadowed entries -------------------------------------------------------------
+# shadowed entries
 
 def _addr_covers(a_type, a_val, b_type, b_val) -> bool:
     if a_type == "ANY":
@@ -183,7 +183,7 @@ def _shadowed(ctx) -> None:
                         remediation="Reorder or remove the unreachable entry.")
 
 
-# --- required flows ---------------------------------------------------------------------
+# required flows
 
 def _flow(name, purpose, direction, proto, family, *, src=None, dst=None, sport=None, dport=None):
     return {"name": name, "purpose": purpose, "direction": direction, "proto": proto, "family": family,

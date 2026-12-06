@@ -127,7 +127,6 @@ class Run(P56.Harness):
         assert planned.ok and planned.change is not None, planned.codes
         return planned
 
-    # =========================================================================================================================
     def stage_o82_gate(self):
         from core.services.ztp import relay_option82
 

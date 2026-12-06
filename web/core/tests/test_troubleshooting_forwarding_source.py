@@ -45,7 +45,7 @@ OWNERS_V4 = {"10.1.1.1": "r1", "10.0.12.1": "r1", "10.0.12.2": "r2", "10.0.13.1"
 OWNERS_V6 = {"fd00:1::1": "r1", "fd00:12::1": "r1", "fd00:12::2": "r2", "fd00:2::1": "r2"}
 
 
-# ------------------------------------------------------------------------------------------------------------ document builders
+# document builders
 def eos_routes(routes, vrf="default", **extra):
     """routes: {prefix: (type, [(nexthop|None, iface)])}"""
     body = {}
@@ -72,7 +72,7 @@ def linux_neigh(*entries):
     return json.dumps([({"dst": a, "dev": "eth0", "state": [st]} | ({"lladdr": mac} if mac else {})) for a, mac, st in entries])
 
 
-# --------------------------------------------------------------------------------------------------------------- IPv4 lab
+# IPv4 lab
 def v4_lab():
     out = {
         "r1": {V4_ROUTE: eos_routes({"10.1.1.0/24": ("connected", [(None, "Ethernet1")]), "10.2.2.0/24": ("OSPF", [("10.0.12.2", "Ethernet2")])}), V4_ARP: eos_arp()},
@@ -161,7 +161,7 @@ def norm_nbrs(raw, platform="ceos", version="4.36.2F", family=None):
     return nz.normalize_neighbor_table(raw, platform=platform, os_version=version, device="r1", evidence=EV, family=family, now=T0, observed_at=T0)
 
 
-# ------------------------------------------------------------------------------------------------------------------ unit
+# unit
 class UnitParserTests(SimpleTestCase):
     def test_FWSRC_001_eos_rib_vrf_af_nexthops_and_provenance(self):
         res = norm_routes(eos_routes({"10.2.2.0/24": ("OSPF", [("10.0.12.2", "Et2"), ("10.0.13.3", "Ethernet3")]), "10.1.1.0/24": ("connected", [(None, "Ethernet1")])}), family="ipv4")
@@ -302,7 +302,7 @@ class LookupTests(SimpleTestCase):
         self.assertFalse(fw.is_supported("ceos", "4.20.0F"))
 
 
-# ------------------------------------------------------------------------------------------------------- runtime + runbook
+# runtime + runbook
 class RuntimeToRb02Tests(TestCase):
     def test_FWSRC_011_healthy_v4_pass_with_provenance_and_explicit_fib_gap(self):
         case, res, tr = run("fw11", v4_lab())

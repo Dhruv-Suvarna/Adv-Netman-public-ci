@@ -80,7 +80,7 @@ class DeploymentTemplateTests(SimpleTestCase):
                                 cwd=Path(settings.BASE_DIR), env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    # --- V2 Phase 5C: the probation soak collector scheduler -------------------------------------------------------------------
+    # the probation soak collector scheduler
     def test_soak_tick_service_runs_the_collector_in_the_deployment_checkout(self):
         unit = self.read("systemd/nmas-probation-soak-tick.service")
         self.assertIn("Type=oneshot", unit)
@@ -134,7 +134,7 @@ class DeploymentTemplateTests(SimpleTestCase):
             verify = subprocess.run(["systemd-analyze", "verify", str(Path(out) / "nmas-probation-soak-tick.timer")], capture_output=True, text=True, timeout=30)
             self.assertEqual(verify.returncode, 0, verify.stderr)
 
-    # --- V2 Phase 5B: the traffic runner ----------------------------------------------------------------------------------------
+    # the traffic runner
     def test_the_web_unit_keeps_its_hardening_and_gains_nothing_for_traffic(self):
         unit = self.read("systemd/nmas-web.service")
         for line in ("NoNewPrivileges=true", "PrivateTmp=true", "ProtectSystem=full", "UMask=0027"):

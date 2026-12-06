@@ -87,7 +87,7 @@ class ProbeContext:
     trace_method: str = "tcp"
     max_hops: int = 16
     max_hops_cap: int = 30
-    # --- size-dependent (PMTU) probes: every field is an explicit, bounded scope; the case authorization must additionally list "pmtu_probe" in ``operations``
+    # size-dependent (PMTU) probes: every field is an explicit, bounded scope; the case authorization must additionally list "pmtu_probe" in ``operations``
     pmtu_protocol: str = "icmp"                # protocol of the requested ladder; must be in ``pmtu_protocols``
     pmtu_protocols: tuple = ()                 # authorized probe protocols (subset of PMTU_PROTOCOLS); EMPTY => size probes are not requested at all (explicit opt-in)
     pmtu_families: tuple = ("ipv4", "ipv6")    # authorized address families
@@ -210,7 +210,7 @@ def served_keys(requests: Iterable[col.ProbeRequest]) -> set[str]:
     return {r.engine_key() for r in requests}
 
 
-# ------------------------------------------------------------------------------------------------------------------ response parsing
+# response parsing
 class ProbeBad(ValueError):
     pass
 

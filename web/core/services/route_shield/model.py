@@ -96,7 +96,7 @@ class Transition:
             if any(sum(1 for p in protected if p.subnet_of(n)) < 1 for n in shield):
                 raise ShieldError(f"{self.key}: a cover contains nothing that is protected.")
 
-    # -- what the executor is asked to do ---------------------------------------------------------------------------
+    # what the executor is asked to do
     def shield_lines(self) -> tuple[str, ...]:
         return tuple(f"ipv6 route {prefix} {self.shield_next_hop}" for prefix in self.shield_prefixes)
 
@@ -123,7 +123,7 @@ class Transition:
         return self._spec(90, "shield-remove", [f"no {line}" for line in lines],
                           removal={"item": "temporary route shield", "absent_paths": list(lines), "restorable": True, "restore_lines": list(lines)})
 
-    # -- what must be observed --------------------------------------------------------------------------------------
+    # what must be observed
     def _need(self, stage: str, kind: str, label: str, **expected) -> Requirement:
         return Requirement(cfg_id=f"RS-{self.key}-{stage}", device=self.device, kind=kind, label=f"{self.device} {label}",
                            expected=expected, check_types=expand(kind, expected))

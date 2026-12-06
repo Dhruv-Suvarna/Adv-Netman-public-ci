@@ -30,7 +30,7 @@ FLEET_CEOS = ("R2", "S1", "S2", "S3", "S4", "mgmt_swt")
 FLEET_IDENTITY = "admin"
 
 
-# --------------------------------------------------------------------------- evidence
+# evidence
 class PilotEvidence:
     """Append-only pilot evidence.  Refuses to persist anything containing a known secret."""
 
@@ -68,7 +68,7 @@ class PilotEvidence:
         return None
 
 
-# --------------------------------------------------------------------------- dependencies
+# dependencies
 def _read_tty_line(prompt: str, *, device: str = "/dev/tty") -> str:
     # Separate read/write handles: a terminal is not seekable, so a text-mode
     # "r+" open raises io.UnsupportedOperation (an OSError) on a real TTY.
@@ -285,7 +285,7 @@ def dependencies_for(target: p.CeosMfaTarget) -> PilotDependencies:
     )
 
 
-# --------------------------------------------------------------------------- runner
+# runner
 class R1PilotRunner:
     """Backward-compatible name for the device-aware cEOS MFA rollout runner."""
 
@@ -296,7 +296,7 @@ class R1PilotRunner:
         self.device = self.target.device
         self._shape_values: set[str] = set()  # real values read ONLY to shape canaries (memory only)
 
-    # ---- shared helpers
+    # shared helpers
     @property
     def t(self) -> p.EosCliTransport:
         return self.deps.transport
@@ -422,7 +422,7 @@ class R1PilotRunner:
                 summary[category] = summary.get(category, False) or leaked
         return summary
 
-    # ---- validate (non-persistent parser validation with canaries)
+    # validate (non-persistent parser validation with canaries)
     def validate(self) -> dict:
         self._require_device()
         _, before, sessions = self._state()
@@ -497,7 +497,7 @@ class R1PilotRunner:
         self._record("validate", ok=result["PASS"], known=known, **result)
         return result
 
-    # ---- precheck (read-only closure immediately before first mutation)
+    # precheck (read-only closure immediately before first mutation)
     def precheck(self) -> dict:
         self._require_device()
         config, digest, sessions = self._state()
@@ -543,7 +543,7 @@ class R1PilotRunner:
         self._record("precheck", ok=result["PASS"], **result)
         return result
 
-    # ---- status (read-only)
+    # status (read-only)
     def status(self) -> dict:
         self._require_device()
         config, digest, sessions = self._state()
@@ -579,7 +579,7 @@ class R1PilotRunner:
                 "last_verified_at": policy.last_verified_at.isoformat() if policy.last_verified_at else None,
                 "last_verification_result": policy.last_verification_result}
 
-    # ---- checkpoint
+    # checkpoint
     def checkpoint(self, name: str) -> dict:
         self._require_device()
         if name not in self.target.checkpoints:
@@ -609,7 +609,7 @@ class R1PilotRunner:
                             file_sha256=(digests or {}).get("sha256"), file_md5=(digests or {}).get("md5"),
                             running_sha256=digest, file_matches_running=bool(ok), copy_errors=copied.errors)
 
-    # ---- stage 1
+    # stage 1
     def stage1(self) -> dict:
         self._require_device()
         self._require_approval()
@@ -654,7 +654,7 @@ class R1PilotRunner:
         return self._record("stage1-cleanup", ok=removed and committed is not None, running_digest_after=digest,
                             accounts_removed=removed, back_to_original=digest == self._expected_original_digest())
 
-    # ---- verification contract
+    # verification contract
     def verify(self, phase: str) -> dict:
         self._require_device()
         if phase not in ("post-stage1", "post-stage2"):
@@ -719,7 +719,7 @@ class R1PilotRunner:
         self._record(f"verify:{phase}", ok=passed, known=known, checks=checks, detail=detail)
         return {"phase": phase, "PASS": passed, "checks": checks, "detail": detail}
 
-    # ---- verify-positive (routine: ONE human attempt, no deliberate failure, no policy change)
+    # verify-positive (routine: ONE human attempt, no deliberate failure, no policy change)
     def _positive_guards(self) -> tuple[p.GateReport, dict | None, dict | None, int | None]:
         guards = p.GateReport()
         healthy, problems = self.deps.infrastructure()
@@ -797,7 +797,7 @@ class R1PilotRunner:
         return {"PASS": ok, "result": result, "reason": reason, "attempts": 1, "ssh": ssh, "radius_delta": delta,
                 "privacyidea_rows": rows, "token_after": record["token_after"], "policy_changed": False}
 
-    # ---- record-verification (R1 policy metadata from recorded evidence; no device change)
+    # record-verification (R1 policy metadata from recorded evidence; no device change)
     def record_verification(self) -> dict:
         self._require_device()
         self._require_approval()
@@ -859,7 +859,7 @@ class R1PilotRunner:
                                 verification_evidence_id=evidence_id, confirm_evidence_id=confirm_entry[0],
                                 verified_at=verified_at.isoformat(), running_digest=digest, gates_passed=gates.passed)
 
-    # ---- stage 2 (atomic, commit timer)
+    # stage 2 (atomic, commit timer)
     def stage2(self) -> dict:
         self._require_device()
         self._require_approval()
@@ -892,7 +892,7 @@ class R1PilotRunner:
         return {"stage2": record, "timer": self.status()["timer"],
                 "next": "Run `verify-logins --phase post-stage2`; confirm only if every check passes, otherwise let the timer expire."}
 
-    # ---- confirm
+    # confirm
     def confirm(self) -> dict:
         self._require_device()
         self._require_approval()
@@ -915,7 +915,7 @@ class R1PilotRunner:
         return self._record("confirm", ok=ok, running_digest_after=digest, errors=result.errors,
                             session_state=(sessions.get(self.target.stage2_session) or {}).get("state"))
 
-    # ---- persist (only after a confirmed timer and passing verification)
+    # persist (only after a confirmed timer and passing verification)
     def persist(self) -> dict:
         self._require_device()
         self._require_approval()
@@ -942,7 +942,7 @@ class R1PilotRunner:
                             startup_matches_running=p._normalized_config(startup) == p._normalized_config(after_config),
                             errors=result.errors)
 
-    # ---- reconcile (an already-active device lacks an allowlisted reviewed line; commit timer + human proof + persist)
+    # reconcile (an already-active device lacks an allowlisted reviewed line; commit timer + human proof + persist)
     def _grant(self, step: str, lines) -> dict:
         """Admit ``step`` under the delegated grant (recorded either way) or raise PilotError; {} in phrase mode."""
         if not self.deps.grant:
@@ -1125,7 +1125,7 @@ class R1PilotRunner:
                     "startup_candidate": f"flash:{candidate_name}", "unsaved_drift_kept": expected_drift,
                     "copy_errors": copied.errors}
 
-    # ---- replace (restore a checkpoint)
+    # replace (restore a checkpoint)
     def replace(self, name: str) -> dict:
         self._require_device()
         if name not in self.target.checkpoints:

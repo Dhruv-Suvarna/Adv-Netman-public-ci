@@ -148,7 +148,7 @@ def evaluate(policy: SoakPolicy, started_at: datetime, required_end_at: datetime
     return Verdict(state.COMPLETED, models.SoakResult.PASS, TECHNICAL_PASS, stats=stats)
 
 
-# --- the canonical final evidence summary and its digest ----------------------------------------------------------------------
+# the canonical final evidence summary and its digest
 def samples_digest(facts) -> str:
     """SHA-256 over the ordered core facts of every sample: binds the summary to the persisted sample rows without copying them."""
     # a drift marker is appended ONLY to a drifted sample's row, so every digest computed before V2 Phase 5C still reproduces

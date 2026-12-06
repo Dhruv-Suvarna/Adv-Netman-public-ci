@@ -68,7 +68,7 @@ class _Refused(Exception):
         self.blockers = blockers
 
 
-# --- ordering -------------------------------------------------------------------------------------------------------------------
+# ordering
 def natural_key(name: str) -> tuple:
     """``S1`` < ``S3`` < ``S10``: digit runs compare numerically, letters case-insensitively."""
     return tuple((0, int(part), "") if part.isdigit() else (1, 0, part.lower()) for part in re.findall(r"\d+|\D+", str(name or "")))
@@ -98,7 +98,7 @@ def approved_paths(device):
     return [p for p in live_paths(device) if p.approval_state == Approval.APPROVED]
 
 
-# --- evidence helpers -----------------------------------------------------------------------------------------------------------
+# evidence helpers
 def _audit(action: str, outcome: str, *, actor: str, object_type: str, object_id: str, summary: str, metadata: dict | None = None):
     from .. import secret_policy
 
@@ -121,7 +121,7 @@ def _refuse_attachment(action, blockers, *, actor, object_id="NMA-NEW"):
     return Result(False, action, list(blockers))
 
 
-# --- NMAS-side attachments ------------------------------------------------------------------------------------------------------
+# NMAS-side attachments
 def register_nmas_attachment(*, name: str, host_interface: str, upstream_device: str, source_address: str, network: str,
                              failure_domain: str = "", upstream_interface: str = "", actor: str) -> Result:
     """Record where the NMAS host is attached (PENDING).  Pure expectation: the host is never reconfigured."""
@@ -242,7 +242,7 @@ def record_nmas_observation(attachment, observation: dict, *, actor: str) -> Res
     return Result(True, action, attachment=locked)
 
 
-# --- path registration ----------------------------------------------------------------------------------------------------------
+# path registration
 def _device_scope_problems(device) -> list[dict]:
     if device.is_terminal:
         return [codes.blocker("DEVICE_TERMINAL", state=device.lifecycle_state)]
@@ -557,7 +557,7 @@ def revoke_path(path, *, actor: str, reason: str, acknowledge_active: bool = Fal
     return Result(True, action, path=locked, event=event)
 
 
-# --- L1 topology ----------------------------------------------------------------------------------------------------------------
+# L1 topology
 def _management_vlan_edges(device_name: str) -> list:
     """Approved + trust-verified MANAGEMENT attachments of ``device_name`` that carry the management VLAN (or are untagged
     access ports in it)."""

@@ -107,7 +107,7 @@ def netbox_conflicts(ctx, ip, *, device: str, interface_name: str, shared_ok: bo
     return conflicts
 
 
-# --- checks -----------------------------------------------------------------
+# checks
 
 def _invalid_addresses(ctx) -> None:
     for item in ctx.model.invalid_addresses:

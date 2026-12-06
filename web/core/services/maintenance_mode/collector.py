@@ -180,7 +180,7 @@ def _host_facts(sources: Sources) -> dict:
     return facts
 
 
-# --------------------------------------------------------------------------------------------------------------- provenance
+# provenance
 HOST_SOURCE = "HOST_COUNTERS"                # /proc/net counters of the client host itself, read twice (docker exec, read-only)
 PROVENANCE_GROUPS = ("interfaces", "addresses", "virtual_addresses", "routes", "ospf", "isis", "bgp", "rip_neighbors", "config_paths")
 

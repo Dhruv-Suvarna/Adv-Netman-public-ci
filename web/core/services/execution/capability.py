@@ -41,7 +41,7 @@ from .codes import Capability
 CEOS_APPLY = frozenset({
     "interface", "address", "static_route", "routing_rip", "routing_ospf", "routing_isis", "routing_bgp", "routing_binding",
     "bgp_neighbor", "bgp_neighbor_af", "bgp_network", "fhrp", "dhcp_relay", "acl", "acl_attachment",
-    "raw_configlet",  # Phase 18: the verified, pinned statements through the SAME Netmiko config-mode path (Partial (UAT) only)
+    "raw_configlet",  # The verified, pinned statements through the SAME Netmiko config-mode path (Partial (UAT) only)
     # Remove Configuration: parser-validated removal forms through the same config-mode path; verified by running-config read-back
     "config_removal", "config_removal_detach", "config_removal_delete",
     # V2 Phase 4 management VRF -- listed, but gated by recorded live evidence (``management_gate``)

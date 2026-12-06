@@ -33,7 +33,7 @@ from .schema import ParsedConfig, UnmanagedBlock
 
 IMPORT_SCHEMA_VERSION = 2
 
-# Phase 20.5: SR Linix, IOS XR, and SONiC have no deployed node in this lab, so
+# SR Linix, IOS XR, and SONiC have no deployed node in this lab, so
 # there is no live capture transport for them (see `capture.SECTIONS`) -- but
 # that is a LIVE VERIFICATION limitation, not a software-implementation
 # limitation. `import_from_fixture` below runs the exact same canonical-apply
@@ -519,7 +519,7 @@ def _apply_management(*, revision, parsed: ParsedConfig, interface_ids: dict, ma
             attempt(label, record["lines"], category, lambda r=record, m=make: m(r, vrf_ids.get(r["vrf"], "")))
 
 
-# V2 Phase 3: the ONE canonical apply pipeline, public for the template clone (core.services.config_templates).
+# The ONE canonical apply pipeline, public for the template clone (core.services.config_templates).
 apply_parsed_config = _apply_parsed_config
 
 

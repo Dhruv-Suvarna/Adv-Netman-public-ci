@@ -68,7 +68,7 @@ class DirectCallTracer:
         self._installed = False
         self.events = 0
 
-    # -- classification ------------------------------------------------------------------------
+    # classification
     def _kind_of_file(self, filename: str) -> str:
         kind = self._file_kind.get(filename)
         if kind is None:
@@ -126,7 +126,7 @@ class DirectCallTracer:
             caller, steps = caller.f_back, steps + 1
         return False
 
-    # -- sys.monitoring callbacks --------------------------------------------------------------
+    # sys.monitoring callbacks
     def _on_start(self, code, _offset):
         symbol = self._symbol_of(code)
         if symbol is None:
@@ -152,7 +152,7 @@ class DirectCallTracer:
             counts[3 if self._negative_context() else 1] += 1
         return None
 
-    # -- intent: what the test (or the active sub-test) says it proves ---------------------------
+    # intent: what the test (or the active sub-test) says it proves
     def intent_of(self, text: str) -> str:
         words = set(_WORD_RE.findall(text.lower().replace("_", " ")))
         negative, positive = bool(words & self.negative_words), bool(words & self.positive_words)
@@ -212,7 +212,7 @@ class DirectCallTracer:
         unittest.TestCase.subTest = self._original_subtest
         self._installed = False
 
-    # -- test lifecycle (called by the unittest result hooks) ----------------------------------
+    # test lifecycle (called by the unittest result hooks)
     def test_id(self, test) -> str:
         raw = test.id()
         # a test module that puts the repository root on sys.path makes later modules discoverable as ``web.core.tests...``

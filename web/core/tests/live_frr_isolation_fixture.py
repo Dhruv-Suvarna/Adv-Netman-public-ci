@@ -67,7 +67,7 @@ PORTS = {"A": {"device": "R6FX", "interface": "eth4", "probe": "dev", "v4": "10.
 DEV_RID = "10.254.255.6"
 
 
-# --- fixture plumbing ----------------------------------------------------------------------------------------------------------
+# fixture plumbing
 def dx(node: str, *argv, timeout=60) -> subprocess.CompletedProcess:
     return subprocess.run(["docker", "exec", f"{P}-{node}", *argv], capture_output=True, text=True, timeout=timeout, check=False)
 
@@ -228,7 +228,7 @@ class Harness:
                           side_effect=lambda reference, path=None: real_loader(reference, path=store)).start()
         self.last_flows: list = []
 
-    # -- lookups ------------------------------------------------------------------------------------------------------------
+    # lookups
     @staticmethod
     def device(name):
         return models.ManagedDevice.objects.filter(name=name).exclude(lifecycle_state__in=tuple(models.DEVICE_LIFECYCLE_TERMINAL)).first()
@@ -251,7 +251,7 @@ class Harness:
         assert base.executor_factory is FrrIsolationExecutor
         return base
 
-    # -- traffic (fixture vantage points; never an NMAS path) -------------------------------------------------------------------
+    # traffic (fixture vantage points; never an NMAS path)
     def flows(self, port: str = "A") -> list[dict]:
         spec = PORTS[port]
         probe, v4, v6, gw = spec["probe"], spec["v4"], spec["v6"], spec["gw"]
@@ -311,7 +311,6 @@ class Harness:
                 "core_route_to_device_loopback": dx("core", "ip", "route", "show", f"{DEV_RID}/32").stdout.strip(),
                 "probe_on_port": [line for line in ospf_neighbors().splitlines() if port_if in line]}
 
-    # =========================================================================================================================
     def stage_prepare(self):
         from core.services.devices import attachments, lifecycle
         from core.services.ztp import policy as ztp_policy

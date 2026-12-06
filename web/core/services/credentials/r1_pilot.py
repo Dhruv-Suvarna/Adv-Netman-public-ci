@@ -238,7 +238,7 @@ class PilotError(Exception):
     """A refused or failed pilot operation.  Messages never contain secret material."""
 
 
-# --------------------------------------------------------------------------- secrets
+# secrets
 class SecretSet:
     """In-memory known secret values; the only place they are held."""
 
@@ -395,7 +395,7 @@ class CanaryResolver:
         return SecretSet(self._values.values())
 
 
-# --------------------------------------------------------------------------- leak detection
+# leak detection
 def minimal_child_environment() -> dict[str, str]:
     """The ONLY environment given to child processes; never carries secrets."""
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8"}
@@ -608,7 +608,7 @@ def _normalized_config(text: str) -> str:
                      if not line.startswith(("! Command:", "! Startup-config last", "> "))).strip()
 
 
-# --------------------------------------------------------------------------- device state
+# device state
 def running_config(transport: EosCliTransport) -> str:
     return transport.show("show running-config")
 
@@ -670,7 +670,7 @@ def security_summary(config_text: str) -> list[str]:
     return lines
 
 
-# --------------------------------------------------------------------------- candidate
+# candidate
 @dataclass(frozen=True)
 class StagedCandidate:
     digest: str
@@ -738,7 +738,7 @@ def diff_changed_lines(diff_output: str) -> list[str]:
             if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
 
 
-# --------------------------------------------------------------------------- reconcile (already-active devices)
+# reconcile (already-active devices)
 # Reviewed Stage-2 lines that may be applied to a device that already runs the activated candidate.  Only secret-free
 # AAA lines whose absence was proven harmful are listed; everything else still needs the staged rollout.
 RECONCILE_PREFIXES = ("aaa authorization exec default ",)
@@ -755,7 +755,7 @@ def reconcile_delta(stage2_lines, config_text: str) -> list[str]:
             if line.startswith(RECONCILE_PREFIXES) and "<provider:" not in line and line.rstrip() not in running]
 
 
-# --------------------------------------------------------------------------- commit timer
+# commit timer
 class TimerState:
     NOT_ARMED = "NOT_ARMED"
     ARMED = "ARMED"
@@ -784,7 +784,7 @@ def timer_state(*, sessions: dict, config_text: str, armed_at: float | None, con
     return {"state": TimerState.UNKNOWN, "remaining_seconds": None}
 
 
-# --------------------------------------------------------------------------- gates
+# gates
 @dataclass
 class GateReport:
     failures: list[str] = field(default_factory=list)
@@ -818,7 +818,7 @@ def management_reachable(address: str = PILOT_MGMT_ADDRESS, port: int = 22, time
         return False
 
 
-# --------------------------------------------------------------------------- post-pilot routine verification
+# post-pilot routine verification
 class PositiveResult:
     """Outcome classes of ``verify-positive`` (one human attempt, attributed from read-only evidence)."""
     AUTH_SUCCESS = "AUTH_SUCCESS"

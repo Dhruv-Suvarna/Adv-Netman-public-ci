@@ -48,7 +48,7 @@ class PlatformVerifier:
     def verify(self, normalized: str, *, config, runner, clock, sleep) -> AdapterOutcome:  # pragma: no cover - interface
         raise NotImplementedError
 
-    # -- shared lifecycle -------------------------------------------------------------------------------------------------
+    # shared lifecycle
     def _finish(self, out: AdapterOutcome, box: sandbox.Sandbox) -> None:
         """ALWAYS runs (success, failure, timeout, exception).  A leftover sandbox is never turned into a PASS."""
         if not out.started:
@@ -76,7 +76,7 @@ class PlatformVerifier:
         return True
 
 
-# --- FRR --------------------------------------------------------------------------------------------------------------------
+# FRR
 _FRR_LINE = re.compile(r"^line (\d+): % (.*)$")
 
 
@@ -140,7 +140,7 @@ class FrrVtyshDryRun(PlatformVerifier):
         out.add("SEMANTICS_NOT_VERIFIED")
 
 
-# --- cEOS -------------------------------------------------------------------------------------------------------------------
+# cEOS
 _EOS_LINE = re.compile(r"at line (\d+)")
 
 

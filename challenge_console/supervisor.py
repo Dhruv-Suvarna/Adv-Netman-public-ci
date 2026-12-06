@@ -73,7 +73,7 @@ class Supervisor:
             collector.stop_event = self._stop
             self.store.register_collector(collector.name, collector.interval)
 
-    # --- lifecycle --------------------------------------------------------------------------------------------------------------
+    # lifecycle
     def start(self) -> None:
         if self._started:
             return
@@ -118,7 +118,7 @@ class Supervisor:
     def stopped(self) -> bool:
         return self._stop.is_set()
 
-    # --- one collector's worker ---------------------------------------------------------------------------------------------------
+    # one collector's worker
     def _loop(self, collector: Collector) -> None:
         name = collector.name
         status_errors = 0
@@ -173,7 +173,7 @@ class Supervisor:
             data["exception"] = exception        # the class name only; never the message
         collector.emit("collector.error", target=target, outcome=m.ERROR, data=data, ts=now)
 
-    # --- the watchdog ---------------------------------------------------------------------------------------------------------------
+    # the watchdog
     def _watch(self) -> None:
         while not self._stop.wait(self.WATCH_PERIOD):
             for collector in self.collectors:

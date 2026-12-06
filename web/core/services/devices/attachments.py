@@ -240,7 +240,7 @@ def revoke_attachment(device, attachment_id, *, actor: str, reason: str) -> obje
     return _result(device, True, action, [], event, True, attachment=row)
 
 
-# --- observations ---------------------------------------------------------------------------------------------------------------
+# observations
 def compare(device, trust: str, upstream_device: str, upstream_interface: str, local_interface: str = "") -> tuple:
     """Compare one attachment observation to the expectations -> (matching attachment | None, ObservationResult, mismatches)."""
     Result = models.ObservationResult

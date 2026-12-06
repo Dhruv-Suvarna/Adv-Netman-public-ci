@@ -91,7 +91,7 @@ def family(key: str) -> str:
     return "IPV6" if key.endswith("IPV6") or "_IPV6_" in key else "IPV4"
 
 
-# --- intent / plan ---------------------------------------------------------------------------------------------------
+# intent / plan
 def _ace(first: dict, sequence: int, **fields) -> dict:
     return {**first, "id": f"ace_00000000000000{sequence:02d}", "sequence": sequence, "source_port": "",
             "destination_port": "", "logging": False, "destination_type": "ANY", "destination_value": "", "protocol": "IP",
@@ -199,7 +199,7 @@ def imported(sections: dict, ruleset: str, direction: str) -> bool:
         and {"family": acl["family"], "name": acl["name"], "direction": direction} in port.acl_attachments
 
 
-# --- lab -------------------------------------------------------------------------------------------------------------
+# lab
 class AclLab:
     """The DUT/peer link in both families plus the denied source on the sending side; nftables installed if absent."""
 
@@ -332,7 +332,7 @@ class AclLab:
         return True
 
 
-# --- scenario / probe ------------------------------------------------------------------------------------------------
+# scenario / probe
 def _scenario(key: str, *, seeded: bool, direction: str = "IN") -> dict:
     specs, requirements, sections = plan(key, direction)
     fam = family(key)

@@ -104,7 +104,7 @@ class Dev:
         self.revision = intent_service.create_candidate_revision(device_intent=self.intent)
         field_commit_service.seed_device_identity_field_states(intent=self.intent, revision=self.revision)
 
-    # -- generic accepted commit ------------------------------------------------
+    # generic accepted commit
     def set(self, path, value):
         state = field_commit_service.commit_field(
             change=self.change, intent=self.intent, revision=self.revision, path=path, raw_value=value)
@@ -138,7 +138,7 @@ class Dev:
         self.revision.refresh_from_db()
         return self.revision
 
-    # -- interfaces ----------------------------------------------------------------
+    # interfaces
     def iface(self, name, kind="ROUTED_PHYSICAL", **fields):
         row = interface_intent_service.add_interface(revision=self.revision, kind=kind, name=name)
         for key, value in fields.items():
@@ -160,7 +160,7 @@ class Dev:
             self.set(f"interfaces.{iface['id']}.addresses.{row['id']}.ipam_prefix", prefix)
         return row
 
-    # -- routing -------------------------------------------------------------------
+    # routing
     def static_route(self, destination, next_hop="", family="IPV4", interface=None):
         route = routing_intent_service.add_static_route(revision=self.revision, family=family)
         self.set(f"routing.static_routes.{route['id']}.destination", destination)
@@ -205,7 +205,7 @@ class Dev:
     def bgp_network(self, instance, cidr, family="IPV4"):
         return routing_intent_service.add_bgp_network(revision=self.revision, instance_id=instance["id"], family=family, cidr=cidr)
 
-    # -- Phase 12 ----------------------------------------------------------------
+    # Phase 12
     def fhrp(self, iface, *, family="IPV4", vips=(), virtual_mac="", protocol="VARP", **fields):
         instance = spis.add_fhrp_instance(revision=self.revision, protocol=protocol, interface_id=iface["id"], address_family=family)
         if virtual_mac:
@@ -277,7 +277,7 @@ def link(a, ai, z, zi):
     return ((a, ai), (z, zi))
 
 
-# --- Phase-14 plan fixtures -------------------------------------------------------------------------
+# Phase-14 plan fixtures
 def rich_change(*, ospf_process_id: bool = True):
     """A deterministic Change covering every plannable object family.
 

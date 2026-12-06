@@ -3,8 +3,8 @@
 The ten operator-supplied UI/UX artwork assets referenced by the Phase 3
 brief were **not found** in the repository or session filesystem when this
 foundation was built (searched: this repo, `~/Pictures`, `~/Downloads`,
-`~/Desktop`, `~/Documents`, and the Codex/Claude attachment caches — only
-pasted-text attachments were present, no images). No substitute artwork was
+`~/Desktop`, `~/Documents`, and local attachment caches — no images were
+present). No substitute artwork was
 generated or downloaded.
 
 Drop each real asset in the matching directory below, named

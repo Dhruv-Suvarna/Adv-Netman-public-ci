@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Source (legacy archive, read-only) | `/home/student/Scripts/clab_dualstack_lab`, branch `phase21-rollback-removal-iteration`, HEAD `cbb9c96` + untracked JOB-9AA10B4E7CA7 work |
+| Source (legacy archive, read-only) | `/home/student/Scripts/clab_dualstack_lab`, branch `phase21-rollback-removal-iteration`, HEAD `cbb9c96` + untracked troubleshooting work |
 | Target | `/home/student/Scripts/nmas-public-dev-troubleshooting`, branch `troubleshooting/job-9aa10b4e7ca7-port`, base `origin/main` `4f950b3` |
 | Method | Source-level copy of the troubleshooting-only files (136) plus reviewed integration edits. No legacy Git history, commit, cherry-pick or unrelated Phase-21 work. Nothing staged or committed. |
 

@@ -72,7 +72,7 @@ class Command(BaseCommand):
         handler = getattr(self, "do_" + options["action"].replace("-", "_"))
         return handler(**options)
 
-    # -- inventory -----------------------------------------------------------------------------
+    # inventory
     def do_inventory(self, *, json: bool = False, scope: str = "all", **_):  # noqa: A002 - argparse dest
         inv = inventory.build_inventory()
         rows = [a for a in inv.artifacts if scope == "all" or a.scope == Scope.CURRENT]
@@ -89,7 +89,7 @@ class Command(BaseCommand):
         for error in inv.errors:
             self.stdout.write(f"ERROR {error}")
 
-    # -- static catalog validation ---------------------------------------------------------------
+    # static catalog validation
     def do_validate_catalog(self, *, ci: bool = False, json: bool = False, **_):  # noqa: A002
         result = catalog_check.validate_catalog()
         if json:
@@ -104,7 +104,7 @@ class Command(BaseCommand):
         if ci and result["errors"]:
             raise SystemExit(1)
 
-    # -- evidence --------------------------------------------------------------------------------
+    # evidence
     def do_run(self, *, out: str, labels, skip_pylint: bool = False, ci: bool = False, **_):
         target = Path(out).resolve()
         run = runner.run_evidence(target, labels=tuple(labels), skip_pylint=skip_pylint, progress=lambda m: self.stderr.write(f"[governance] {m}"))
@@ -215,7 +215,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write(text)
 
-    # -- output ----------------------------------------------------------------------------------
+    # output
     def _print_summary(self, data: dict, path: Path | None):
         s = data["summary"]
         pos, neg, cov, cells = s["positive"], s["negative"], s.get("coverage") or {}, s["cells"]
@@ -240,7 +240,6 @@ class Command(BaseCommand):
 
 def _json_dump(value) -> str:
     return json.dumps(value, sort_keys=True, indent=1, default=str)
-
 
 
 def _read_evidence(path: str) -> bytes:

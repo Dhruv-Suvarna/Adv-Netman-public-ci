@@ -2,7 +2,7 @@
 one entry point, so master.py/modules/nmas.py has a single
 `ensure_telemetry_infrastructure()` call for `--telemetry-only` and full-mode
 runs, while keeping the gNMI and NETCONF implementations in their own
-modules (modules/gnmi.py, modules/netconf.py) per AGENTS.md's IaC guidance.
+modules (modules/gnmi.py, modules/netconf.py) per CONTRIBUTING.md's IaC guidance.
 """
 from __future__ import annotations
 

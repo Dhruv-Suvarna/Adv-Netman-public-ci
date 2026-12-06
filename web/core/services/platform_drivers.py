@@ -73,7 +73,7 @@ _IOSXR = "No IOS XR configuration artifact or live node exists in this repositor
 _IOSXE = "Catalyst 8000V 17.06.01a qcow2 boot identity was observed in an isolated snapshot; NMAS has no live transport or executor."
 _SONIC = "Existing driver records SONiC as structured config_db-style configuration; no safe Phase-10 serializer exists."
 
-# Phase 20.5: SR Linux has no deployed lab node (see docs/PHASE_20_5_PLATFORM_CAPABILITY_AUDIT.md
+# SR Linux has no deployed lab node (see docs/PHASE_20_5_PLATFORM_CAPABILITY_AUDIT.md
 # "Evidence boundary"), so every SR Linux cell below is IMPLEMENTED/FIXTURE TESTED against
 # authoritative Nokia SR Linix documentation, never LIVE TESTED. Cited verbatim `set` command
 # shapes come from Nokia SR Linux Configuration Basics Guide (interfaces, network-instances,
@@ -179,7 +179,7 @@ _IOSXR_DHCP_RELAY = (
     "Canonical relay intent contains the required family, destination, and interface."
 )
 
-# Phase 20.5: SONiC's authoritative configuration representation is config_db (a Redis-backed
+# SONiC's authoritative configuration representation is config_db (a Redis-backed
 # table/key/field store), applied via `config load <file>.json` / `config reload`, NOT a
 # `show running-config`-style CLI -- see docs/EXISTING_CONFIG_IMPORT.md "Boundaries" and this
 # module's docstring. No deployed node exists (fixture-tested only). Cited table/field names
@@ -2176,7 +2176,7 @@ def _render_phase12(
     return lines
 
 
-# --- Cisco Catalyst 8000V / IOS XE -------------------------------------------------------------------------------
+# Cisco Catalyst 8000V / IOS XE
 
 def _iosxe_network_and_mask(prefix: str) -> tuple[str, str]:
     try:
@@ -2775,7 +2775,7 @@ class PlatformDriver:
             ))
 
         management = phase12.get("management")
-        # V2 Phase 4: management VRF definitions precede every interface (an interface can join only an existing VRF).
+        # Management VRF definitions precede every interface (an interface can join only an existing VRF).
         lines.extend(management_vrf.render(self.name, "definitions", management, {item["id"]: item for item in interfaces}))
         if not interfaces:
             lines.extend(({"kind": "static", "text": "!"}, {"kind": "static", "text": "! Interfaces: not configured in current candidate"}))

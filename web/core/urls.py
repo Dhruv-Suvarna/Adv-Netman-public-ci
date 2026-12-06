@@ -5,7 +5,7 @@ from . import auth_views, commissioning_views, grant_views, decommission_views, 
 app_name = "core"
 
 urlpatterns = [
-    # V2 Phase 1 -- website identity.  Access to every other route is enforced by core.middleware.NmasAccessMiddleware
+    # Website identity.  Access to every other route is enforced by core.middleware.NmasAccessMiddleware
     # using core.services.identity.policy (each route name below is classified there exactly once).
     path("accounts/login/", auth_views.NmasLoginView.as_view(), name="login"),
     path("accounts/logout/", auth_views.NmasLogoutView.as_view(), name="logout"),
@@ -247,7 +247,7 @@ urlpatterns = [
         views.change_plan_report,
         name="change_plan_report",
     ),
-    # Phase 18 -- Raw Configlets.  GET pages are read-only; saving a revision, Verify and enable/disable are explicit CSRF POSTs.
+    # Raw Configlets.  GET pages are read-only; saving a revision, Verify and enable/disable are explicit CSRF POSTs.
     # There is deliberately NO raw execute route: a Raw Configlet runs only through a CURRENT plan and the Phase-17 execute POST.
     path("device-builder/changes/<str:change_id>/raw/", views.raw_configlets, name="raw_configlets"),
     path("device-builder/changes/<str:change_id>/raw/new/", views.raw_configlet_new, name="raw_configlet_new"),
@@ -273,26 +273,26 @@ urlpatterns = [
     path("nsot/platforms/", views.nsot_platforms, name="nsot_platforms"),
     path("nsot/templates/", views.nsot_templates, name="nsot_templates"),
     path("nsot/drift/", views.nsot_drift, name="nsot_drift"),
-    # Phase 15 -- fleet / per-device health and Change prechecks (GET is read-only; POST actions are explicit + CSRF).
+    # Fleet / per-device health and Change prechecks (GET is read-only; POST actions are explicit + CSRF).
     path("health/", views.health_fleet, name="health_fleet"),
     path("health/snapshot/", views.health_fleet_snapshot, name="health_fleet_snapshot"),
     path("health/device/<str:device>/", views.health_device, name="health_device"),
     path("health/device/<str:device>/deep/", views.health_device_deep, name="health_device_deep"),
-    # Phase 22 -- IP connectivity (ping) check FROM one managed device to an inventory-known destination.
+    # IP connectivity (ping) check FROM one managed device to an inventory-known destination.
     path("health/device/<str:device>/connectivity/", views.health_device_connectivity, name="health_device_connectivity"),
     path("health/runs/<uuid:run_id>/", views.health_run, name="health_run"),
     path("health/runs/<uuid:run_id>/report.json", views.health_run_report, name="health_run_report"),
     path("device-builder/changes/<str:change_id>/precheck/", views.change_precheck, name="change_precheck"),
     path("device-builder/changes/<str:change_id>/precheck/run/", views.change_precheck_run, name="change_precheck_run"),
     path("device-builder/changes/<str:change_id>/precheck/<uuid:run_id>/", views.change_precheck_detail, name="change_precheck_detail"),
-    # Phase 17 -- structured execution.  GET pages are read-only; the single mutating endpoint is the explicit CSRF POST below.
+    # Structured execution.  GET pages are read-only; the single mutating endpoint is the explicit CSRF POST below.
     path("device-builder/changes/<str:change_id>/execute/", views.change_execute, name="change_execute"),
     path("device-builder/changes/<str:change_id>/execute/run/", views.change_execute_run, name="change_execute_run"),
     path("device-builder/changes/<str:change_id>/executions/", views.change_executions, name="change_executions"),
     path("device-builder/changes/<str:change_id>/executions/<uuid:run_id>/", views.change_execution_detail, name="change_execution_detail"),
     path("device-builder/changes/<str:change_id>/executions/<uuid:run_id>/report.json", views.change_execution_report, name="change_execution_report"),
-    # Phase 19 -- immutable configuration bundles.  GET pages are read-only; the two POSTs only create an artifact (rows + one audit event).
-    # Phase 20 -- probation soak.  GET pages are read-only.  The four POSTs (start / cancel a soak, decide) change application state only
+    # Immutable configuration bundles.  GET pages are read-only; the two POSTs only create an artifact (rows + one audit event).
+    # Probation soak.  GET pages are read-only.  The four POSTs (start / cancel a soak, decide) change application state only
     # (soak rows, audit, notifications and -- for an explicit APPROVE -- one Golden artifact); none contacts a device.  The ONLY route that can
     # lead to a Golden bundle is ``soak_decision``: an explicit operator POST on a technically passed soak.
     path("device-builder/bundles/", views.bundles_list, name="bundles_list"),
@@ -327,12 +327,12 @@ urlpatterns = [
     path("automation/workbench/changes/<str:change_id>/revalidate/", views.workbench_revalidate, name="workbench_revalidate"),
     path("automation/workbench/changes/<str:change_id>/revise/", views.workbench_revise, name="workbench_revise"),
     path("automation/workbench/changes/<str:change_id>/archive/", views.workbench_archive, name="workbench_archive"),
-    # V2 Phase 5A -- new-device provisioning (staged; every mutating step is an explicit CSRF POST with its own permission)
+    # New-device provisioning (staged; every mutating step is an explicit CSRF POST with its own permission)
     path("automation/provisioning/", views.provisioning_list, name="provisioning_list"),
     path("automation/provisioning/new/", views.provisioning_create, name="provisioning_create"),
-    # V2 Lifecycle Phase 2 -- managed-device identity, lifecycle, attachments and bootstrap authorization (NMAS database only).
+    # Managed-device identity, lifecycle, attachments and bootstrap authorization (NMAS database only).
     # Listed before ``<prov_id>`` so "devices" is never read as a provisioning request id.
-    # V2 Phase 7: governed decommissioning and restoration
+    # Governed decommissioning and restoration
     path("automation/provisioning/decommission/", decommission_views.decommission_overview, name="decommission_overview"),
     path("automation/provisioning/decommission/<str:device_id>/", decommission_views.decommission_device, name="decommission_device"),
     path("automation/provisioning/decommission/<str:device_id>/request/", decommission_views.decommission_request, name="decommission_request"),
@@ -346,7 +346,7 @@ urlpatterns = [
     path("automation/provisioning/decommission/<str:device_id>/restorations/<str:record_id>/approve/", decommission_views.restoration_approve, name="restoration_approve"),
     path("automation/provisioning/decommission/<str:device_id>/restorations/<str:record_id>/execute/", decommission_views.restoration_execute, name="restoration_execute"),
     path("automation/provisioning/decommission/<str:device_id>/restorations/<str:record_id>/cancel/", decommission_views.restoration_cancel, name="restoration_cancel"),
-    # V2 Phase 8: dynamic infrastructure (NetBox / topology / monitoring projections)
+    # Dynamic infrastructure (NetBox / topology / monitoring projections)
     path("automation/infrastructure/", infrastructure_views.infrastructure_overview, name="infrastructure_overview"),
     path("automation/infrastructure/api/", infrastructure_views.infrastructure_json, name="infrastructure_json"),
     path("automation/infrastructure/dispatch/", infrastructure_views.infrastructure_dispatch, name="infrastructure_dispatch"),
@@ -379,7 +379,7 @@ urlpatterns = [
          name="bootstrap_authorization_revoke"),
     path("automation/provisioning/devices/<str:device_id>/authorizations/<str:auth_id>/evaluate/", lifecycle_views.bootstrap_authorization_evaluate,
          name="bootstrap_authorization_evaluate"),
-    # V2 Phase 3 -- native ZTP: bootstrap networks (isolated DHCP provider), sessions and verification.  Listed before ``<prov_id>``.
+    # Native ZTP: bootstrap networks (isolated DHCP provider), sessions and verification.  Listed before ``<prov_id>``.
     path("automation/provisioning/ztp/networks/", ztp_views.ztp_networks, name="ztp_networks"),
     path("automation/provisioning/ztp/adapters/api/", ztp_views.ztp_adapters_json, name="ztp_adapters_json"),
     path("automation/provisioning/ztp/networks/create/", ztp_views.ztp_network_create, name="ztp_network_create"),
@@ -394,7 +394,7 @@ urlpatterns = [
     path("automation/provisioning/devices/<str:device_id>/ztp/<str:session_id>/enroll-host-key/", ztp_views.ztp_session_enroll, name="ztp_session_enroll"),
     path("automation/provisioning/devices/<str:device_id>/ztp/<str:session_id>/verify/", ztp_views.ztp_session_verify, name="ztp_session_verify"),
     path("automation/provisioning/devices/<str:device_id>/ztp/<str:session_id>/fail-device/", ztp_views.ztp_session_fail_device, name="ztp_session_fail_device"),
-    # V2 Phase 4 -- management multihoming, management VRF and bootstrap credential retirement
+    # Management multihoming, management VRF and bootstrap credential retirement
     path("automation/provisioning/management/", management_views.management_overview, name="management_overview"),
     path("automation/provisioning/management/spof/api/", management_views.management_spof_json, name="management_spof_json"),
     path("automation/provisioning/management/attachments/register/", management_views.management_attachment_register, name="management_attachment_register"),
@@ -454,7 +454,7 @@ urlpatterns = [
     path("automation/provisioning/<str:prov_id>/probation/", views.provisioning_probation, name="provisioning_probation"),
     path("automation/provisioning/<str:prov_id>/cancel/", views.provisioning_cancel, name="provisioning_cancel"),
     path("automation/provisioning/<str:prov_id>/decommission/", views.provisioning_decommission, name="provisioning_decommission"),
-    # V2 Phase 5B -- traffic / test workbench
+    # Traffic / test workbench
     path("automation/traffic/", views.traffic_workbench, name="traffic_workbench"),
     path("automation/traffic/run/", views.traffic_run_create, name="traffic_run_create"),
     path("automation/traffic/runs/<uuid:run_id>/", views.traffic_run_detail, name="traffic_run_detail"),
@@ -476,7 +476,7 @@ urlpatterns = [
     ),
     path("profile/", views.profile, name="profile"),
     path("theme/set/", views.set_theme, name="set_theme"),
-    # V2 Phase 3 -- template library (core.services.config_templates)
+    # Template library (core.services.config_templates)
     path("template-library/", views.template_library, name="template_library"),
     path("template-library/extract/", views.template_extract, name="template_extract"),
     path("template-library/import/", views.template_import, name="template_import"),

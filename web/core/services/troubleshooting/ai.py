@@ -29,7 +29,7 @@ DEFAULT_BUDGET = {"max_tool_calls": 20, "max_wall_seconds": 900, "max_bytes": 20
 RETURN_CONDITIONS = ["root_cause_supported_with_citations", "budget_exhausted", "permission_or_fixture_unavailable",
                      "tool_failures_exceeded", "ambiguous_evidence_after_discriminating_tests"]
 
-# --- tool registry ------------------------------------------------------------------------------------------------------
+# tool registry
 _T = {"str": str, "int": int, "list": list, "dict": dict, "bool": bool}
 TOOLS: dict[str, dict[str, Any]] = {
     "get_case_summary": {"required": {}, "optional": {}, "read_only": True},
@@ -69,7 +69,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# --------------------------------------------------------------------------------------------- deterministic exhaustion gate
+# deterministic exhaustion gate
 def catalog_ids_for(case: m.TsCase) -> list[str] | None:
     """Catalog supplied by the s3 deterministic engine when present; None => cannot prove exhaustion (fail closed)."""
     from .runbooks import REGISTRY
@@ -118,7 +118,7 @@ def exhaustion_report(actor: repo.Actor, case: m.TsCase, *, catalog_ids: list[st
                            "link_status": b.link_status, "soak_state": b.soak_state} for b in baselines]}
 
 
-# -------------------------------------------------------------------------------------------------------------- open handoff
+# open handoff
 def open_handoff(actor: repo.Actor, case: m.TsCase, *, uncertainty: str, agent_identity: str, catalog_ids: list[str] | None = None,
                  allowed_tools: list[str] | None = None, budget: dict | None = None, special_case_reason: str = "",
                  now: datetime | None = None) -> m.TsAIHandoff:
@@ -187,7 +187,7 @@ def agent_actor(handoff: m.TsAIHandoff) -> repo.Actor:
                       tool_id="nmas-mcp")
 
 
-# ------------------------------------------------------------------------------------------------------------ MCP gateway
+# MCP gateway
 @dataclass
 class Runtime:
     """Injected collaborators.  ``runner`` executes an allowlisted READ-ONLY deterministic test (s3 engine / collectors)."""
@@ -485,7 +485,7 @@ def _diagnostic(actor, h, args, rt, now):
             "reason": test.reason, "evidence_ids": test.evidence_ids, "interpretation": test.interpretation}, ""
 
 
-# ------------------------------------------------------------------------------------------------------ results / hypotheses
+# results / hypotheses
 CONFIDENCE_LABELS = {"very low": 0.1, "low": 0.25, "medium": 0.5, "moderate": 0.5, "high": 0.75, "very high": 0.9}
 
 
@@ -582,7 +582,7 @@ def close_handoff(actor: repo.Actor, handoff_id: str, *, status: str, reason: st
     return h
 
 
-# --------------------------------------------------------------------------------------------------- iterative investigation
+# iterative investigation
 def investigate(actor: repo.Actor, handoff_id: str, agent: Callable[[dict], dict], rt: Runtime, *, now: datetime | None = None) -> m.TsAIHandoff:
     """Drive ``read -> hypotheses -> discriminating test -> NMAS validates & invokes -> update`` until a conclusion or a limit.
 

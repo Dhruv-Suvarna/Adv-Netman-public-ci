@@ -1,6 +1,6 @@
 # L2 runtime evidence source (HC08 VLAN/port mode, HC09 MAC movement)
 
-Subtask f4-f4_l2 of JOB-9AA10B4E7CA7, attempt 1. Source HEAD cbb9c96 plus existing uncommitted work. Changed only the six assigned files. No production, gateway policy, topology, compatibility ledger, remote repository or credentials were touched; no device was contacted.
+Source HEAD cbb9c96 plus the troubleshooting implementation. Changed six files. No production, gateway policy, topology, compatibility ledger, remote repository or credentials were touched; no device was contacted.
 
 ## Path (no new collector or database)
 

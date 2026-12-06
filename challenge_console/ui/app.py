@@ -93,7 +93,7 @@ class ConsoleApp:
         self.root.protocol("WM_DELETE_WINDOW", self.request_close)
         self.show(VIEWS[0].key)
 
-    # --- construction -----------------------------------------------------------------------------------------------------------
+    # construction
     def _style(self) -> None:
         style = ttk.Style(self.root)
         if "clam" in style.theme_names():
@@ -142,7 +142,7 @@ class ConsoleApp:
         self.status_right = ttk.Label(status, text="", style="Muted.TLabel")
         self.status_right.pack(side=tk.RIGHT)
 
-    # --- navigation -------------------------------------------------------------------------------------------------------------
+    # navigation
     def show(self, key: str) -> None:
         """Raise one view.  Nothing else changes: no collector is touched and no history is reset."""
         self.visible = key
@@ -152,7 +152,7 @@ class ConsoleApp:
         self.views[key].refresh()
         self._dirty.discard(key)
 
-    # --- the Tk-thread side of the bridge -----------------------------------------------------------------------------------------
+    # the Tk-thread side of the bridge
     def _on_topics(self, topics: set[str]) -> None:
         if self._external_stop:
             self._shutdown(SAVE, None, keep_in_spool=True)
@@ -182,7 +182,7 @@ class ConsoleApp:
                                         f"{log['written']:,} events logged" + (f"   LOG WRITE FAILED ({log['failed']})" if log["failed"] else ""))
         self.status_right.configure(text=f"append-only log: {log['path']}")
 
-    # --- closing ----------------------------------------------------------------------------------------------------------------
+    # closing
     def _ask_close(self, _app) -> tuple[str, Path | None]:
         return CloseDialog(self.root, self.runtime.log.default_destination(self.runtime.config.save_dir), self.runtime.log.status()).ask()
 

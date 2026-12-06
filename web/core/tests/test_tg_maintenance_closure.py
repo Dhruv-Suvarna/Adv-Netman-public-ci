@@ -110,7 +110,7 @@ class TopologyRelationTests(SimpleTestCase):
         self.assertEqual(topology.role_of(t, {}, "NOPE"), topology.TRANSIT)
 
 
-# -- drain -----------------------------------------------------------------------------------------------------------------
+# drain
 class FakeRouter:
     """Read-only executor fake for the drain observations: a running configuration, routes and digests -- nothing is written."""
 
@@ -262,7 +262,7 @@ class DrainObservationTests(SimpleTestCase):
                          (False, "CONNECTION_FAILED"))
 
 
-# -- capture / router_healthy: a whole-lab read-only fake ------------------------------------------------------------------
+# capture / router_healthy: a whole-lab read-only fake
 import json  # noqa: E402
 
 R1_RUNNING = f"router ospfv3\n   redistribute isis route-map {migration.TO_OSPF}\n{BASE_ROUTER}"

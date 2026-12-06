@@ -289,7 +289,7 @@ def gate(change, ops, *, device: str, confirmation: str, now, resolves: str = ""
     return plan, precheck, blockers
 
 
-# ------------------------------------------------------------------------------------------------------------- execution
+# execution
 @dataclass
 class Result:
     run: object

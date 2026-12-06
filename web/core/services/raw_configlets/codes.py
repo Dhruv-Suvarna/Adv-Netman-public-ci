@@ -6,12 +6,12 @@ code or a message; findings carry bounded, sanitized evidence separately.  ``STA
 
 from __future__ import annotations
 
-# --- versions (a change to any of these makes existing verifications STALE for the affected revisions) ----------------------
+# versions (a change to any of these makes existing verifications STALE for the affected revisions)
 VERIFIER_VERSION = "18.0.0"        # the verifier framework (orchestration, sanitization, result derivation)
 POLICY_VERSION = "18.0.0-static1"  # the static safety policy (limits, denylists, secret rules)
 SCHEMA_VERSION = 1                 # the Raw Configlet revision / snapshot schema
 
-# --- input bounds (server-side; the browser's maxlength is never trusted) --------------------------------------------------
+# input bounds (server-side; the browser's maxlength is never trusted)
 MAX_BYTES = 32 * 1024
 MAX_LINES = 500
 MAX_LINE_LENGTH = 512
@@ -20,7 +20,7 @@ MAX_DESCRIPTION_LENGTH = 1000
 MAX_DEPENDENCIES = 25
 MAX_ASSERTIONS = 20
 
-# --- output bounds (sandbox output is never stored unbounded) ----------------------------------------------------------------
+# output bounds (sandbox output is never stored unbounded)
 MAX_CAPTURE_BYTES = 64 * 1024        # captured from a sandbox process before anything is parsed
 MAX_EVIDENCE_LINES = 40
 MAX_EVIDENCE_LINE_LENGTH = 240
@@ -58,7 +58,7 @@ _E, _W, _I = "ERROR", "WARNING", "INFO"
 
 # code -> (stage, severity, blocking, incomplete, meaning, remediation)
 CODE_CATALOG: dict[str, tuple[str, str, bool, bool, str, str]] = {
-    # --- static gate ---------------------------------------------------------------------------------------------------
+    # static gate
     "RAW_EMPTY": (Stage.STATIC, _E, True, False, "The configuration body is empty.", "Enter at least one configuration statement."),
     "RAW_TOO_LARGE": (Stage.STATIC, _E, True, False, "The configuration exceeds the maximum size.", "Split it into several Raw Configlets."),
     "RAW_TOO_MANY_LINES": (Stage.STATIC, _E, True, False, "The configuration exceeds the maximum number of lines.", "Split it into several Raw Configlets."),
@@ -76,14 +76,14 @@ CODE_CATALOG: dict[str, tuple[str, str, bool, bool, str, str]] = {
     "RAW_HOST_EXECUTION_CONSTRUCT": (Stage.STATIC, _E, True, False, "A configuration construct that can run host commands (event-handler, daemon, schedule, alias, action bash) is not allowed.", "Remove the construct."),
     "RAW_UNSUPPORTED_CONTEXT": (Stage.STATIC, _E, True, False, "A multi-line input context (for example a banner) is not supported.", "Remove the construct."),
     "RAW_PLATFORM_UNSUPPORTED": (Stage.STATIC, _E, True, False, "The target platform has no supported raw verification path.", "Raw Configlets are available only for platforms with an evidence-backed verifier."),
-    # --- authoring metadata (validated server-side before a revision is persisted) -----------------------------------------
+    # authoring metadata (validated server-side before a revision is persisted)
     "RAW_NAME_INVALID": (Stage.STATIC, _E, True, False, "The name is required and must be short printable text.", "Enter a name."),
     "RAW_TARGET_INVALID": (Stage.STATIC, _E, True, False, "The target device must be a device that already has a Device Intent in this Change.", "Add a Device Intent for the device first."),
     "RAW_PRIORITY_INVALID": (Stage.STATIC, _E, True, False, "The priority must be one of the nine canonical deployment priorities (1-9).", "Choose a priority."),
     "RAW_DEPENDENCY_INVALID": (Stage.STATIC, _E, True, False, "A dependency reference is malformed.", "Use a stable reference such as R1/interface/<id> or R1/raw_configlet/RAW-001."),
     "RAW_DEPENDENCY_SELF": (Stage.STATIC, _E, True, False, "A Raw Configlet cannot depend on itself.", "Remove the self-reference."),
     "RAW_ASSERTION_INVALID": (Stage.STATIC, _E, True, False, "A postcheck assertion is not valid for the closed assertion catalogue.", "Use one of the documented assertion kinds with valid values."),
-    # --- sandbox lifecycle (a failure here is never a PASS) -------------------------------------------------------------
+    # sandbox lifecycle (a failure here is never a PASS)
     "SANDBOX_DISABLED": (Stage.SANDBOX, _E, False, True, "This sandbox backend requires reduced isolation (a privileged container) and is disabled by server policy.", "An operator with server access must enable it explicitly; nothing was verified."),
     "SANDBOX_UNAVAILABLE": (Stage.SANDBOX, _E, False, True, "The container runtime is not available to the server.", "Restore the container runtime; nothing was verified."),
     "SANDBOX_IMAGE_MISSING": (Stage.SANDBOX, _E, False, True, "The server-owned sandbox image is not present locally.", "Build/import the documented image; nothing was verified."),
@@ -95,7 +95,7 @@ CODE_CATALOG: dict[str, tuple[str, str, bool, bool, str, str]] = {
     "VERIFIER_INTERNAL_ERROR": (Stage.INTERNAL, _E, False, True, "The verifier failed unexpectedly.", "Report this defect; nothing was verified."),
     "RAW_REVISION_INTEGRITY": (Stage.INTERNAL, _E, True, False, "The stored revision text no longer matches its recorded content hash.", "Do not use this revision; save a new one."),
     "VERIFICATION_INTERRUPTED": (Stage.INTERNAL, _E, False, True, "The verification did not finish (lease expired).", "Verify again."),
-    # --- platform parser -------------------------------------------------------------------------------------------------
+    # platform parser
     "SYNTAX_REJECTED": (Stage.PLATFORM, _E, True, False, "The platform parser rejected the configuration.", "Fix the rejected statement(s) and save a new revision."),
     "PLATFORM_WARNING": (Stage.PLATFORM, _W, False, False, "The platform parser emitted a warning.", ""),
     "SYNTAX_ACCEPTED": (Stage.PLATFORM, _I, False, False, "The platform parser accepted the configuration syntax.", ""),

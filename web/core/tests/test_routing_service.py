@@ -270,7 +270,7 @@ class RoutingCapabilityGateTests(TestCase):
         routing = service.routing_map(revision)
         self.assertIn(ospf["id"], routing["ospf"])
         self.assertIn(bgp["id"], routing["bgp"])
-        # Phase 20.5: SONiC now implements BGP (config_db BGP_GLOBALS/BGP_NEIGHBOR), so a
+        # SONiC now implements BGP (config_db BGP_GLOBALS/BGP_NEIGHBOR), so a
         # NEW BGP instance is legitimately allowed post-switch; OSPF has no verified
         # config_db schema yet, so it remains the genuinely-blocked case here.
         self.assertIsNotNone(add_instance(revision, family="bgp", local_asn=65099))

@@ -133,7 +133,7 @@ def count_by_status(results) -> dict:
     return counts
 
 
-# --- aggregation -------------------------------------------------------------------------------------------------
+# aggregation
 def aggregate_health(results) -> str:
     """HEALTHY / DEGRADED / UNHEALTHY / UNKNOWN from a device's (or the fleet's) results.
 

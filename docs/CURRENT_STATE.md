@@ -17,7 +17,7 @@
 >
 > **Legacy baseline bootstrap update (2026-09-22) -- ONE-TIME, REAL:** the operator-approved one-time exception between Phase 20 and Phase 21
 > (`web/core/services/bootstrap/`, facade `bootstrap_service.py`; the candidate/Golden seam in `bundles/legacy.py`; migration `0010`;
-> `docs/LEGACY_BASELINE_BOOTSTRAP.md`; `docs/CHECKPOINT_04_MANIFEST.md`) was **actually executed against the real lab**, not merely implemented.
+> `docs/LEGACY_BASELINE_BOOTSTRAP.md`; `docs/INITIAL_GOLDEN_BASELINE.md`) was **actually executed against the real lab**, not merely implemented.
 > Read-only readiness probe (READY, 10/10 devices) -> read-only sanitized capture of every managed device's running configuration into an immutable
 > candidate (`BND-LEGACY-000001`; 32 secret-bearing lines redacted before storage; digest `71ae6edf...d6f634`) -> a REAL, wall-clock **30-minute**
 > observation (`BOOT-000001`, `started_at` 2026-09-21T23:58:08Z, `required_end_at`/`finished_at` 2026-09-22T00:28:08Z/00:28:10Z, 7 samples all PASS,
@@ -30,7 +30,7 @@
 > second capture was attempted immediately afterward and correctly refused. The **normal seven-day probation policy is unchanged**
 > (`soak_service.current_policy().duration_seconds == 604800`, confirmed read from the running application after the bootstrap). This initial
 > Golden did **not** pass a seven-day soak and is never described as having done so. `bundle_service.known_good_baseline()` now reports a valid
-> Phase-21 entry with `source = LEGACY_BOOTSTRAP`. Checkpoint 4 is created (`docs/CHECKPOINT_04_MANIFEST.md`); **Phase 21 may now begin.**
+> Phase-21 entry with `source = LEGACY_BOOTSTRAP`. Checkpoint 4 is created (`docs/INITIAL_GOLDEN_BASELINE.md`); **Phase 21 may now begin.**
 > Implementation: 1169 Django tests pass (1085 + 84 new); eighteen targeted mutations were all caught by tests; hosted Tier-3 `SUCCESS` on PR #6
 > (merged as `984ac0f`); a real defect fixed along the way -- R5's Containerlab-assigned ("auto") management address had no SSH target, so the
 > health engine's live read returned `NOT_CONFIGURED` for it, fixed with a credential-free `docker exec ... Cli -p 15 -c "<show command>"`
@@ -125,7 +125,7 @@
 > per explicit run. UI: sidebar **Health**, `/health/`, `/health/device/<device>/`, `/device-builder/changes/<id>/precheck/`.
 > No deployment, device mutation, NetBox/Git write, notification, lifecycle change or rollback. **770** Django tests pass (717 + 53);
 > the 446-test monitoring suite and the Grafana, topology, NetBox, DHCP and NMAS verifiers also pass. No commit.
-> See `docs/HEALTH_PRECHECK_POSTCHECK.md` and `docs/CHECKPOINT_03_MANIFEST.md`.
+> See `docs/HEALTH_PRECHECK_POSTCHECK.md`.
 
 > **Phase 14 update (2026-09-20/21):** *Stage 0* rationalized the Django suite
 > (1075 -> **682** tests, -36.6 %; wall clock 106.5 s -> 34.8 s; behavioral coverage
@@ -388,8 +388,7 @@
 
 Established: 2026-09-20, via independent live re-verification of the repository at
 `/home/student/Scripts/clab_dualstack_lab`. This document is the authoritative
-handoff for all subsequent Labs 4/5 Codex phases. It supersedes casual assumptions
-carried over from prior conversations; every figure below was reproduced live in
+baseline for all subsequent Labs 4/5 phases. It supersedes earlier assumptions; every figure below was reproduced live in
 this session, not copied from an older report.
 
 > **Phase 2 update (2026-09-20, same day, later session):** the Grafana
@@ -416,7 +415,7 @@ this session, not copied from an older report.
   `templates/R2.cfg.j2`; untracked: `docs/NETBOX_IPAM.md`, `modules/eos_render.py`,
   `modules/ipam_context.py`, `modules/netbox_ipam.py`, 7 new test files, all of
   `netbox/`, `templates/R2_dhcp_server.cfg.j2`). This matches the project's
-  standing convention (see `AGENTS.md`): the human reviews and commits phases
+  standing convention (see `CONTRIBUTING.md`): the human reviews and commits phases
   separately. **This phase made no edits to any of those files and did not stage
   or commit anything** — the only change introduced by Phase 1 is this new file.
 
@@ -429,7 +428,7 @@ layer (`modules/netbox_ipam.py`, `modules/ipam_context.py`) supplying DHCP pool
 structure to the render path. Labs 2/3 monitoring (SNMP/syslog/gNMI/NETCONF/CPU
 alerting/InfluxDB/Grafana/NetworkX) is a second additive layer wired in via
 `master.py`'s `ensure_*_infrastructure()` chain. Lab 1 (routing/VLANs/addressing)
-is frozen per `AGENTS.md` and was not touched.
+is frozen per `CONTRIBUTING.md` and was not touched.
 
 ## 3. master.py / module ownership
 
@@ -587,7 +586,7 @@ test environment is `/home/student/Scripts/.venv` (NOT the bare system
 
 | Data category | Owner | Notes |
 |---|---|---|
-| Frozen Lab 1 topology, links, routing, VLANs | **Git** (`.clab.yml`, `templates/*.cfg.j2`) | Immutable per `AGENTS.md` |
+| Frozen Lab 1 topology, links, routing, VLANs | **Git** (`.clab.yml`, `templates/*.cfg.j2`) | Immutable per `CONTRIBUTING.md` |
 | DHCP pool boundaries/reservations (VLAN10/20/30) | **NetBox** (live) | `netbox/ipam.yml` is bootstrap-seed only |
 | VLAN 200 management addressing | **Git** (static, in device templates) | Never NetBox-managed, never DHCP |
 | Device/interface/VLAN/prefix inventory | **NetBox** (live) | Read via `modules/netbox_ipam.py` |
@@ -645,7 +644,7 @@ applicable — H4 is IPv4-less by design) and IPv6 (`2001:db8:3050::10`):
 - H2, H3 → WebServer: **HTTP 200** IPv4 and IPv6.
 - H4 → WebServer: **HTTP 200** IPv6 (no IPv4 configured on H4 by design).
 
-This directly contradicts prior documentation (`AGENTS.md`, `GAP_ANALYSIS.md`,
+This directly contradicts prior documentation (`CONTRIBUTING.md`, `GAP_ANALYSIS.md`,
 `docs/FINAL_COMPLIANCE_AUDIT.md`, `docs/LABS_2_3_FINAL_REPORT.md`, and even the
 newest untracked `docs/NETBOX_IPAM.md`), all of which describe this as an open,
 pre-existing, application-layer issue. No code fix for this was found anywhere
@@ -665,7 +664,7 @@ document is the current, authoritative statement.
 - The **frozen-baseline-vs.-future-Device-Builder tension** flagged in the
   original planning pass still stands: any future phase capable of pushing
   structured configuration must not silently target R1-R5/S1-S4/`mgmt_swt`
-  without explicit operator authorization, since `AGENTS.md` still freezes
+  without explicit operator authorization, since `CONTRIBUTING.md` still freezes
   exactly the categories (routing/VLANs/BGP/NAT/DHCP/addressing) such a system
   would touch.
 - H1→WebServer working *today* is not a guarantee it will remain so — it was

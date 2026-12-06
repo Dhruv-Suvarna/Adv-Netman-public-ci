@@ -72,7 +72,7 @@ def batch():
     return batch_frr_pbr
 
 
-# --- grammar ---------------------------------------------------------------------------------------------------------
+# grammar
 class FrrPbrGrammarTests(SimpleTestCase):
     def test_sequence_lines_renders_matches_then_the_next_hop(self):
         self.assertEqual(frr_pbr.sequence_lines("IPV4", row(destination_prefix="192.0.2.9/24")),
@@ -135,7 +135,7 @@ class FrrPbrGrammarTests(SimpleTestCase):
                 self.assertIsNone(frr_pbr.parse_block(block))
 
 
-# --- renderer --------------------------------------------------------------------------------------------------------
+# renderer
 class UbuntuPbrRendererTests(SimpleTestCase):
     CODES = ("PBR_IPV4", "PBR_IPV6", "PBR_ATTACH_IPV4", "PBR_ATTACH_IPV6")
 
@@ -206,7 +206,7 @@ class UbuntuPbrRendererTests(SimpleTestCase):
                 self.assertEqual({r.kind for r in requirements}, {"PBR_POLICY_DEFINED", "PBR_ATTACHMENT_INTENDED"})
 
 
-# --- executor --------------------------------------------------------------------------------------------------------
+# executor
 class PbrExecutorTests(SimpleTestCase):
     def test_executor_grammar_accepts_the_rendered_pbr_blocks_and_their_daemon(self):
         blocks = frr_routing.parse([*POLICY, *ATTACH]) or []
@@ -257,7 +257,7 @@ class PbrExecutorTests(SimpleTestCase):
         self.assertEqual(device.sent, [])
 
 
-# --- import ----------------------------------------------------------------------------------------------------------
+# import
 class PbrImportTests(SimpleTestCase):
     def test_parser_imports_each_policy_and_its_attachment(self):
         parsed = parser_frr.parse(RUNNING, addr_json=ADDR)
@@ -318,7 +318,7 @@ class PbrImportTests(SimpleTestCase):
         self.assertFalse(_parsed_contains(parsed, by_key()["service_policy.PBR_ATTACH_IPV6"], None))
 
 
-# --- read-back and postcheck -----------------------------------------------------------------------------------------
+# read-back and postcheck
 class PbrPostcheckTests(SimpleTestCase):
     def test_parse_frr_pbr_returns_policies_with_their_next_hops_and_attachments(self):
         state = live.parse_frr_pbr(MAP_JSON, NEXTHOP_JSON, INTERFACE_JSON)
@@ -389,7 +389,7 @@ class PbrPostcheckTests(SimpleTestCase):
         self.assertEqual(prerequisite.call_args.args[2], ["eth3"])
 
 
-# --- planner facts ---------------------------------------------------------------------------------------------------
+# planner facts
 class PbrPlannerFactsTests(SimpleTestCase):
     def test_plan_carries_the_policy_and_attachment_facts(self):
         specs, requirements, _sections = batch().plan("service_policy.PBR_IPV6")
@@ -400,7 +400,7 @@ class PbrPlannerFactsTests(SimpleTestCase):
         self.assertEqual([r.check_types for r in requirements], [("PBR_POLICY_PRESENT",), ("PBR_ATTACHMENT_PRESENT",)])
 
 
-# --- live runner (offline) -------------------------------------------------------------------------------------------
+# live runner (offline)
 class PbrProbePlanTests(SimpleTestCase):
     def test_family_reads_ipv6_from_the_cell_key(self):
         self.assertEqual(batch().family("service_policy.PBR_ATTACH_IPV6"), "IPV6")

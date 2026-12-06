@@ -45,7 +45,7 @@ def get_automation_summary() -> dict:
 
 # Sections that graduated out of the shell state; slug -> URL name of the real page.
 IMPLEMENTED_SECTIONS = {
-    "fleet-health": "core:health_fleet",                  # Phase 15
+    "fleet-health": "core:health_fleet",
     "per-device-health": "core:health_fleet",              # Phase 15 (+ Phase 22 IP connectivity)
     "configuration-changes": "core:workbench_changes",       # incremental patch workbench (NOT Device Builder's full build)
     "template-library": "core:template_library",              # V2 Phase 3 intent templates (clone -> ordinary Change lifecycle)
@@ -53,7 +53,7 @@ IMPLEMENTED_SECTIONS = {
     "traffic-test-workbench": "core:traffic_workbench",        # V2 Phase 5B structured tests (never a command box)
     "remove-configuration": "core:workbench_remove",          # first-class, dependency-aware removal workbench
     "change-history": "core:device_builder_changes",         # each Change's detail page carries its full lifecycle history
-    "soak-management": "core:soaks_list",                  # Phase 20
+    "soak-management": "core:soaks_list",
     "maintenance-mode": "core:maintenance_list",            # V2 Maintenance Mode (entry / restore are queued for the worker)
     "initial-golden-bootstrap": "core:bootstrap_home",      # one-time legacy baseline bootstrap
     "credential-management": "core:credential_status",     # Phase 23 metadata/status only; scheduler performs due rotations

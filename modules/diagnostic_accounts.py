@@ -67,7 +67,7 @@ def container(device: str) -> str:
     return CONTAINERS.get(device, CONTAINER_PREFIX + device)
 
 
-# ------------------------------------------------------------------------------------------------------------------ broker
+# broker
 BROKER_SCRIPT = f'''#!/usr/bin/python3 -I
 """NMAS read-only diagnostic broker (forced command for {USERNAME}).  Managed by NMAS IaC -- do not edit on the device."""
 import os, shlex, subprocess, sys
@@ -150,7 +150,7 @@ print(json.dumps(out))
 '''
 
 
-# ------------------------------------------------------------------------------------------------------------ secrets
+# secrets
 def _provider(store_path=None):
     from modules.device_credentials import FileSecretProvider
 
@@ -198,7 +198,7 @@ def ensure_keypair(device: str, *, provider=None) -> tuple[str, bool]:
     return f"{key.get_name()} {key.get_base64()}", created
 
 
-# ------------------------------------------------------------------------------------------------------------ apply
+# apply
 def _docker(argv: list[str], *, stdin: str | None = None, timeout: int = 90) -> subprocess.CompletedProcess:
     return subprocess.run(["docker", *argv], input=stdin, capture_output=True, text=True, timeout=timeout, check=False)
 
@@ -228,7 +228,7 @@ def apply_frr(device: str, public_key: str, allowlist, *, dropin: str, expected_
     return json.loads(done.stdout.strip().splitlines()[-1]).get("changed", [])
 
 
-# ------------------------------------------------------------------------------------------------------------ verify
+# verify
 @dataclass
 class Verification:
     device: str

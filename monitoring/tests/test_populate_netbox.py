@@ -290,7 +290,7 @@ class RealManifestContentTests(unittest.TestCase):
         self.assertEqual(by_vlan[20], {4, 6})
         self.assertEqual(by_vlan[30], {6})
 
-    # -- Phase 3C: R2 secondary DHCP server modeling ------------------------
+    # R2 secondary DHCP server modeling
 
     def test_five_primary_ranges_remain_exact(self):
         """Regression: the 5 original NMAS primary ranges (Phase 2) must be

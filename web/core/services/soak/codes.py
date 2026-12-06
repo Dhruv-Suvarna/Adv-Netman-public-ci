@@ -47,7 +47,7 @@ TERMINAL_REASONS = MappingProxyType({
     TECHNICAL_PASS: "The observation window elapsed with sufficient healthy evidence; the operator's Golden decision is required.",
 })
 
-# --- may a soak START? ----------------------------------------------------------------------------------------------------
+# may a soak START?
 START_BLOCKERS = MappingProxyType({
     "NOT_PROBATION": ("Only a Probation bundle can be soaked.", "A soak observes a Probation candidate; UAT and Golden bundles are never soaked."),
     "BUNDLE_INTEGRITY_FAILED": ("The Probation bundle failed its integrity verification.", "A bundle whose manifest no longer verifies can never be soaked or promoted; nothing is repaired."),
@@ -61,7 +61,7 @@ START_BLOCKERS = MappingProxyType({
     "EVIDENCE_SCOPE_UNSUPPORTED": ("The candidate's scope cannot be evaluated by the soak policy.", "Every scoped device must be a managed device whose platform supports read-only verification, and the pinned descriptors must be evaluable."),
 })
 
-# --- may a soak be cancelled / decided? -------------------------------------------------------------------------------------
+# may a soak be cancelled / decided?
 DECISION_BLOCKERS = MappingProxyType({
     "CONFIRMATION_MISMATCH": ("The confirmed soak / bundle / digest does not match the current record.", "Reload the page and review the exact artifact before deciding."),
     "REASON_SECRET_SHAPED": ("The comment looks like it carries a secret.", "Remove the credential-like text; nothing is stored or silently redacted."),

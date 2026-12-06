@@ -1,6 +1,6 @@
 # DNS runtime evidence source (RB05)
 
-Task JOB-8A8D46BFB7D5 (subtask of JOB-9AA10B4E7CA7). Source HEAD cbb9c96 plus existing uncommitted troubleshooting implementation. Changed files: `normalization.py`, `collectors.py`, `runtime.py`, `adapters/dns.py`, `tests/test_troubleshooting_dns_source.py`, this document. No production, gateway policy, topology, compatibility ledger, remote repository or credentials were touched; no DNS query was made by this work.
+Source HEAD cbb9c96 plus the troubleshooting implementation. Changed files: `normalization.py`, `collectors.py`, `runtime.py`, `adapters/dns.py`, `tests/test_troubleshooting_dns_source.py`, this document. No production, gateway policy, topology, compatibility ledger, remote repository or credentials were touched; no DNS query was made by this work.
 
 ## Path
 

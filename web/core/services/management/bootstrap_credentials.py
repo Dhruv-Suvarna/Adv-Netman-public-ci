@@ -58,7 +58,7 @@ class Result:
         return codes.codes(self.blockers)
 
 
-# --- helpers ----------------------------------------------------------------------------------------------------------------------
+# helpers
 def _digest(**fields) -> str:
     return hashlib.sha256(json.dumps(fields, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -115,7 +115,7 @@ def session_username() -> str:
     return ENROLLMENT_USER
 
 
-# --- plan / approve / cancel -----------------------------------------------------------------------------------------------------
+# plan / approve / cancel
 def plan(device, *, replacement_credential_id, actor: str, path_id=None, reason: str = "") -> Result:
     action = "BCRED_PLAN"
     text, problems = identity.clean_text(reason, max_length=200)
@@ -206,7 +206,7 @@ def cancel(transition, *, actor: str, reason: str) -> Result:
     return Result(True, action, transition=locked, event=event)
 
 
-# --- execution -----------------------------------------------------------------------------------------------------------------------
+# execution
 class _Keys:
     """In-memory private keys, loaded from the protected providers at use time (never stored)."""
 

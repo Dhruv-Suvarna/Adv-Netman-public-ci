@@ -51,7 +51,6 @@ class ImmediateGuard:
         self.integrity_ok, self.interference = integrity_ok, list(interference)
 
 
-# =============================================================================================================================
 class PolicyTests(SimpleTestCase):
     def test_the_production_duration_is_exactly_168_elapsed_hours_and_the_cadence_matches_the_monitoring_event_window(self):
         self.assertEqual(settings.SOAK_PRODUCTION_DURATION_SECONDS, 7 * 24 * 3600)
@@ -81,7 +80,6 @@ class PolicyTests(SimpleTestCase):
                     self.assertIn(assessment.classify(result), {"OK", "WARNING", "UNAVAILABLE", "RESOURCE_CRITICAL", "INTENDED_STATE_FAILED"})
 
 
-# =============================================================================================================================
 class EvaluatorTests(SimpleTestCase):
     def test_duration_boundary_is_inclusive_and_nothing_passes_before_the_pinned_end(self):
         samples = healthy()
@@ -167,7 +165,6 @@ class EvaluatorTests(SimpleTestCase):
         self.assertEqual(evaluator.evidence_digest({"a": 1, "b": 2}), evaluator.evidence_digest({"b": 2, "a": 1}))
 
 
-# =============================================================================================================================
 def check(code, status, *, role=health_codes.Role.TARGET, device="R1"):
     return health_results.CheckResult(code, status, device, f"{code} {status}", "TELEMETRY", role=role)
 
@@ -230,7 +227,6 @@ class AssessmentTests(SimpleTestCase):
         self.assertEqual({f["check_code"] for f in sample.findings}, {"BUNDLE_INTEGRITY_FAILED", "OVERLAPPING_EXECUTION"})
 
 
-# =============================================================================================================================
 SoakFixture, history_run = sh.SoakFixture, sh.history_run
 
 
@@ -355,7 +351,6 @@ class StartEligibilityTests(SoakFixture):
         self.assertEqual(self.codes(), ["SOAK_ACTIVE"])
 
 
-# =============================================================================================================================
 class CollectorTests(SoakFixture):
     def world(self, *, break_r1=False):
         world = copy.deepcopy(self.f.world)
@@ -592,7 +587,6 @@ class CollectorTests(SoakFixture):
         self.assertEqual(models.Notification.objects.filter(event_type="SOAK_REGRESSION").count(), 0, "a cancellation is not a regression")
 
 
-# =============================================================================================================================
 SOAK_DIR = Path(__file__).resolve().parents[1] / "services" / "soak"
 BANNED_IMPORTS = {"netmiko", "paramiko", "subprocess", "socket", "urllib", "http", "requests", "pynetbox", "git", "github", "influxdb", "influxdb_client", "docker",
                   "execution", "execution_service", "engine", "executors", "configlet_service", "netbox_ipam", "ipam_context", "nsot_live", "nsot_netbox", "nsot_git",

@@ -23,7 +23,7 @@ TCN_PER_HOUR = 5
 DOM_MARGIN_DB = 1.0
 
 
-# ------------------------------------------------------------------------------------------------------------------- helpers
+# helpers
 def _link_ends(ctx: Ctx) -> list[tuple[str, str]]:
     ends, seen = [], set()
     for h in ctx.path_fwd:
@@ -79,7 +79,7 @@ def _first_match(rules: list[dict], flow: dict) -> dict | None:
     return next((r for r in sorted(rules, key=lambda r: r["seq"]) if _rule_matches(r, flow)), None)
 
 
-# ---------------------------------------------------------------------------------------------------------------------- tests
+# tests
 def hc01(ctx: Ctx) -> Result:
     ctx.use_intent("slo", "history")
     f, slo = ctx.flow, ctx.baselines.get("slo", {})
@@ -335,7 +335,7 @@ def hc13(ctx: Ctx) -> Result:
     ends = set(_link_ends(ctx))
     intent_links = [lk for lk in ctx.intent["links"] if (lk["a"], lk.get("a_if")) in ends or (lk["b"], lk.get("b_if")) in ends]
     cmp = corr.compare_topology(intent_links, observed)
-    # only intent links we observed an endpoint of can be judged missing
+    # only intent links with an observed endpoint can be judged missing
     seen_ports = {(o["a"], o["a_if"]) for o in observed} | {(o["b"], o["b_if"]) for o in observed}
     missing = [m for m in cmp["missing_in_observed"] if (m["a"], m.get("a_if")) in seen_ports or (m["b"], m.get("b_if")) in seen_ports]
     if missing or cmp["unexpected_in_observed"]:
@@ -921,7 +921,7 @@ def hc28(ctx: Ctx) -> Result:
               "a drain/reroute must be refused: redundancy is not invented"), eligible=eligible, lossless_proven=False, alternates=[[h["device"] for h in p] for p in alts], rib_alternates=rib_alts)
 
 
-# --------------------------------------------------------------------------------------------------------------------- catalogue
+# catalogue
 def _t(i, title, layer, hyp, expected, fn, **kw):
     return TestSpec(f"HC{i:02d}", title, layer, hyp, expected, fn, **kw)
 

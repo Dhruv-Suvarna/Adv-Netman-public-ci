@@ -19,7 +19,7 @@ from ..ci import redact as ci_redact
 from . import codes, text as text_module
 from .codes import finding
 
-# --- command-word denylists (matched against the FIRST token of a statement, after an optional leading ``no``) -------------
+# command-word denylists (matched against the FIRST token of a statement, after an optional leading ``no``)
 HOST_SHELL_COMMANDS = frozenset({
     "bash", "sh", "zsh", "csh", "ksh", "dash", "python", "python2", "python3", "perl", "ruby", "node", "lua", "sudo", "su",
     "docker", "podman", "kubectl", "ssh", "telnet", "scp", "sftp", "ftp", "tftp", "curl", "wget", "nc", "ncat", "netcat", "socat",

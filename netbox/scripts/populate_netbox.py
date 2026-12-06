@@ -178,7 +178,7 @@ class Populator:
             tags.append(self.manifest["tags"]["unmanaged"])
         return tags
 
-    # -- foundational objects -------------------------------------------------
+    # foundational objects
 
     def populate_tags(self) -> None:
         for key in ("ownership", "managed", "unmanaged", "dhcp_primary", "dhcp_secondary"):
@@ -202,7 +202,7 @@ class Populator:
         )
         self._record("custom_field", "dhcp_relay_targets", result)
 
-        # Phase 3B: assignment-policy + DHCPv6 identity metadata. Plain
+        # Assignment-policy + DHCPv6 identity metadata. Plain
         # "text" (validated in Python against nb.ASSIGNMENT_MODES) rather
         # than NetBox's "select" type: a select field requires a separate
         # linked CustomFieldChoiceSet object, which is unwarranted
@@ -368,25 +368,13 @@ class Populator:
                 self._prefixes[entry["prefix"]] = result.obj.id
 
     def populate_dhcp_ranges(self) -> None:
-        # ipam.IPRange has no direct VLAN foreign key; the manifest's own
-        # `description` text (and the owning prefix, which does carry the
-        # VLAN) already identify which VLAN each range serves, so nothing
-        # further is invented here.
-        #
-        # Status: NetBox 4.7's ipam.IPRange model supports only
-        # active/reserved/deprecated (verified live via an OPTIONS request
-        # against this running instance -- "dhcp" is valid for
-        # ipam.IPAddress but NOT for ipam.IPRange in this release). Per
-        # Step 15's own instruction not to invent an unsupported status,
-        # "reserved" is used: it is the genuinely-supported status whose
-        # meaning ("this address space is set aside for a specific purpose")
-        # accurately describes a DHCP pool boundary; the range's name/
-        # description make the DHCP purpose explicit and unambiguous.
-        # Phase 3C: each range also carries a `dhcp-primary`/`dhcp-secondary`
-        # tag, driven by the manifest's own `server: nmas`/`server: r2` key
-        # -- so a NetBox-only consumer (modules/netbox_ipam.get_dhcp_ranges())
-        # can distinguish which server a pool belongs to without parsing
-        # free-form description text.
+        # ipam.IPRange has no VLAN foreign key; the owning prefix and the range
+        # description identify the VLAN.
+        # NetBox 4.7 IPRange supports only active/reserved/deprecated ("dhcp" is valid
+        # for IPAddress only), so a DHCP pool is "reserved" and named as a DHCP pool.
+        # The dhcp-primary/dhcp-secondary tag (from the manifest's `server` key) lets
+        # modules/netbox_ipam.get_dhcp_ranges() tell the pools apart without parsing
+        # descriptions.
         server_tag = {"nmas": "dhcp_primary", "r2": "dhcp_secondary"}
         for entry in self.manifest.get("dhcp_ranges", []):
             server = entry.get("server", "nmas")
@@ -405,7 +393,7 @@ class Populator:
             )
             self._record("dhcp_range", entry["name"], result)
 
-    # -- devices/interfaces/addresses ----------------------------------------
+    # devices/interfaces/addresses
 
     def populate_devices(self) -> None:
         for device in self.manifest["devices"]:
@@ -477,7 +465,7 @@ class Populator:
             self._record("interface", f"{device['name']}/{iface['name']}", iface_result)
             if iface_result.obj is None:
                 continue
-            # Phase 3B.3: an interface no longer classified dynamic may
+            # An interface no longer classified dynamic may
             # still carry DHCP-identity-planning metadata a PREVIOUS run
             # wrote before this correction (Vlan200's MAC
             # identity_status=authoritative-planned; its dhcpv6_duid/iaid/
@@ -602,38 +590,17 @@ def _family_of(cidr: str) -> int:
     return ipaddress.ip_interface(cidr).version
 
 
-# Assignment-mode POLICY (Step 3 of Phase 3B; corrected in Phase 3B.3): the
-# dedicated management SVI (Vlan200) on every managed device is a STATIC
-# out-of-band management address, by explicit user architecture decision --
-# it must never use DHCP/DHCPv6, never require a client MAC/DUID/IAID for
-# its identity, and never appear as a reservation target. See
-# docs/NETBOX_IPAM.md "Phase 3B.3 -- Management VLAN Policy Correction".
-#
-# HISTORICAL NOTE (superseded -- kept for context, not behavior): Phase
-# 3B/3B.1 originally classified Vlan200 as the one candidate for future
-# DHCP/DHCPv6-reserved dynamic assignment, mirroring a common real-world
-# "device always gets the same IP via a server-side fixed reservation"
-# pattern. That assumption is superseded: Vlan200 IS the management VLAN
-# and stays static. Every other category was already, and remains, static
-# by the same original design decision, documented in
-# docs/NETBOX_IPAM.md "Step 3 -- interface classification":
-#   * loopbacks: no ordinary Ethernet MAC-based DHCP relationship, and a
-#     router identity that must exist independently of underlay
-#     connectivity (Step 5) -- never DHCP.
-#   * routed point-to-point RIP/OSPF/BGP transit links: both endpoints'
-#     identities are a permanent, load-bearing part of the routing design,
-#     not a dynamically-attaching endpoint -- conventional real-world
-#     practice keeps these static.
-#   * a switch's own client-VLAN SVI address (S1/S2's Vlan10/20/30): this
-#     is infrastructure identity (the switch's own address), not an
-#     end-host lease -- H1-H4 remain the actual DHCP clients on those
-#     VLANs (Step 14).
-# This is a POLICY decision recorded as reviewable Python, not a NetBox
-# object requiring its own justification field. No interface is currently
-# classified dhcp-reserved/dhcpv6-reserved; those ASSIGNMENT_MODES values
-# remain valid in the schema for a genuinely future dynamic target, but
-# nothing maps to them today -- a reservation-target count of 0 is the
-# correct result of this architecture, not a gap to fill (Step 10).
+# Assignment-mode policy: every interface is statically addressed.
+#   * Vlan200 is the out-of-band management SVI: never DHCP/DHCPv6, never a
+#     MAC/DUID/IAID identity, never a reservation target (docs/NETBOX_IPAM.md
+#     "Phase 3B.3 -- Management VLAN Policy Correction").
+#   * Loopbacks carry router identity independent of underlay connectivity.
+#   * RIP/OSPF/BGP transit links are a permanent part of the routing design.
+#   * S1/S2 client-VLAN SVIs are infrastructure addresses; H1-H4 are the DHCP
+#     clients on those VLANs.
+# The dhcp-reserved/dhcpv6-reserved ASSIGNMENT_MODES stay valid for a future
+# dynamic target, but nothing maps to them, so zero reservation targets is the
+# expected result.
 
 
 def _assignment_mode(interface_name: str, family: int, has_address: bool) -> str:

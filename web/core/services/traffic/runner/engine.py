@@ -81,7 +81,7 @@ class Engine:
         self.config, self.runtime, self.sleep, self.clock, self.log = config, runtime, sleep, clock, log
         self._slots = threading.BoundedSemaphore(policy.MAX_ACTIVE_RUNS)
 
-    # --- startup -----------------------------------------------------------------------------------------------------------------
+    # startup
     def reconcile(self) -> list:
         """Remove what a previous instance of THIS runner left behind (a crash or restart mid-run).  Exact names, own label only."""
         removed = []
@@ -95,7 +95,7 @@ class Engine:
             self.log({"event": "reconcile_failed", "code": exc.code})
         return removed
 
-    # --- one request -------------------------------------------------------------------------------------------------------------
+    # one request
     def handle(self, document, *, peer_uid: int | None = None) -> dict:
         started = self.clock()
         raw_id = document.get("run_id") if isinstance(document, dict) else None
@@ -144,7 +144,7 @@ class Engine:
                 left.append(name)
         return {"containers": removed, "left_behind": left, "verified": not left}
 
-    # --- execution ---------------------------------------------------------------------------------------------------------------
+    # execution
     def _execute(self, run: _Run) -> dict:
         job, config, runtime = run.job, self.config, self.runtime
         if not runtime.image_available(config.tools_image):

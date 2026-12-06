@@ -160,7 +160,7 @@ class ModelHandler:
         self._lock = threading.Lock()
         self._state = {"recent_error": "", "cooldown_until": 0, "completions": 0, "failures": 0, "last_success_at": 0}
 
-    # ------------------------------------------------------------------ health
+    # health
     def health(self) -> dict:
         now = int(self.clock())
         with self._lock:
@@ -192,7 +192,7 @@ class ModelHandler:
                 wait = error.retry_after if error.retry_after is not None else cooldown
                 self._state.update(recent_error=error.code, cooldown_until=now + int(max(1.0, min(float(wait), 3600.0))))
 
-    # -------------------------------------------------------------- completion
+    # completion
     def __call__(self, envelope: dict) -> dict:
         payload = envelope.get("payload")
         if not isinstance(payload, dict):

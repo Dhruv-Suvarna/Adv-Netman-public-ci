@@ -198,7 +198,7 @@ def repository_head() -> str:
         return ""
 
 
-# --- abandoned runs ------------------------------------------------------------------------------------------------------------
+# abandoned runs
 def reconcile(*, now=None) -> list:
     """Finalise every active run whose deadline passed (a crash or restart left it behind) as INTERRUPTED.  Never as a pass."""
     now = now or timezone.now()
@@ -213,7 +213,7 @@ def reconcile(*, now=None) -> list:
     return reconciled
 
 
-# --- create --------------------------------------------------------------------------------------------------------------------
+# create
 def create_run(request: Request, *, operator: str, now=None):
     """-> (run, None) or (None, refusal).  The DB constraint, not a check-then-act, decides whether a test may start."""
     now = now or timezone.now()
@@ -236,7 +236,7 @@ def create_run(request: Request, *, operator: str, now=None):
     return run, None
 
 
-# --- run -----------------------------------------------------------------------------------------------------------------------
+# run
 @dataclass
 class Outcome:
     status: str

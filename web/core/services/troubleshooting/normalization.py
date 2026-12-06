@@ -87,9 +87,7 @@ class ParserSelectionError(Exception):
         self.detail = detail
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Platforms, versions, interface names, states
-# --------------------------------------------------------------------------------------------------------------------
 PLATFORM_ALIASES = {
     "ceos": "ceos", "arista_ceos": "ceos", "eos": "ceos", "arista_eos": "ceos", "arista": "ceos",
     "iosxe": "iosxe", "ios-xe": "iosxe", "ios_xe": "iosxe", "cisco_iosxe": "iosxe", "cisco_ios8000v": "iosxe", "c8000v": "iosxe",
@@ -177,9 +175,7 @@ def normalize_address(text) -> str | None:
         return None
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Time: UTC normalization, clock skew, freshness
-# --------------------------------------------------------------------------------------------------------------------
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -281,9 +277,7 @@ def freshness(observed_at: datetime | None, now: datetime, max_age_s: float) -> 
     return {"status": status, "age_s": round(age, 3), "max_age_s": max_age_s}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Redaction (spec 0: no secret exposure)
-# --------------------------------------------------------------------------------------------------------------------
 REDACTED = "<redacted>"
 _REDACTIONS = (
     # ``(?![=:])``: a ``password = value`` / ``secret: value`` line is the key/value form below; matching here would redact only the ``=``
@@ -327,9 +321,7 @@ def sha256_json(value) -> str:
     return sha256_text(json.dumps(value, sort_keys=True, default=str, separators=(",", ":")))
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Missing-data records and observation construction
-# --------------------------------------------------------------------------------------------------------------------
 def missing_record(reason: str, *, source_type: str, device: str = "", detail: str = "", evidence_id: str = "",
                    command: str = "", observed_at: datetime | None = None, extra: dict | None = None) -> dict:
     """A permission denial / unsupported op / budget failure / parse failure.  It is NEVER an observation: the corresponding
@@ -400,9 +392,7 @@ def trusted_value(observation: dict | None, now: datetime | None = None):
     return observation.get("value")
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Counters: wrap / reset / gap / unit conversion  (UT-015)
-# --------------------------------------------------------------------------------------------------------------------
 def analyze_counter(prev: dict | None, cur: dict, *, width_bits: int | None = 64, speed_bps: float | None = None,
                     unit: str = "bytes", max_gap_s: float | None = None, last_clear_changed: bool = False) -> dict:
     """Compare two samples ``{"value": int, "at": datetime}`` of a cumulative counter.
@@ -480,9 +470,7 @@ class CounterTracker:
         return out
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Parser registry: selection by (id, platform, OS version) -- fails closed  (UT-020)
-# --------------------------------------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ParserSpec:
     parser_id: str
@@ -562,7 +550,7 @@ def _json_load(text: str, *, what: str) -> Any:
         raise ValueError(f"{what}: not valid JSON") from exc
 
 
-# -- interface records: canonical shape ------------------------------------------------------------------------------
+# interface records: canonical shape
 # {"name", "admin", "oper", "mtu", "speed_bps", "counters": {"in_octets": n, ...}, "duplex", "mac", "observed_at": datetime|None,
 #  "last_clear": datetime|None, "addresses": [...], "missing_fields": [...]}
 _COUNTER_KEYS = ("in_octets", "out_octets", "in_packets", "out_packets", "in_errors", "out_errors", "in_discards", "out_discards",
@@ -763,7 +751,7 @@ def parse_linux_ip_addr(raw) -> ParseResult:
     return ParseResult(records, expected=len(data))
 
 
-# -- routing neighbor records: {"protocol","neighbor","state","interface","vrf","family","router_id"} ---------------------
+# routing neighbor records: {"protocol","neighbor","state","interface","vrf","family","router_id"}
 _OSPF_STATES = {"down": "down", "attempt": "attempt", "init": "init", "2-way": "two_way", "twoway": "two_way", "two-way": "two_way",
                 "exstart": "exstart", "exchange": "exchange", "loading": "loading", "full": "full"}
 
@@ -851,7 +839,7 @@ def parse_frr_bgp_json(raw) -> ParseResult:
     return ParseResult(records)
 
 
-# -- STP (RB04 canonical key ``stp.state``) --------------------------------------------------------------------------
+# STP (RB04 canonical key ``stp.state``)
 # cEOS ``show spanning-tree | json`` -> one record per spanning-tree instance.  Version-gated (see _register_defaults); the layout was written
 # from the EOS JSON schema and exercised on recorded/simulated documents -- NOT yet pinned to a gateway-recorded live run (docs/troubleshooting/stp-source.md).
 _STP_STATES = {"forwarding": "forwarding", "discarding": "discarding", "blocking": "blocking", "learning": "learning", "listening": "listening",
@@ -1074,8 +1062,7 @@ def normalize_stp(raw, *, platform: str, os_version: str, device: str, evidence:
     return {"observations": out, "missing": [], "parser": meta}
 
 
-
-# -- DNS (RB05 canonical keys ``dns.*`` / ``time.sync``) ------------------------------------------------------------
+# DNS (RB05 canonical keys ``dns.*`` / ``time.sync``)
 # The runner (injected, read-only; see collectors.DnsCollector) returns ONE JSON document per typed request (schema nmas.dns.response/1).  The documents
 # below are validated against the request that produced them: an answer to a different question/server is never attributed to the asked one.
 # Nothing is inferred: absent / malformed / contradictory parts make the observation UNTRUSTED_PARSE (value retained for audit) or a missing-data record.
@@ -1519,8 +1506,7 @@ def normalize_dns(raw, *, request: dict, device: str, evidence: dict, now: datet
     return {"observations": [obs], "missing": [], "parser": meta}
 
 
-
-# -- Forwarding source: RIB routes and ARP/ND neighbours (HC10 / HC15 / HC24) ----------------------------------------
+# Forwarding source: RIB routes and ARP/ND neighbours (HC10 / HC15 / HC24)
 # Structured, version-gated parsers for EXISTING read-only commands.  What is and is not claimed:
 # * ``route.table`` is a RIB / routing-table view (cEOS ``show ip[v6] route | json``; Linux ``ip -j route`` = the KERNEL routing table).  It is never a FIB:
 #   forwarding-table evidence needs a distinct validated source and stays an explicit gap (``route.fib``).  EOS's ``allRoutesProgrammed*`` flags come
@@ -1724,7 +1710,7 @@ def normalize_neighbor_table(raw, *, platform: str, os_version: str, device: str
     return _fwd_normalize(raw, "neighbor", parser_id=parser_id, family=family, platform=platform, os_version=os_version, device=device, evidence=evidence, now=now, observed_at=observed_at)
 
 
-# -- L2 (HC08 ``l2.port`` / HC09 ``mac.table``) -----------------------------------------------------------------------
+# L2 (HC08 ``l2.port`` / HC09 ``mac.table``)
 # Version-gated cEOS parsers.  Consumer contract (runbooks/hc.py):
 #   l2.port@<interface>   -> {"mode": "access"|"trunk", "access_vlan": int, "allowed_vlans": [int]}
 #   mac.table@<vlan>      -> {"moves_per_min": number, "flapping_macs": [mac]}
@@ -1948,7 +1934,7 @@ def normalize_mac_table(raw, *, platform: str, os_version: str, device: str, evi
     return {"observations": out, "missing": [], "parser": meta}
 
 
-# -- ACL (HC18 ``acl.counters``) ---------------------------------------------------------------------------------------
+# ACL (HC18 ``acl.counters``)
 # Two version-gated cEOS parsers (``acl.rules`` = ``show ip access-lists | json``, ``acl.attachment`` = ``show ip access-lists summary | json``).  The
 # runtime joins them on (ACL name, address family) into ``acl.counters@<interface>-<direction>``.  Rule text is parsed by a deliberately SMALL grammar:
 #   (permit|deny) (ip|tcp|udp|icmp) <addr> <addr> [eq <1-65535>] [log]          <addr> := any | host A.B.C.D | A.B.C.D/len
@@ -2229,9 +2215,7 @@ def _register_defaults() -> None:
 _register_defaults()
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Record -> observations
-# --------------------------------------------------------------------------------------------------------------------
 def _parser_meta(spec: ParserSpec) -> dict:
     return {"id": spec.parser_id, "version": spec.version, "template": spec.template, "input_kind": spec.input_kind}
 
@@ -2387,9 +2371,7 @@ def normalize_neighbors(raw, *, parser_id: str, platform: str, os_version: str, 
     return {"observations": out, "missing": [], "parser": _parser_meta(spec)}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Parser disagreement / equivalence (UT-019, spec 3.2 "UNTRUSTED_PARSE")
-# --------------------------------------------------------------------------------------------------------------------
 def _obs_index(observations: Iterable[dict]) -> dict:
     return {(o["key"], json.dumps(o["target"], sort_keys=True)): o for o in observations}
 
@@ -2440,9 +2422,7 @@ def canonical_view(observations: Iterable[dict]) -> dict:
     return view
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # gNMI / OpenConfig streaming  (UT-014)
-# --------------------------------------------------------------------------------------------------------------------
 _GNMI_LEAVES = {
     "state/oper-status": ("interface.oper_state", "", norm_oper_state),
     "state/admin-status": ("interface.admin_state", "", norm_admin_state),
@@ -2507,9 +2487,7 @@ def normalize_gnmi_notification(notification: dict, *, device: str, platform: st
     return {"observations": out, "unmapped_paths": unmapped, "deleted_paths": deletes, "event_time": iso(event_time)}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Syslog  (UT-016, UT-021)
-# --------------------------------------------------------------------------------------------------------------------
 _PRI = re.compile(r"^<(\d{1,3})>")
 _RFC5424 = re.compile(r"^<\d+>(\d)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(?:-|\[.*?\])\s*(.*)$", re.S)
 _RFC3164 = re.compile(r"^(?:<\d+>)?(?P<ts>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s+(?P<host>\S+)\s+(?P<msg>.*)$", re.S)
@@ -2627,9 +2605,7 @@ def normalize_syslog_events(events: list[dict], *, evidence: dict, device: str, 
     return {"observations": observations, "input_events": len(events), "unique_events": len(groups)}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # SNMP polling  (UT-015)
-# --------------------------------------------------------------------------------------------------------------------
 def normalize_snmp_poll(samples: list[dict], *, device: str, evidence: dict, tracker: CounterTracker, now: datetime | None = None,
                         platform: str = "", sys_uptime_ticks: int | None = None) -> dict:
     """Turn an IF-MIB poll (see ``parse_snmp_if_mib``) into state observations plus counter-rate observations.
@@ -2674,9 +2650,7 @@ def normalize_snmp_poll(samples: list[dict], *, device: str, evidence: dict, tra
     return {"observations": out}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # NetFlow / IPFIX  (UT-017)
-# --------------------------------------------------------------------------------------------------------------------
 def _in_prefixes(address: str, prefixes: list[str]) -> bool:
     try:
         ip = ipaddress.ip_address(address)
@@ -2765,9 +2739,7 @@ def normalize_flow_records(records: list[dict], selector: dict, *, device: str, 
     return {"observations": obs, "in_scope": len(scoped), "out_of_scope": out_of_scope, "coverage": coverage}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Packet-capture metadata  (UT-018)
-# --------------------------------------------------------------------------------------------------------------------
 PAYLOAD_KEYS = frozenset({"payload", "data", "raw", "hex", "hexdump", "bytes_hex", "packets_hex", "decoded_payload", "body", "frames", "pcap_bytes", "ascii"})
 CAPTURE_SUMMARY_KEYS = ("tcp_syn", "tcp_retransmissions", "tcp_resets", "icmp_frag_needed", "icmp6_packet_too_big", "arp_requests", "arp_replies",
                         "nd_solicitations", "bpdu_frames", "dns_queries", "dns_nxdomain", "dns_servfail", "dns_responses", "stp_tcn_frames")
@@ -2818,9 +2790,7 @@ def normalize_capture_metadata(meta: dict, *, device: str, evidence: dict, bound
     return {"observations": observations, "dropped_fields": dropped, "violations": [], "missing": []}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Snapshots and intent inputs
-# --------------------------------------------------------------------------------------------------------------------
 def normalize_snapshot(kind: str, content, *, device: str, evidence: dict, revision: str = "", url: str = "", now: datetime | None = None,
                        observed_at: datetime | None = None, evidence_class: str = EvidenceClass.SNAPSHOT) -> dict:
     """Config/state snapshot -> ``config.snapshot`` observation carrying only metadata (hash of the REDACTED text, size, line count,
@@ -2869,7 +2839,7 @@ def normalize_intent(device: str, intent: dict, *, evidence: dict, now: datetime
     return {"observations": out}
 
 
-# -- Independent forwarding-table (FIB) source: HC16 -------------------------------------------------------------------
+# Independent forwarding-table (FIB) source: HC16
 # A FIB observation exists ONLY when an injected, structured, read-only operational document names an authoritative forwarding-plane source that is independent of the
 # RIB.  ``route.table`` (RIB / Linux kernel routing table) is never accepted here, and nothing is inferred when the document is partial, mis-scoped or unsupported:
 # every rejection is a missing record (UNKNOWN) bound to the asked ``route.fib@<prefix>`` keys.
@@ -2982,7 +2952,7 @@ def normalize_fib_state(doc, *, platform: str, os_version: str, device: str, evi
     return {"observations": [obs], "missing": [], "parser": dict(FIB_PARSER)}
 
 
-# -- Injected read-only QoS source: HC19 ------------------------------------------------------------------------------------
+# Injected read-only QoS source: HC19
 # A ``qos.attachment`` observation exists ONLY for a structured, identity-bearing, read-only operational document of the admitted device.  Per attachment (interface +
 # direction) every class carries its own ordered match criteria and cumulative drop counter samples.  Any pre-computed ``matches_flow`` claim is DISCARDED here: matching the
 # production tuple is the runbook's job.  Counter samples are summarised into a status (OK / SHORT / STALE / RESET / MISSING); only OK yields a usable delta.
@@ -3142,7 +3112,7 @@ def normalize_qos_state(doc, *, platform: str, os_version: str, device: str, evi
     return {"observations": obs, "missing": [], "parser": dict(QOS_PARSER)}
 
 
-# -- Injected read-only physical-state source: RB01 / RB07 / HC04 / HC05 ---------------------------------------------------
+# Injected read-only physical-state source: RB01 / RB07 / HC04 / HC05
 # Per requested interface the document may carry optics (identity + DOM + thresholds), FEC (mode + counter samples), framing-counter samples and an L1 event history.
 # Rules: every measurement needs its own timestamp; a DOM reading without BOTH of its warning thresholds is never a verdict input (the runbook would read "no threshold" as
 # "within threshold"), so the whole ``interface.transceiver`` observation is UNTRUSTED; a cumulative counter is never a rate (only a same-epoch delta over >= PHY_MIN_SPAN_S is);
@@ -3404,7 +3374,7 @@ def normalize_physical_state(doc, *, platform: str, os_version: str, device: str
     return {"observations": obs, "missing": missing, "parser": dict(PHY_PARSER), "notes": notes[:20]}
 
 
-# -- Injected read-only routing-protocol source: RB03 (capability.protocol, protocol.config, routing.neighbor.detail) ----------------------------
+# Injected read-only routing-protocol source: RB03 (capability.protocol, protocol.config, routing.neighbor.detail)
 # One document per admitted device and one explicit scope (protocol, AF, VRF, interface, peer).  Rules: identity/version/capability/scope/provenance are mandatory; a
 # configuration is a verdict input only when it is complete (``config_complete`` true AND every field RB03 compares for that protocol is present and well-formed) -- an absent
 # field is never "equal" to another absent field, so an incomplete configuration is UNTRUSTED_PARSE; authentication is carried ONLY as safe metadata (configured, key id,

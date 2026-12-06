@@ -53,7 +53,7 @@ def new_template_id() -> str:
     return f"TPL-{uuid.uuid4().hex[:12].upper()}"
 
 
-# --- reading -----------------------------------------------------------------------------------------------------------
+# reading
 def list_templates(*, family: str = "", platform: str = "", origin: str = "", query: str = "", include_retired: bool = False):
     """Library rows: [{"template", "latest" (newest version of any status), "published" (newest published)}]."""
     queryset = models.ConfigurationTemplate.objects.prefetch_related("versions")
@@ -87,7 +87,7 @@ def get_version(template_id: str, version: int):
         template__template_id=template_id, version=version).first()
 
 
-# --- creating versions -------------------------------------------------------------------------------------------------
+# creating versions
 def build_content(*, family: str, intent: dict, parameters: dict, parameter_sets: dict | None = None, provenance: dict | None = None,
                   exclusions: list | None = None, notes: str = "", constraints: dict | None = None, platforms: list | None = None) -> dict:
     required = features.required_features(intent)
@@ -203,7 +203,7 @@ def retire(template, *, actor: str = ""):
     return template
 
 
-# --- extraction --------------------------------------------------------------------------------------------------------
+# extraction
 def parse_capture(platform: str, sections: dict):
     """Sanitized capture sections -> importer records.  ``sections``: {command_key: sanitized text}."""
     if platform == models.Platform.ARISTA_CEOS:
@@ -320,7 +320,7 @@ def version_from_revision(revision, *, actor: str = "", name: str = ""):
         return create_version(template, content, actor=actor, source_version=source)
 
 
-# --- export / import ---------------------------------------------------------------------------------------------------
+# export / import
 def export_package(version, *, actor: str = "") -> tuple[str, bytes]:
     """-> (filename, deterministic YAML bytes).  Only an immutable, validated version is exported."""
     if not version.is_published:

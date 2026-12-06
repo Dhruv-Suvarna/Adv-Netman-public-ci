@@ -51,7 +51,7 @@ def policy_ns(**overrides):
     return SimpleNamespace(**base)
 
 
-# ================================================================================================ pure helpers
+# pure helpers
 class HelperTests(SimpleTestCase):
     def test_blocker_raises_for_an_unknown_code(self):
         with self.assertRaises(KeyError):
@@ -149,7 +149,7 @@ class HelperTests(SimpleTestCase):
                 self.assertEqual(A.quiescence_gate(device, report_for())["codes"], ["CHANGE_IN_FLIGHT"])
 
 
-# ================================================================================================ database-backed gates
+# database-backed gates
 class DeviceGateTests(TestCase):
     def setUp(self):
         self.device, self.attachment, _auth = L.ready_device()

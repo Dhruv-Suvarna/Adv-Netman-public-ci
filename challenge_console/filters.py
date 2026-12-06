@@ -11,7 +11,7 @@ SCOPE_FILTERS = ("All", "Managed", "Unmanaged")
 RECENT_CHANGE = timedelta(minutes=5)
 
 
-# --- formatting -------------------------------------------------------------------------------------------------------------
+# formatting
 def fmt_time(moment: datetime | None, *, date: bool = False) -> str:
     if moment is None:
         return "-"
@@ -67,7 +67,7 @@ def loss_percent(samples) -> float | None:
     return None if not samples else 100.0 * sum(1 for sample in samples if not sample.success) / len(samples)
 
 
-# --- interface counters ---------------------------------------------------------------------------------------------------------
+# interface counters
 def has_errors(row: InterfaceRow) -> bool:
     sample = row.sample
     return any((value or 0) > 0 for value in (sample.rx_errors, sample.tx_errors, sample.rx_drops, sample.tx_drops))
@@ -110,7 +110,7 @@ def _natural(name: str):
     return head, [int(part) for part in tail.replace("/", ".").split(".") if part.isdigit()]
 
 
-# --- NSOT -------------------------------------------------------------------------------------------------------------------------
+# NSOT
 def filter_devices(devices: list[dict], *, text: str = "", role: str = "All", scope: str = "All") -> list[dict]:
     """Search matches the device name, role, platform / type, any management address, and any interface name or address."""
     needle = text.strip().lower()

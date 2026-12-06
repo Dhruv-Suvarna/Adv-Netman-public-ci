@@ -95,7 +95,7 @@ class StateStore:
         self._interfaces: dict[tuple[str, str], InterfaceRow] = {}
         self._devices: dict[str, dict] = {}
 
-    # --- generic ------------------------------------------------------------------------------------------------------------
+    # generic
     def _bump(self, topic: str) -> None:
         self._versions[topic] = self._versions.get(topic, 0) + 1
 
@@ -116,7 +116,7 @@ class StateStore:
                      if (collector is None or e.collector == collector) and (not kinds or e.kind in kinds)]
         return found[:limit]
 
-    # --- collector lifecycle --------------------------------------------------------------------------------------------------
+    # collector lifecycle
     def register_collector(self, name: str, interval: float) -> CollectorStatus:
         with self._lock:
             return self._collectors.setdefault(name, CollectorStatus(name, interval))
@@ -132,7 +132,7 @@ class StateStore:
         with self._lock:
             return {name: replace(status) for name, status in self._collectors.items()}
 
-    # --- connectivity ---------------------------------------------------------------------------------------------------------
+    # connectivity
     def set_probe_specs(self, specs: list[ProbeSpec]) -> None:
         """Declare the matrix rows.  Existing rows (and their history) are kept: navigation or a re-plan never resets them."""
         with self._lock:
@@ -200,7 +200,7 @@ class StateStore:
         merged.sort(key=lambda s: s.ts, reverse=True)
         return merged[:limit]
 
-    # --- services / telemetry -----------------------------------------------------------------------------------------------------
+    # services / telemetry
     def set_service(self, observation: m.ServiceObservation) -> str | None:
         """Returns the previous state when it differs from the new one (a transition), else None."""
         with self._lock:
@@ -233,7 +233,7 @@ class StateStore:
         with self._lock:
             return dict(self._telemetry, rows=list(self._telemetry["rows"]))
 
-    # --- NSOT / automation documents ------------------------------------------------------------------------------------------------
+    # NSOT / automation documents
     def set_document(self, topic: str, *, ts: datetime, data: dict) -> None:
         with self._lock:
             self._documents[topic] = {"ts": ts, "available": True, "stale": False, "reason": "", "data": data, "last_ok": ts}
@@ -250,7 +250,7 @@ class StateStore:
         with self._lock:
             return copy.copy(self._documents[topic])
 
-    # --- interface counters -----------------------------------------------------------------------------------------------------------
+    # interface counters
     def apply_counters(self, device: str, ts: datetime, samples: list[InterfaceCounters]) -> list[dict]:
         """Apply one successful read of a device.  Returns change notes ({"interface", "note"}) for appear / disappear / state / reset."""
         changes: list[dict] = []
@@ -307,7 +307,7 @@ class StateStore:
         with self._lock:
             return {name: dict(status) for name, status in self._devices.items()}
 
-    # --- summary (written to the session log at close) ------------------------------------------------------------------------------------
+    # summary (written to the session log at close)
     def summary(self) -> dict:
         with self._lock:
             return {

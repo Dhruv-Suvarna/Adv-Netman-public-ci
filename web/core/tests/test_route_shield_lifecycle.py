@@ -67,7 +67,7 @@ class Network:
         self.adjacent = True
         self.fail_delete = False
 
-    # -- access devices -------------------------------------------------------------------------------------------------
+    # access devices
     def isis_routes(self, name) -> dict:
         own, peer = self.paths[name], self.paths[PEER[name]]
         if name.startswith("S"):
@@ -300,7 +300,7 @@ def core(net: Network, name="R3") -> KernelCoverExecutor:
     return executor
 
 
-# ------------------------------------------------------------------------------------------------------------- R3 / R4 covers
+# R3 / R4 covers
 class CoverModelTests(SimpleTestCase):
     def cover(self, **changes):
         base = dict(core="R3", prefix="2001:db8:10::/63", protects="2001:db8:10::/64", next_hops=((R1LL, "Vlan101"), (R2LL, "Vlan103")))
@@ -420,7 +420,7 @@ class KernelCoverExecutorTests(SimpleTestCase):
         self.assertEqual([row["code"] for row in core_cover.postcheck(covers, self.executor, changed, adjacencies_before=before)], [gates.NEXT_HOP_UNHEALTHY])
 
 
-# ----------------------------------------------------------------------------------------------------------------------- plan
+# plan
 class PlanTests(SimpleTestCase):
     def setUp(self):
         self.ops = migration.forward_operations(D)
@@ -575,7 +575,7 @@ class ProbeTests(SimpleTestCase):
             probes.Flow("ok", "h1", "not-an-address")
 
 
-# ------------------------------------------------------------------------------------------------------------------ lifecycle
+# lifecycle
 class LifecycleTests(TestCase):
     def prepare(self, net=None, *, approve=True):
         net = net or Network()
@@ -600,7 +600,7 @@ class LifecycleTests(TestCase):
         for name in D.cores:
             self.assertFalse([p for p in net.kernel[name] if p.endswith("/63")])
 
-    # -- the records ------------------------------------------------------------------------------------------------------
+    # the records
     def test_validation_and_plan_are_immutable_evidence(self):
         case = self.prepare(approve=False)
         self.assertEqual((case.validation.status, case.change.validation_state), ("PASS", "PASSED"))
@@ -634,7 +634,7 @@ class LifecycleTests(TestCase):
         self.assertTrue(gate.has("TRANSITION_CHANGE_NOT_GENERIC"))
         self.assertFalse(gate.eligible)
 
-    # -- the forward path --------------------------------------------------------------------------------------------------
+    # the forward path
     def test_the_complete_lifecycle_reaches_the_final_state_with_nothing_temporary_left(self):
         seen = []
         case = self.prepare()
@@ -664,7 +664,7 @@ class LifecycleTests(TestCase):
         again = self.execute(case)                                           # a finished Change cannot be run twice
         self.assertEqual(again.outcome, "BLOCKED")
 
-    # -- the reverse path --------------------------------------------------------------------------------------------------
+    # the reverse path
     def test_a_failure_after_any_stage_restores_everything(self):
         class Boom(Exception):
             pass
@@ -723,7 +723,7 @@ class LifecycleTests(TestCase):
         self.assertEqual(result.run.report["probes"]["lost"], 1)
         self.assert_baseline(case.net)
 
-    # -- between two stages: the window's own conditions ---------------------------------------------------------------------
+    # between two stages: the window's own conditions
     def window_env(self, case, *, host=None, source=None, samples=None, observer=None):
         env = environment(case.net, observer=observer, probe_source=source)
         if host is not None:
@@ -862,7 +862,7 @@ class LifecycleTests(TestCase):
         self.assertEqual(len(result.run.report["temporary_state"]["remaining"]), 6)
         self.assertTrue(result.run.results.filter(phase="COMPENSATE", status="COMPENSATION_FAILED").exists())
 
-    # -- the gates ---------------------------------------------------------------------------------------------------------
+    # the gates
     def test_nothing_runs_without_precheck_approval_and_confirmation(self):
         case = self.prepare(approve=False)
         self.assertEqual(self.execute(case).run.report["blockers"][0]["code"], "NOT_APPROVED")
@@ -928,7 +928,7 @@ class LifecycleTests(TestCase):
             lifecycle.execute(other, actor="operator", confirmation=other.change_id, env=environment(case.net))
 
 
-# ------------------------------------------------------------------------------------------------- production wiring, operator
+# production wiring, operator
 class ProductionWiringTests(TestCase):
     def test_the_six_managed_devices_get_the_right_executor(self):
         from core.services.route_shield import production

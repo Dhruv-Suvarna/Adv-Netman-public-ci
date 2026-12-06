@@ -141,7 +141,7 @@ def get_live_target(device_name: str, *, purpose: str = "READ", platform: str = 
     platform's executor or reader consults the device registry for a name the inventory does not know."""
     target = get_live_target_metadata(device_name, purpose=purpose)
     if target is None:
-        # V2 Phase 6: a natively onboarded device has no inventory entry; it is reached only over its pinned ZTP host key with
+        # A natively onboarded device has no inventory entry; it is reached only over its pinned ZTP host key with
         # the service credential that replaced its retired bootstrap credential, and written only while commissioning allows
         if platform == "ceos" and not (_load_inventory().get("network_devices") or {}).get(device_name):
             from .commissioning import transport as commissioning_transport
@@ -208,9 +208,7 @@ def get_live_target(device_name: str, *, purpose: str = "READ", platform: str = 
     }
 
 
-# ---------------------------------------------------------------------------
 # Redaction
-# ---------------------------------------------------------------------------
 # Targets known Arista EOS config syntax. This is NOT a universal secret
 # detector -- see docs/DJANGO_NSOT_INTEGRATION.md "Known limitations" for
 # what it does not (and cannot reliably) catch, e.g. secrets embedded in a

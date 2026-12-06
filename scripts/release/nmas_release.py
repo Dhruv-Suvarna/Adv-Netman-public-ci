@@ -89,7 +89,7 @@ def _run(argv, *, check=True, **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(argv, check=check, capture_output=True, text=True, **kwargs)  # noqa: S603 - argv lists only
 
 
-# ---------------------------------------------------------------------------------------------------------------------- lineage
+# lineage
 def plan_targets(spec: dict, *, reader=sha256_file) -> list[dict]:
     """Expand the spec into one row per (runtime, target): {runtime, rel, dest, source, source_sha256, pre_sha256, shared, activates}."""
     runtimes = spec["runtimes"]
@@ -159,7 +159,7 @@ def load_release(release: Path) -> dict:
     return manifest
 
 
-# ---------------------------------------------------------------------------------------------------------------------- imports
+# imports
 def _stage(root: Path, into: Path, *, runner=_run) -> None:
     excludes = [arg for pattern in STAGE_EXCLUDES for arg in ("--exclude", pattern)]
     runner(["sudo", "-n", "rsync", "-a", *excludes, f"{root}/", f"{into}/"])
@@ -203,7 +203,7 @@ def verify_imports(release: Path, *, workdir: Path | None = None, runner=_run, s
     return report
 
 
-# ---------------------------------------------------------------------------------------------------------------------- activation
+# activation
 def service_state(service: str, *, runner=_run) -> dict:
     done = runner(["systemctl", "show", service, "-p", "ActiveState", "-p", "MainPID", "-p", "NRestarts"], check=False)
     values = dict(line.split("=", 1) for line in (done.stdout or "").splitlines() if "=" in line)
@@ -339,7 +339,7 @@ def rollback(release: Path, backups: Path, *, settle=60.0, interval=5.0, runner=
     return report
 
 
-# ---------------------------------------------------------------------------------------------------------------------- CLI
+# CLI
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     sub = parser.add_subparsers(dest="action", required=True)
