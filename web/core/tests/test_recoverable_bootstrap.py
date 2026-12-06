@@ -36,7 +36,7 @@ def relay_policy(**extra):
     return dhcp.BootstrapPolicy("r6-boot", BOOT_NET, BOOT_GW, "10.254.92.0/30", (reservation,), **extra)
 
 
-# ============================================================================================================ bootstrap network
+# bootstrap network
 class RelayLinkNetworkTests(Z.ZtpTestMixin, TestCase):
     def problems(self, **overrides):
         fields = {**RELAY_NET, "config_root": str(self.root / "dhcp"), "trusted_relays": [{"relay_address": "10.254.90.1", "upstream_device": "R4"}],
@@ -114,7 +114,7 @@ class BootstrapGatewayTests(SimpleTestCase):
         self.assertEqual((context.gateway, context.address, context.prefixlen), (BOOT_GW, "10.254.98.2", 29))
 
 
-# ============================================================================================================ FRR upstream (R4)
+# FRR upstream (R4)
 NET_FRR = SimpleNamespace(ipv4_prefix=BOOT_NET, gateway=BOOT_GW, service_address=F.SERVICE, http_port=8080, relay_link_prefixes=[LINK],
                           management_vlan=251, management_vrf="MGMT")
 
@@ -184,7 +184,7 @@ class FrrManagementChildTests(SimpleTestCase):
             frr.child_rules({"ifname": "eth4.251", "vrf": "MGMT", "nmas_sources": []})
 
 
-# ============================================================================================================ EOS upstream (R6)
+# EOS upstream (R6)
 NET_EOS = SimpleNamespace(ipv4_prefix="10.254.99.0/29", gateway="10.254.99.1", service_address=I.SERVICE, http_port=8080,
                           relay_link_prefixes=["10.254.96.0/29"], management_vlan=251, management_vrf="MGMT")
 R6_PORT_EXTRA = "ip address 10.254.99.1/29 secondary"
@@ -294,7 +294,7 @@ class EosManagementChildTests(SimpleTestCase):
         self.assertIn(intent_["elements"]["MANAGEMENT_CHILD"]["acl"], intent.acl_exact(r6_config(), intent_))
 
 
-# ============================================================================================================ lineage registration
+# lineage registration
 class RebootstrapRegistrationTests(NativeRestorationBase):
     def test_a_decommissioned_verified_device_is_registered_again_with_its_lineage_and_expected_identity(self):
         self.retire()
@@ -398,7 +398,7 @@ class RebootstrapDiscoveryTests(Z.ZtpTestMixin, TestCase):
         self.assertEqual(models.DhcpLeaseObservation.objects.count(), 1)
 
 
-# ============================================================================================================ management channel
+# management channel
 class ChannelRenderTests(SimpleTestCase):
     def test_render_lines_is_the_live_management_vrf_form(self):
         lines = mch.render_lines(vrf="MGMT", parent_interface="Ethernet1", vlan=251, address="10.254.251.2/30", gateway="10.254.251.1",
@@ -545,7 +545,7 @@ class ChannelFlowTests(Base):
         self.assertIn("MCH_PRECONDITION", result.codes)
 
 
-# ============================================================================================================ transport + commissioning
+# transport + commissioning
 class TransportPreferenceTests(Base):
     def test_without_a_path_the_device_is_reached_on_its_bootstrap_address(self):
         self.ready()
@@ -611,7 +611,7 @@ class RecoveryChainTests(NativeRestorationBase):
 _ = force
 
 
-# ============================================================================================================ NetBox lineage reuse
+# NetBox lineage reuse
 class NetboxLineageReuseTests(SimpleTestCase):
     def run_(self):
         return SimpleNamespace(management={"interface": "Ethernet1.251", "ipv4": "10.254.251.2/30", "assignment": "static"},
@@ -649,7 +649,7 @@ class NetboxLineageReuseTests(SimpleTestCase):
         self.assertIn("NAME_CONFLICT", [b["code"] for b in ipam.plan(self.run_(), gw, reuse_device_id=refs["device_id"] + 99)[1]])
 
 
-# ============================================================================================================ FRR write transport
+# FRR write transport
 class LinuxWriteTransportRouteTests(TestCase):
     """The FRR isolation transport (``management.linux_ssh``) and a device that ALSO has a verified management path (live R4)."""
 
@@ -701,7 +701,7 @@ class LinuxWriteTransportRouteTests(TestCase):
             self.target({"source": resolve.BLOCKED, "path_id": "MPATH-000001"})
 
 
-# ============================================================================================================ monitoring
+# monitoring
 class NativeMonitoringEligibilityTests(Base):
     """The (formerly production-only) monitoring fallback: a natively onboarded device with no registered management path is
     monitored over its pinned commissioning transport; an adopted device without a path is still refused."""

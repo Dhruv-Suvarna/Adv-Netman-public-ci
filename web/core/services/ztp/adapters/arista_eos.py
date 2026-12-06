@@ -49,7 +49,7 @@ class AristaEosAdapter(NativeZtpAdapter):
         implemented=True,
     )
 
-    # --- discovery ------------------------------------------------------------------------------------------------------------
+    # discovery
     def select_discovery_parameters(self, artifact_url: str, transport: str, service_address: str) -> DiscoveryParameters:
         # EOS reads a full URL from option 67 for every transport it supports; option 66 is not needed with a URL.
         return DiscoveryParameters(vendor_class_prefix="Arista;", options=(("bootfile-name", artifact_url),),
@@ -72,7 +72,7 @@ class AristaEosAdapter(NativeZtpAdapter):
             claims["hostname"] = str(lease["hostname"])[:64]
         return claims, native
 
-    # --- artifact -------------------------------------------------------------------------------------------------------------
+    # artifact
     def render_minimal_bootstrap(self, ctx: BootstrapContext) -> RenderedBootstrap:
         service_prefix = ctx.service_prefix
         lines = [
@@ -105,7 +105,7 @@ class AristaEosAdapter(NativeZtpAdapter):
         ]
         return RenderedBootstrap("startup-config", "\n".join(lines) + "\n", "text/plain", "startup-config")
 
-    # --- verification ---------------------------------------------------------------------------------------------------------
+    # verification
     def verification_commands(self) -> tuple:
         return ("show version | json", "show zerotouch | json", "show hostname | json", "show ip interface brief | json",
                 "show ip route | json", "show running-config")
@@ -157,7 +157,7 @@ class AristaEosAdapter(NativeZtpAdapter):
         # ``no ip routing`` is the bootstrap's own explicit refusal; only a positive ``ip routing`` is production forwarding
         return [line for line in found if not line.lower().startswith("no ")]
 
-    # --- retry / recovery / ZTP disable ---------------------------------------------------------------------------------------
+    # retry / recovery / ZTP disable
     def determine_native_retry_behavior(self) -> RetryBehavior:
         return RetryBehavior(
             dhcp_retry="DHCPv4 DISCOVER on every Ethernet/Management interface for each ZTP attempt", dhcp_retry_interval_seconds=30,

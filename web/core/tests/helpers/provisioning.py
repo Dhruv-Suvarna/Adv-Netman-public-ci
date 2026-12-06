@@ -157,14 +157,14 @@ class Lab:
         self.run = self.request.run
         self.last = self.request
 
-    # -- injected device access -------------------------------------------------------------------------------------------
+    # injected device access
     def config_reader(self, device):
         return json.dumps(self.world.state[device["name"]], sort_keys=True)
 
     def session(self):
         return h.session_factory({self.name: h.linux_outputs()})
 
-    # -- stages -----------------------------------------------------------------------------------------------------------
+    # stages
     def identity(self, **kw):
         self.last = ps.define_identity(self.run, actor="requester", bootstrap_transport=kw.pop("transport", "DOCKER_EXEC"),
                                        bootstrap_target=kw.pop("target", self.target), management=kw.pop("management", self.management))

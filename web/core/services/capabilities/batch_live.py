@@ -579,12 +579,12 @@ class LiveRegistry(dict):
         for code in ("NAT_NAT44_PAT", "NAT_NAT44_STATEFUL"):
             self["ubuntu_frr", f"service_policy.{code}"] = lambda cell, code=code: probe_nat(cell, code)
         from .batch_frr_nat import probe_nat_static
-        self["ubuntu_frr", "service_policy.NAT_NAT44_STATIC"] = probe_nat_static     # V2 Phase 9: 1:1 static NAT44
+        self["ubuntu_frr", "service_policy.NAT_NAT44_STATIC"] = probe_nat_static     # 1:1 static NAT44
         from .batch_frr_acl import CELLS as FRR_ACL_CELLS, probe_frr_acl
-        for key in FRR_ACL_CELLS:           # V2 Phase 9: nftables ACLs and their IN / OUT attachments
+        for key in FRR_ACL_CELLS:           # nftables ACLs and their IN / OUT attachments
             self["ubuntu_frr", key] = lambda cell, key=key: probe_frr_acl(cell, key)
         from .batch_frr_pbr import CELLS as FRR_PBR_CELLS, probe_frr_pbr
-        for key in FRR_PBR_CELLS:           # V2 Phase 9: pbrd policy-based routing and its IN attachments
+        for key in FRR_PBR_CELLS:           # pbrd policy-based routing and its IN attachments
             self["ubuntu_frr", key] = lambda cell, key=key: probe_frr_pbr(cell, key)
         for code in ("RIPV2", "RIPNG"):
             self["ubuntu_frr", f"routing.{code}"] = lambda cell, code=code: probe_rip(cell, code)
@@ -592,7 +592,7 @@ class LiveRegistry(dict):
         for key in SRLINUX_CELLS:
             self["nokia_srlinux", key] = lambda cell, key=key: probe_srlinux(cell, key)
         from .batch_srlinux_phase9 import CELLS as SRLINUX_PHASE9_CELLS, probe_srlinux_phase9
-        for key in SRLINUX_PHASE9_CELLS:     # V2 Phase 9: OSPF / BGP / ACL / DHCP relay against an FRR peer
+        for key in SRLINUX_PHASE9_CELLS:     # OSPF / BGP / ACL / DHCP relay against an FRR peer
             self["nokia_srlinux", key] = lambda cell, key=key: probe_srlinux_phase9(cell, key)
         from .batch_iosxe import CELLS as IOSXE_CELLS, probe_iosxe
         for key in IOSXE_CELLS:

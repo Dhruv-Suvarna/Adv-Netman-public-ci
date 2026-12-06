@@ -91,7 +91,7 @@ DEV = {
 }
 
 
-# ============================================================================================================== helpers
+# helpers
 def sh(*argv, timeout=180, check=False) -> subprocess.CompletedProcess:
     return subprocess.run([str(a) for a in argv], capture_output=True, text=True, timeout=timeout, check=check)  # noqa: S603
 
@@ -299,12 +299,12 @@ def dev_iface(dev: IntentBuilder, iface):
     return ifs.get_interface(dev.refresh(), iface["id"])
 
 
-# ============================================================================================================== stages
+# stages
 class Live:
     def __init__(self):
         self.last_flows: list = []
 
-    # -- preflight / networks / archive --------------------------------------------------------------------------------------
+    # preflight / networks / archive
     def stage_preflight(self):
         from core.services.commissioning import recovery
         from core.services.decommission import service as dservice
@@ -386,7 +386,7 @@ class Live:
                          "digest": sh(FLASH, "digest", node).stdout.strip()}
         evidence("02-archive.json", out)
 
-    # -- decommission ---------------------------------------------------------------------------------------------------------
+    # decommission
     def decommission(self, name):
         from core.services.decommission import service
 
@@ -451,7 +451,7 @@ class Live:
         assert converged is not None, out["routing_converged"]
         evidence("20-reset.json", out)
 
-    # -- the chain --------------------------------------------------------------------------------------------------------------
+    # the chain
     def chain(self, name):
         out = {}
         out["attachment"] = self.step_attachment(name)
@@ -751,7 +751,7 @@ class Live:
         out["accounts"] = [line.split()[1] for line in cli(name, "show running-config section username").splitlines() if line.startswith("username ")]
         return out
 
-    # -- commissioning ----------------------------------------------------------------------------------------------------------
+    # commissioning
     def _provision_until_precheck(self, name, run):
         from core.services.provisioning import lifecycle as pl
 
@@ -979,7 +979,7 @@ class Live:
     def stage_rebootstrap_r7(self):
         evidence("40-rebootstrap-r7.json", self.rebootstrap("R7"))
 
-    # -- routing restore ------------------------------------------------------------------------------------------------------
+    # routing restore
     def stage_restore_routing(self):
         """R6's RIP on Ethernet2 and its IPv6 route to H5's LAN -- a governed Change on the admitted R6 (the Lab 8 pattern: an
         EXISTING_DEVICE intent, validated, planned, prechecked, executed by the generic engine) -- then R4's two H5-LAN routes."""
@@ -1031,7 +1031,7 @@ class Live:
         out["r6_route_h5_lan"] = cli("R6", "show ip route 10.254.10.0/24") + cli("R6", "show ipv6 route 2001:db8:254:10::/64")
         evidence("45-restore-routing.json", out)
 
-    # -- verify / save / report / restore ----------------------------------------------------------------------------------------
+    # verify / save / report / restore
     def stage_verify(self):
         from core.services.commissioning import recovery
 

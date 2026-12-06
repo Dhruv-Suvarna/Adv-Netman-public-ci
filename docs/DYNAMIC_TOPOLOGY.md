@@ -118,7 +118,7 @@ never which nodes or edges exist. Coordinates are computed in
 
 1. **Tier assignment** -- each node gets a purely cosmetic vertical row from
    an explicit, documented map keyed on the frozen Lab 1 device names
-   (`AGENTS.md`):
+   (`CONTRIBUTING.md`):
 
    | Tier | Members |
    |---|---|

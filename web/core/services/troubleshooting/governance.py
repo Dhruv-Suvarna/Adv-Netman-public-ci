@@ -30,7 +30,7 @@ from core import models as m
 from . import contracts as c
 from . import repository as repo
 
-# ------------------------------------------------------------------------------------------------------------- constants
+# constants
 OP_KINDS = {
     # kind: (traffic_affecting, base_risk)
     "config_hotfix": (True, "HIGH"), "acl_change": (True, "HIGH"), "qos_change": (True, "HIGH"),
@@ -135,7 +135,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-# ---------------------------------------------------------------------------------------------------------------- ports
+# ports
 class UnconfiguredExecutor:
     """Fail-closed default: no write path configured => nothing is supported and nothing is executed."""
     configured = False
@@ -235,7 +235,7 @@ class ChangeEngineExecutor:
         return {"results": [self.rollback_runner(o["change_id"]) for o in applied]}
 
 
-# ------------------------------------------------------------------------------------------------- risk / tier assessment
+# risk / tier assessment
 def assess(operations: list[dict], *, flows: list[dict] | None = None, ports: Ports | None = None) -> dict[str, Any]:
     """Pure-ish risk evaluation.  Tier 1 = read-only; anything that can change state is Tier 2 unless a stored, unexpired,
     narrowly-scoped pre-authorization (Tier 3) covers EVERY operation and none of them is traffic-affecting."""
@@ -266,7 +266,7 @@ def assess(operations: list[dict], *, flows: list[dict] | None = None, ports: Po
             "reasons": reasons, "preauth": preauth if tier == 3 else []}
 
 
-# ------------------------------------------------------------------------------------------------------------ transitions
+# transitions
 def _set_status(actor: repo.Actor, plan: m.TsRemediationPlan, new: str, why: str = "", *, now: datetime | None = None, **fields) -> m.TsRemediationPlan:
     plan = m.TsRemediationPlan.objects.get(pk=plan.pk)
     if new == plan.status:
@@ -305,7 +305,7 @@ def _expire_if_due(actor, plan, now):
     return plan
 
 
-# ---------------------------------------------------------------------------------------------------------------- propose
+# propose
 def _rollback_target_problem(op: dict) -> str:
     """A config_rollback must name a Change that actually changed that device: rolling back a Change that never executed there
     (or that the engine refused before any mutation) cannot be the repair.  Causation itself stays an evidence question."""
@@ -405,7 +405,7 @@ def _expected_deviation_guard(case, addressed_fault, operations, ports, now):
                                         f"fault concerns {proto!r}, covered by active exception {exc.record_id}; no production loss measured")
 
 
-# --------------------------------------------------------------------------------------------------------------- dry-run
+# dry-run
 def dry_run(actor: repo.Actor, plan_id: str, ports: Ports, *, now: datetime | None = None) -> m.TsRemediationPlan:
     plan = get_plan(actor, plan_id)
     now = now or ports.clock()
@@ -427,7 +427,7 @@ def dry_run(actor: repo.Actor, plan_id: str, ports: Ports, *, now: datetime | No
     return _set_status(actor, plan, "DRY_RUN_PASS", "dry-run passed", now=now)
 
 
-# -------------------------------------------------------------------------------------------------------------- approval
+# approval
 def approve(actor: repo.Actor, plan_id: str, ports: Ports, *, acknowledgements: list[str] | None = None,
             reason: str = "", now: datetime | None = None) -> m.TsRemediationPlan:
     plan = get_plan(actor, plan_id)
@@ -478,7 +478,7 @@ def reject(actor: repo.Actor, plan_id: str, *, reason: str, ports: Ports | None 
     return _set_status(actor, plan, "REJECTED", reason, now=now)
 
 
-# ---------------------------------------------------------------------------------------------------------------- precheck
+# precheck
 def precheck(actor: repo.Actor, plan_id: str, ports: Ports, *, now: datetime | None = None) -> m.TsRemediationPlan:
     """Maintenance/lifecycle/admission, verified-redundancy and traffic-guard preconditions (UT-069..071).  A failed
     precheck BLOCKS the plan with every reason recorded; nothing is attempted."""
@@ -557,7 +557,7 @@ def _rate_problems(plan, ports, now):
     return out
 
 
-# ------------------------------------------------------------------------------------------------------------------ execute
+# execute
 def execute(actor: repo.Actor, plan_id: str, ports: Ports, *, idempotency_key: str, now: datetime | None = None) -> m.TsActionExecution:
     """Run the plan.  Replays with the same key return the stored execution WITHOUT touching a device (UT-067).
 
@@ -696,7 +696,7 @@ def _abort(actor, plan, ex, ports, before, applied, stop, now):
     return ex
 
 
-# ----------------------------------------------------------------------------------------------------------- restart recovery
+# restart recovery
 def recover(actor: repo.Actor, case: m.TsCase, ports: Ports, *, now: datetime | None = None) -> list[dict]:
     """After a crash an EXECUTING row with an expired lease is INTERRUPTED; state is UNKNOWN until read-back proves otherwise.
     It is never silently retried: a human or a new idempotency key + fresh approval is required."""
@@ -722,7 +722,7 @@ def recover(actor: repo.Actor, case: m.TsCase, ports: Ports, *, now: datetime | 
     return out
 
 
-# ------------------------------------------------------------------------------------------------------ UI/API availability
+# UI/API availability
 def action_availability(plan: m.TsRemediationPlan, *, can_approve: bool, ports: Ports, now: datetime | None = None) -> dict[str, dict]:
     """Server-computed truth for the UI (UT-089): an action is enabled ONLY when it would currently be accepted."""
     now = now or ports.clock()
@@ -743,7 +743,7 @@ def action_availability(plan: m.TsRemediationPlan, *, can_approve: bool, ports: 
     }
 
 
-# ------------------------------------------------------------------------------------------- standing automated recovery policy
+# standing automated recovery policy
 # Owner-approved design change (2026-11-17): an owner-created standing policy may authorize ONE exact traffic-affecting recovery
 # operation without incident-time human approval.  It is not an approver: its decision record is PREAUTHORIZED_AUTOMATED_RECOVERY,
 # the assessed risk is retained (never downgraded), and every gate below must hold or automation stops and escalates.

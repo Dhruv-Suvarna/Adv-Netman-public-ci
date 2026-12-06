@@ -64,7 +64,7 @@ class Flow:
         return case, result
 
 
-# ------------------------------------------------------------------------------------------------ 9. the locked cover inventory
+# 9. the locked cover inventory
 class CoverAllowListTests(SimpleTestCase):
     def setUp(self):
         self.net = Network()
@@ -125,7 +125,7 @@ class CoverAllowListTests(SimpleTestCase):
         self.assertTrue(all(executor.allowed(c) for c in D.covers_of("R4")))
 
 
-# ------------------------------------------------------------------------------------------------------------ 6. persistence
+# 6. persistence
 class PersistenceTests(Flow, TestCase):
     def test_success_requires_a_verified_startup_configuration_and_nothing_temporary_is_ever_persisted(self):
         case, result = self.migrated()
@@ -224,7 +224,7 @@ class PersistenceTests(Flow, TestCase):
         self.assertEqual(case.net.saves, [])                               # no startup configuration was written at all
 
 
-# ----------------------------------------------------------------------------------- 8. revert of a COMPLETED migration
+# 8. revert of a COMPLETED migration
 class RevertTests(Flow, TestCase):
     def revert(self, case, result):
         change = lifecycle.create_revert(actor="operator", migration_run_id=str(result.run.run_id))
@@ -329,7 +329,7 @@ class RevertTests(Flow, TestCase):
         self.assertEqual(readiness.READINESS[readiness.ISIS_TO_STATIC_IPV6_REVERT], readiness.NOT_AUTHORIZED)
 
 
-# --------------------------------------------------------------------------------------- 10. gates of the live mode
+# 10. gates of the live mode
 class LiveModeGateTests(Flow, TestCase):
     def test_a_plan_from_another_day_is_refused(self):
         case = self.prepare()
@@ -388,7 +388,7 @@ class LiveModeGateTests(Flow, TestCase):
             self.assertEqual({row["state"] for row in truth["tracked_intent"].values()}, {"POST_MIGRATION"})
 
 
-# ---------------------------------------------------------------------------------------------- 4/5. the read-only dry run
+# 4/5. the read-only dry run
 class DryRunProbes(Probes):
     def __init__(self):
         super().__init__()
@@ -528,7 +528,7 @@ class DryRunTests(TestCase):
         self.assertIs(failed["credentials resolve for R1, R2, S1, S2 (values never read out)"]["R2"], False)
 
 
-# ------------------------------------------------------------------------------------------------- 11. the window resource gate
+# 11. the window resource gate
 class WindowHostGateTests(SimpleTestCase):
     def gate(self, *, load="3.10 3.40 3.60 2/900 1", swap_free=4194300, processes=(), containers=("clab-srlceos01-R1", "netbox-netbox-1"), cpu=22.0,
              probes_running=False):
@@ -619,7 +619,7 @@ class UptimeTests(SimpleTestCase):
         self.assertEqual(executor.client_route("2001:db8:10::/64"), {"installed": True, "active_next_hops": 2, "quiet_seconds": 423900})
 
 
-# ------------------------------------------------------------------------------------------ 7. permanent source of truth
+# 7. permanent source of truth
 class SourceOfTruthTests(SimpleTestCase):
     def test_the_tracked_templates_are_the_migrated_baseline(self):
         state = source_of_truth.tracked_state()

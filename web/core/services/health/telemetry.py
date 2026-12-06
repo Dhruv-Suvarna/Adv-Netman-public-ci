@@ -114,7 +114,7 @@ def link_states(snapshot: TelemetrySnapshot, device: str) -> list[dict]:
     )
 
 
-# --- fleet-wide conditions (monitoring pipeline, NetBox as a read-only source) ----------------------------------
+# fleet-wide conditions (monitoring pipeline, NetBox as a read-only source)
 def netbox_reachable() -> bool | None:
     """NetBox is a read-only SOURCE for expectations, not a health engine: reachability is reported, never scored."""
     return nsot_netbox.health().get("status") == "available"

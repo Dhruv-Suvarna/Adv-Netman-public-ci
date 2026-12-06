@@ -70,7 +70,7 @@ BLOCKERS = {
     "DIGEST_UNAVAILABLE": ("The resulting configuration could not be read back.", "Restore the read-only session; nothing is recorded without a real digest."),
     "NSOT_SYNC_FAILED": ("NetBox could not be synchronized.", "Restore NetBox and retry; the device stays out of the managed scope until it succeeds."),
     "PROBATION_NOT_STARTABLE": ("Golden probation could not start.", "Read the bundle and soak blockers."),
-    # V2 Phase 6 -- a provisioning run that carries the production configuration of a natively onboarded device
+    # A provisioning run that carries the production configuration of a natively onboarded device
     "COMMISSIONING_NOT_APPROVED": ("This commissioning run has no current commissioning approval.",
                                    "Approve the commissioning record (it binds identity, attachment, isolation, credentials, dependencies and this candidate)."),
     "COMMISSIONING_STALE": ("The commissioning evidence changed after approval.", "Re-assess readiness and approve the commissioning again."),

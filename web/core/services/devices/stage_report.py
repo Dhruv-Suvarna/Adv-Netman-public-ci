@@ -66,7 +66,7 @@ def _reached(device, state) -> bool:
     return device.lifecycle_events.filter(to_state=state, outcome=models.DeviceLifecycleEventOutcome.ADVANCED).exists()
 
 
-# --- separate verdicts ---------------------------------------------------------------------------------------------------------
+# separate verdicts
 def identity_verdict(device) -> dict:
     claimed = device.observations.filter(kind=models.ObservationKind.IDENTITY, trust=models.ObservationTrust.CLAIMED).order_by("-observed_at", "-id").first()
     observed = device.observations.filter(kind=models.ObservationKind.IDENTITY).exclude(
@@ -153,7 +153,7 @@ def readiness_verdict(device, management: dict, maintenance: dict, chain_ok: boo
             "meaning": "operational readiness from stored lifecycle records only; live reachability is the health engine's verdict"}
 
 
-# --- stages ----------------------------------------------------------------------------------------------------------------------
+# stages
 def _stages(device, verdicts: dict, now) -> dict:
     legacy = _legacy(device)
     session = device.ztp_sessions.order_by("-id").first()

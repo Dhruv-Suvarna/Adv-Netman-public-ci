@@ -94,7 +94,7 @@ def _port(value: int) -> str:
     return PORT_NAMES.get(int(value), str(int(value)))
 
 
-# ---------------------------------------------------------------------------------------------------------------- rendering
+# rendering
 def ipv4_entries(bootstrap: dict) -> list[str]:
     """The IPv4 ingress entries: DHCP to the relay, the artifact fetch, the return path of NMAS's own SSH session, then deny."""
     prefix = str(ipaddress.ip_network(bootstrap["prefix"], strict=True))
@@ -368,7 +368,7 @@ def render_admission_ospf_release(processes: list[dict], interface: str) -> list
     return ops
 
 
-# ------------------------------------------------------------------------------------------------------------- read-back
+# read-back
 def _blocks(text: str) -> list[tuple[str, list[str]]]:
     """Top-level blocks: (header, raw child lines with their indentation)."""
     blocks: list[tuple[str, list[str]]] = []
@@ -554,7 +554,7 @@ def acl_entries(text: str, name: str, family: str = "ip") -> list[str] | None:
     return None
 
 
-# ------------------------------------------------------------------------------------------------ upstream management plane
+# upstream management plane
 _ACE = re.compile(r"^(?P<seq>\d+)\s+(?P<action>permit|deny)\s+(?P<proto>ip|ipv6|tcp)\s+(?P<rest>.+)$")
 
 
@@ -718,7 +718,7 @@ def management_plan(text: str, denied: dict, vrf: str, names: dict) -> dict:
     return plan
 
 
-# ------------------------------------------------------------------------------------------------------- operational state
+# operational state
 _COUNTER = re.compile(r"^\s*(\d+)\s+(permit|deny)\s.*\[match (\d+) packets")
 
 

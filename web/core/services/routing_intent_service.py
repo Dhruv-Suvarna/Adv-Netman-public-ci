@@ -124,7 +124,7 @@ def ordered_instances(revision, family: str) -> list[dict]:
     return ordered_collection(routing_map(revision)[family])
 
 
-# --- path builders --------------------------------------------------------
+# path builders
 
 def _route_path(route_id: str, field: str) -> str:
     return f"routing.static_routes.{route_id}.{field}"
@@ -150,7 +150,7 @@ def _ospf_network_path(instance_id: str, net_id: str, field: str) -> str:
     return f"routing.ospf.{instance_id}.networks.{net_id}.{field}"
 
 
-# --- ownership lookups (raise CollectionOwnershipError, never KeyError) ---
+# ownership lookups (raise CollectionOwnershipError, never KeyError)
 
 def get_static_route(revision, route_id: str) -> dict:
     route = routing_map(revision)["static_routes"].get(route_id)
@@ -200,7 +200,7 @@ def get_ospf_network(revision, instance_id: str, net_id: str) -> dict:
     return network
 
 
-# --- capability helpers ----------------------------------------------------
+# capability helpers
 
 def _routing_protocol_for(family: str, fields: dict) -> platform_drivers.RoutingProtocol:
     if family == "rip":
@@ -240,7 +240,7 @@ def _bgp_selectable(platform: str) -> bool:
     ) or platform_drivers.is_routing_protocol_selectable(platform, platform_drivers.RoutingProtocol.BGP_IPV6)
 
 
-# --- static routes ----------------------------------------------------------
+# static routes
 
 @transaction.atomic
 def add_static_route(*, revision: models.DeviceIntentRevision, family: str = "IPV4") -> dict:
@@ -291,7 +291,7 @@ def remove_static_route(*, revision: models.DeviceIntentRevision, route_id: str,
     revision.field_states.filter(path__startswith=f"routing.static_routes.{route_id}.").delete()
 
 
-# --- protocol instances (RIP / OSPF / IS-IS / EIGRP / BGP) -----------------
+# protocol instances (RIP / OSPF / IS-IS / EIGRP / BGP)
 
 def _instance_defaults(family: str, kwargs: dict) -> dict:
     if family == "rip":
@@ -373,7 +373,7 @@ def remove_protocol_instance(*, revision: models.DeviceIntentRevision, family: s
     revision.field_states.filter(path__startswith=f"routing.{family}.{instance_id}.").delete()
 
 
-# --- interface bindings (RIP / OSPF / IS-IS / EIGRP) ------------------------
+# interface bindings (RIP / OSPF / IS-IS / EIGRP)
 
 def _binding_defaults(family: str) -> dict:
     if family == "rip":
@@ -432,7 +432,7 @@ def remove_interface_binding(*, revision: models.DeviceIntentRevision, family: s
     revision.field_states.filter(path__startswith=f"routing.{family}.{instance_id}.interfaces.{binding_id}.").delete()
 
 
-# --- OSPFv2 network statements ----------------------------------------------------------------------
+# OSPFv2 network statements
 
 @transaction.atomic
 def add_ospf_network(*, revision: models.DeviceIntentRevision, instance_id: str, prefix: str, area: str = "0") -> dict:
@@ -473,7 +473,7 @@ def remove_ospf_network(*, revision: models.DeviceIntentRevision, instance_id: s
     revision.field_states.filter(path__startswith=f"routing.ospf.{instance_id}.networks.{net_id}.").delete()
 
 
-# --- BGP neighbors -----------------------------------------------------------
+# BGP neighbors
 
 @transaction.atomic
 def add_bgp_neighbor(*, revision: models.DeviceIntentRevision, instance_id: str, peer_address: str, remote_asn) -> dict:
@@ -544,7 +544,7 @@ def remove_bgp_neighbor(*, revision: models.DeviceIntentRevision, instance_id: s
     revision.field_states.filter(path__startswith=f"routing.bgp.{instance_id}.neighbors.{peer_id}.").delete()
 
 
-# --- BGP network advertisements ----------------------------------------------
+# BGP network advertisements
 
 @transaction.atomic
 def add_bgp_network(*, revision: models.DeviceIntentRevision, instance_id: str, family: str, cidr: str) -> dict:
@@ -590,7 +590,7 @@ def remove_bgp_network(*, revision: models.DeviceIntentRevision, instance_id: st
     revision.field_states.filter(path__startswith=f"routing.bgp.{instance_id}.networks.{net_id}.").delete()
 
 
-# --- dynamic field mirroring (called by field_commit_service) --------------
+# dynamic field mirroring (called by field_commit_service)
 
 @transaction.atomic
 def mirror_accepted_field(*, revision: models.DeviceIntentRevision, path: str, value) -> None:
@@ -656,7 +656,7 @@ def mirror_accepted_field(*, revision: models.DeviceIntentRevision, path: str, v
     raise CollectionOwnershipError("Dynamic routing field path is not part of this candidate object.")
 
 
-# --- editor presentation builder --------------------------------------------
+# editor presentation builder
 
 def editor_routing_summary(*, revision: models.DeviceIntentRevision, platform: str) -> dict:
     """Presentation-safe view of the one underlying structured routing intent.

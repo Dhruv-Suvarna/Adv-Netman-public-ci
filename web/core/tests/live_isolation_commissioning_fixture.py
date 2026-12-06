@@ -80,7 +80,7 @@ NET_B = {"name": "iso-boot-b", "ipv4_prefix": "10.254.64.0/24", "gateway": "10.2
          "pool_end": "10.254.64.20", "service_prefix": "10.254.61.0/30", "service_address": SERVICE}
 
 
-# --- fixture plumbing ----------------------------------------------------------------------------------------------------------
+# fixture plumbing
 def fixture(*args, check=True, timeout=120) -> subprocess.CompletedProcess:
     return subprocess.run([str(FX / "fixture.sh"), *args], check=check, capture_output=True, text=True, timeout=timeout)
 
@@ -163,7 +163,7 @@ class Harness:
         except SecretProviderError:
             return False
 
-    # -- shared lookups -------------------------------------------------------------------------------------------------------
+    # shared lookups
     @staticmethod
     def device(name):
         return models.ManagedDevice.objects.filter(name=name).exclude(lifecycle_state__in=tuple(models.DEVICE_LIFECYCLE_TERMINAL)).first()
@@ -214,7 +214,7 @@ class Harness:
             servers.serve_forever_in_thread(self.http)
         return self.http
 
-    # -- traffic (fixture vantage points; never an NMAS path) -----------------------------------------------------------------
+    # traffic (fixture vantage points; never an NMAS path)
     @staticmethod
     def tcp(where: list[str], address: str, port: int) -> str:
         """OPEN / REFUSED (the path forwarded both ways) / TIMEOUT (dropped)."""
@@ -272,7 +272,6 @@ class Harness:
             return found
         return run
 
-    # =========================================================================================================================
     def stage_prepare(self):
         from core.services.devices import attachments, lifecycle
         from core.services.ztp import policy as ztp_policy
@@ -328,7 +327,6 @@ class Harness:
         source.close()
         return copied
 
-    # =========================================================================================================================
     def stage_isolate(self):
         from core.services.isolation import service as isolation
 
@@ -367,7 +365,6 @@ class Harness:
         record["status"] = isolation.status(verified.policy)
         evidence("10-isolation-before-device.json", record)
 
-    # =========================================================================================================================
     def stage_ztp(self):
         from core.services.devices import authorization
         from core.services.ztp import discovery, policy as ztp_policy, workflow
@@ -388,7 +385,7 @@ class Harness:
             from core.services.ztp import relay_option82
 
             if relay_option82.required_for("UP1") and relay_option82.trusted_readback("UP1") is None:
-                # V2 Phase 9: ZTP through a cEOS relay needs NMAS's fresh read-back of its option 82 configuration -- a read-only
+                # ZTP through a cEOS relay needs NMAS's fresh read-back of its option 82 configuration -- a read-only
                 # refresh over NMAS's SSH session (the Phase 9 harness instead applies option 82 through a governed change first)
                 refreshed = relay_option82.refresh("UP1", actor=OPERATOR)
                 record["relay_readback_refresh"] = {"ok": refreshed.ok, "codes": refreshed.codes}
@@ -450,7 +447,6 @@ class Harness:
         record["new1_running"] = running("new1")
         evidence("20-ztp.json", record)
 
-    # =========================================================================================================================
     def stage_onboard(self):
         from core.services.devices import lifecycle
         from core.services.isolation import service as isolation
@@ -500,7 +496,6 @@ class Harness:
         record["ztp_status"] = workflow.status(models.ZtpSession.objects.filter(device=new1).order_by("-id").first())
         evidence("30-onboard.json", record)
 
-    # =========================================================================================================================
     def stage_commission(self):
         from core.services import provisioning_service as ps
         from core.services.commissioning import service as commissioning
@@ -588,7 +583,6 @@ class Harness:
         record["commissioning"] = commissioning.status(models.CommissioningRecord.objects.get(pk=record_row.pk))
         evidence("40-commission.json", record)
 
-    # =========================================================================================================================
     def stage_downstream_early(self):
         from core.services.commissioning import dependencies
         from core.services.devices import attachments, lifecycle
@@ -611,7 +605,6 @@ class Harness:
         record["graph"] = dependencies.graph_view()
         evidence("45-downstream-before-upstream-admission.json", record)
 
-    # =========================================================================================================================
     def new1_intent(self, dev) -> dict:
         """NEW1's Device Builder intent (the operator's, entered once); returns the interfaces it declared."""
         uplink = dev.iface("Ethernet1")                         # the ZTP-addressed uplink, declared as-is
@@ -698,7 +691,6 @@ class Harness:
         record["netbox_gateway_calls"] = [list(map(str, call)) for call in getattr(self.gateway(), "calls", [])][-20:]
         evidence("60-admission.json", record)
 
-    # =========================================================================================================================
     def stage_downstream(self):
         from core.services.commissioning import dependencies
         from core.services.devices import attachments, authorization

@@ -15,7 +15,7 @@ from ..models import DEGRADED, DOWN, UNKNOWN, UP, Check, ServiceObservation, utc
 from . import http, process
 
 
-# --- primitive checks --------------------------------------------------------------------------------------------------------
+# primitive checks
 def systemd_properties(unit: str, properties: tuple[str, ...], *, runner=process.run, timeout: float = 8.0) -> dict | None:
     argv = ["systemctl", "show", unit]
     for name in properties:
@@ -82,7 +82,7 @@ def verdict(checks: list[Check]) -> str:
     return DOWN if not known[-1].ok else DEGRADED
 
 
-# --- body expectations -----------------------------------------------------------------------------------------------------------
+# body expectations
 def _expect_text(needle: bytes):
     return lambda result: "" if needle in result.body[:4096].lower() else "unexpected response body"
 
@@ -94,7 +94,7 @@ def _expect_json(key: str, value: str):
     return check
 
 
-# --- the component table ---------------------------------------------------------------------------------------------------------
+# the component table
 def observe_all(config, *, runner=process.run, getter=http.get, netbox_url: str = "", netbox_headers: dict | None = None, now=utcnow) -> list[ServiceObservation]:
     """One observation of every component.  Each is independent: a failure of one never prevents the others being observed."""
     kw = {"runner": runner, "timeout": config.command_timeout}

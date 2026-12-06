@@ -86,7 +86,7 @@ class Fixture(SimpleTestCase):
             return wr.install(self.args())
 
 
-# ================================================================================================== primitives
+# primitives
 class PrimitiveTests(Fixture):
     def test_digest_returns_the_file_sha256(self):
         self.assertEqual(wr.digest(self.lock), hashlib.sha256(b"demo-dependency==1.0\n").hexdigest())
@@ -153,7 +153,7 @@ class PrimitiveTests(Fixture):
         self.assertEqual(wr.metadata_value(self.site / "demo_dependency-1.0.dist-info/METADATA", "License"), "")
 
 
-# ============================================================================================ reviewed inputs
+# reviewed inputs
 class ManifestTests(Fixture):
     def test_source_files_and_build_manifest_list_reviewed_files_only(self):
         paths = [row["path"] for row in wr.source_files(self.source)]
@@ -233,7 +233,7 @@ class DependencyTests(Fixture):
             wr.reject_symlink_components(self.site, Path("linked/__init__.py"))
 
 
-# ======================================================================================== copy & installed tree
+# copy & installed tree
 class TreeTests(Fixture):
     def test_copy_source_and_overlay_build_the_reviewed_application(self):
         destination = self.root / "copy"
@@ -286,7 +286,7 @@ class TreeTests(Fixture):
             wr.smoke(self.runtime_for_smoke(b"raise SystemExit('broken worker')\n"))
 
 
-# ============================================================================================ lifecycle
+# lifecycle
 class LifecycleTests(Fixture):
     def test_plan_returns_a_read_only_plan(self):
         out = wr.plan(self.args())

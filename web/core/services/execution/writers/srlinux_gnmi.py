@@ -80,7 +80,7 @@ def apply(client, plan: GnmiSetPlan, *, runtime_enabled: bool = False):
     return client.set(update=list(plan.update), encoding=plan.encoding)
 
 
-# --- live session ----------------------------------------------------------------------------------------------------
+# live session
 class GnmiError(Exception):
     """A sanitized gNMI failure: only ``code`` leaves this module (gRPC error text can echo statements and targets)."""
 

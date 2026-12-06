@@ -149,7 +149,7 @@ def preserved(key: str, tree: dict) -> bool:
     return bool(row) and any(live.norm_ip(r["destination"]) == server for r in row.dhcp_relays)
 
 
-# --- intent ------------------------------------------------------------------------------------------------------
+# intent
 def _ace(first: dict, sequence: int, **fields) -> dict:
     ace_id = f"ace_00000000000000{sequence:02d}"
     return {**first, "id": ace_id, "sequence": sequence, "source_port": "", "destination_port": "", "logging": False,
@@ -250,7 +250,7 @@ def plan(key: str):
     return prerequisites, specs, requirements, sections
 
 
-# --- import --------------------------------------------------------------------------------------------------------
+# import
 def _ace_view(row: dict, family_: str, extended: bool) -> tuple:
     """The comparable facts of one ACL entry (protocol "IP" and the v6 "IPV6" both mean any protocol)."""
     protocol = str(row.get("protocol") or "IP").upper()
@@ -296,7 +296,7 @@ def imported(key: str, sections: dict, tree: dict) -> bool:
         and bool(port) and {"family": fam, "name": acl["name"], "direction": "IN"} in port.acl_attachments
 
 
-# --- lab -------------------------------------------------------------------------------------------------------------
+# lab
 class SrlPhase9Lab(SrlLab):
     """``SrlLab`` plus what one cell's behaviour test needs on the FRR peer: MTU 1500 and the routing daemons (OSPF / BGP),
     the denied ACL source address, or the DHCP server subnet -- all removed on ``close`` before the baselines compare."""
@@ -386,7 +386,7 @@ def configure_peer(lab: SrlPhase9Lab, key: str, sections: dict) -> None:
                         f"network {PEER_ORIGIN[fam][1]}")
 
 
-# --- behaviour -------------------------------------------------------------------------------------------------------
+# behaviour
 _DHCP4_SERVER = r"""
 import socket, sys
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -542,7 +542,7 @@ def settled(lab: SrlPhase9Lab, key: str, sections: dict, limit: float = 120.0) -
         time.sleep(3)
 
 
-# --- scenario / probe ------------------------------------------------------------------------------------------------
+# scenario / probe
 def _scenario(key: str, seed) -> dict:
     prerequisites, specs, requirements, sections = plan(key)
     result = {"actions": [], "statuses": [], "detail": "", "failure": "", "imported": False, "control": False, "after": False,

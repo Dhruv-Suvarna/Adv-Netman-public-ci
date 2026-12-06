@@ -156,7 +156,7 @@ class Harness:
         self.readers = {}
         self._runtime = None
 
-    # -- runtime -------------------------------------------------------------------------------------------------------------
+    # runtime
     def reader(self, name):
         from core.services.execution.executors.ceos import CeosExecutor
 
@@ -221,7 +221,7 @@ class Harness:
         finally:
             executor.close()
 
-    # -- stages --------------------------------------------------------------------------------------------------------------
+    # stages
     def stage_prepare(self):
         from core.services.devices import lifecycle
 

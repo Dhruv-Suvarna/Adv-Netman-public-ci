@@ -55,7 +55,7 @@ def evaluate(policy: SoakPolicy, started_at, required_end_at, facts, now, *, gua
     return soak_evaluator.evaluate(policy, started_at, required_end_at, facts, now)
 
 
-# --- the canonical final evidence summary and its digest ----------------------------------------------------------------------
+# the canonical final evidence summary and its digest
 def samples_digest(facts) -> str:
     rows = [[f.bucket, iso(f.sampled_at), f.result, f.expected_state_result, f.telemetry_freshness, f.integrity_ok, f.interference, f.terminal_failure,
              bool(getattr(f, "config_drift", False))] for f in sorted(facts, key=lambda f: f.bucket)]

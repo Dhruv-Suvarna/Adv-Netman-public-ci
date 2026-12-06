@@ -285,7 +285,7 @@ class Flow:
         self.policy = self.models.IsolationPolicy.objects.get(pk=self.policy.pk)
         return self.policy
 
-    # -- Phase 3: native ZTP behind the enforced policy -------------------------------------------------------------------
+    # native ZTP behind the enforced policy
     def bootstrapped(self):
         from core.services.devices import authorization
         from core.services.ztp import discovery, workflow
@@ -341,7 +341,7 @@ class Flow:
         self.device.refresh_from_db()
         return result
 
-    # -- Phase 4: bootstrap credential retired (BCRED COMPLETE) ------------------------------------------------------------
+    # bootstrap credential retired (BCRED COMPLETE)
     def bcred_complete(self):
         from core.services.management import bootstrap_credentials as B
         from core.tests.test_bootstrap_retirement import REPLACEMENT_FP, REPLACEMENT_PUBLIC, FakeEos, FakeKeys

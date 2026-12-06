@@ -30,7 +30,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable
 
-# ------------------------------------------------------------------------------------------------------------- vocabulary
+# vocabulary
 ADMIN_STATE_MISMATCH = "ADMIN_STATE_MISMATCH"
 OPERATIONAL_LINK_DOWN = "OPERATIONAL_LINK_DOWN"
 LINK_FLAPPING = "LINK_FLAPPING"
@@ -59,7 +59,7 @@ OUTCOMES = (AUTO_REMEDIATE, PROPOSE_FOR_APPROVAL, DIAGNOSE_AND_ESCALATE, INSUFFI
 SCHEMA = "nmas.troubleshooting.fault-classification/1"
 EVIDENCE_KEY = "intake.interface_state"          # case observation key (target=<device>, subject=<interface>)
 
-# ------------------------------------------------------------------------------------------------------------- thresholds
+# thresholds
 FLAP_WINDOW_SECONDS = 300            # bounded observation window for transition counting
 FLAP_MIN_TRANSITIONS = 4             # >= 2 full DOWN/UP cycles inside the window == unstable (a single outage is 1-2)
 FLAP_STABLE_SECONDS = 60             # no transition for this long == the link has stabilised
@@ -84,7 +84,7 @@ def _epoch(value: Any) -> datetime | None:
         return None
 
 
-# ------------------------------------------------------------------------------------------------------------ observation
+# observation
 @dataclass(frozen=True)
 class InterfaceSample:
     device: str
@@ -180,7 +180,7 @@ def linux_interface_samples(device: str, links: list | None, at: datetime, *, so
     return out
 
 
-# ---------------------------------------------------------------------------------------------------------------- history
+# history
 @dataclass
 class CounterDelta:
     interval_s: float
@@ -282,7 +282,7 @@ def flap_severity(transitions: int) -> str:
     return "HIGH" if transitions < 16 else "SEVERE"
 
 
-# ------------------------------------------------------------------------------------------------------------ classification
+# classification
 @dataclass
 class Classification:
     category: str
@@ -495,7 +495,7 @@ def classify_reachability(flow: dict, samples: list[dict], *, baseline_loss_pct:
     return Classification(NO_FAULT, scope, False, CAUSE_CONFIRMED, f"{scope['source']}->{scope['destination']} within baseline", evidence=ev)
 
 
-# --------------------------------------------------------------------------------------------------------------- decision
+# decision
 REGISTERED_CORRECTIONS = {ADMIN_STATE_MISMATCH: "interface_enable"}   # the ONLY category with a registered automatic correction
 
 
@@ -568,7 +568,7 @@ def _end_evidence(cl: Classification) -> dict:
     return cl.evidence
 
 
-# ------------------------------------------------------------------------------------------------------ proposal validation
+# proposal validation
 PROPOSAL_EVIDENCE_MAX_AGE_S = 900
 
 

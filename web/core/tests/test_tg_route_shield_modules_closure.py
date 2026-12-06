@@ -31,7 +31,7 @@ D = migration.PRODUCTION
 S1 = lab.SWITCHES["S1"]
 
 
-# ------------------------------------------------------------------------------------------------------------------- probes
+# probes
 class ProbeRunner:
     """``runner(container, argv, detach=, timeout=)``: records every command; ``awk`` answers ``lost answered span``."""
 
@@ -93,7 +93,7 @@ class ProbeTests(SimpleTestCase):
         self.assertIn("/tmp/nmas-transition-probes/*.0123456789ab.*.pid", self.run.calls[0][3])
 
 
-# ------------------------------------------------------------------------------------------------------------- model, runner
+# model, runner
 class ModelRunnerTests(SimpleTestCase):
     def test_transition_specs_and_requirements_are_the_shield_change_and_owners(self):
         t = lab.switch_to_isis(S1)
@@ -134,7 +134,7 @@ class ModelRunnerTests(SimpleTestCase):
             self.assertEqual(readiness.refusal(readiness.STATIC_IPV6_TO_ISIS), "")
 
 
-# ---------------------------------------------------------------------------------------------------------------- gates, lab
+# gates, lab
 class GateLabTests(SimpleTestCase):
     def test_cpu_consecutive_samples_is_the_tracked_policy(self):
         with open(f"{settings.REPO_ROOT}/{gates.CPU_POLICY_FILE}", encoding="utf-8") as handle:
@@ -165,7 +165,7 @@ class GateLabTests(SimpleTestCase):
                 build("S9")
 
 
-# -------------------------------------------------------------------------------------------------------------- migration
+# migration
 class MigrationHelperTests(SimpleTestCase):
     def setUp(self):
         self.ops = migration.operations(migration.KIND, D)
@@ -196,7 +196,7 @@ class MigrationHelperTests(SimpleTestCase):
                                    core_hops={"R3": (("fe80::1", "Management0"), ("fe80::2", "eth2")), "R4": (("fe80::1", "eth1"), ("fe80::2", "eth2"))})
 
 
-# ------------------------------------------------------------------------------------------------------- source of truth
+# source of truth
 class SourceOfTruthTests(SimpleTestCase):
     def test_template_path_of_an_unknown_device_is_absent(self):
         path = source_of_truth.template_path("ZZ9")
@@ -218,7 +218,7 @@ class SourceOfTruthTests(SimpleTestCase):
         self.assertFalse([row for row in rows if "/63" in row["update"] or " 250" in row["update"]])
 
 
-# ------------------------------------------------------------------------------------------------- dry run, production
+# dry run, production
 class DryRunProductionTests(SimpleTestCase):
     def test_write_guard_factory_passes_core_reads_through(self):
         guard, kernel = dry_run.WriteGuard(), FakeKernel()

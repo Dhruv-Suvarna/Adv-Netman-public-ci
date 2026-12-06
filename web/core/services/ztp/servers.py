@@ -31,7 +31,7 @@ def _deliver(path: str, client: str, transport: str):
         return artifacts.DeliveryDecision(False, code="INTERNAL_ERROR")
 
 
-# --- HTTP -----------------------------------------------------------------------------------------------------------------------
+# HTTP
 class BootstrapHttpHandler(BaseHTTPRequestHandler):
     server_version = "NMAS-bootstrap"
     sys_version = ""
@@ -87,7 +87,7 @@ def make_http_server(address: str, port: int) -> ThreadingHTTPServer:
     return server
 
 
-# --- TFTP (RFC 1350, read requests only, octet / netascii, 512-byte blocks) --------------------------------------------------
+# TFTP (RFC 1350, read requests only, octet / netascii, 512-byte blocks)
 RRQ, WRQ, DATA, ACK, ERROR = 1, 2, 3, 4, 5
 BLOCK = 512
 TIMEOUT, RETRIES = 2.0, 5

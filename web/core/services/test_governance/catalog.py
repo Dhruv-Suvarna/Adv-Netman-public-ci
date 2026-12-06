@@ -204,7 +204,7 @@ def build_catalog(inventory: Inventory, modules: dict[str, ModuleSymbols], cells
             consumed.add(case_id)
         return [(t, Basis.DECLARED) for t in declared_tests.get(case_id, ())]
 
-    # -- symbol cases -----------------------------------------------------------------------
+    # symbol cases
     for artifact in inventory.artifacts:
         if artifact.type != ArtifactType.PYTHON or artifact.scope == Scope.EXEMPT:
             continue
@@ -229,7 +229,7 @@ def build_catalog(inventory: Inventory, modules: dict[str, ModuleSymbols], cells
                 add(_symbol_case_id(symbol.id, polarity), kind="SYMBOL", artifact=artifact, polarity=polarity, symbol=symbol.id,
                     title="", condition="", expected="", scope=artifact.scope, entries=entries)
 
-    # -- template / structured / executable artifact cases ------------------------------------
+    # template / structured / executable artifact cases
     for artifact in inventory.artifacts:
         if artifact.scope == Scope.EXEMPT:
             continue
@@ -252,7 +252,7 @@ def build_catalog(inventory: Inventory, modules: dict[str, ModuleSymbols], cells
                 condition=condition, expected=expected, scope=Scope.EXEMPT if reason and artifact.scope == Scope.CURRENT else artifact.scope,
                 entries=declared_entries(case_id), platform=artifact.platform, reason=reason)
 
-    # -- platform x feature cells ---------------------------------------------------------------
+    # platform x feature cells
     from .constants import CELL_STAGES
 
     stage_titles = dict(CELL_STAGES)
@@ -268,7 +268,7 @@ def build_catalog(inventory: Inventory, modules: dict[str, ModuleSymbols], cells
                     expected=declared[case_id].expected if case_id in declared else "",
                     scope=Scope.CURRENT, entries=declared_entries(case_id), platform=cell.platform, feature=cell.feature, stage=stage)
 
-    # -- remaining declared cases (their own requirement) ---------------------------------------
+    # remaining declared cases (their own requirement)
     for case_id in sorted(declared):
         if case_id in consumed or case_id.startswith(("SYM:", "TPL:", "CFG:", "EXE:", "CELL:")):
             if case_id not in consumed and case_id.startswith(("TPL:", "CFG:", "EXE:", "CELL:")):

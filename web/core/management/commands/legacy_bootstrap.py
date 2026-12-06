@@ -46,7 +46,6 @@ class Command(BaseCommand):
         parser.add_argument("--reason", default="", help="Optional approval comment (never enter a secret).")
         parser.add_argument("--json", action="store_true", help="Print JSON where supported.")
 
-    # ------------------------------------------------------------------------------------------------------------------------------
     def handle(self, *args, **options):
         getattr(self, f"do_{options['action']}")(options)
 
@@ -72,7 +71,6 @@ class Command(BaseCommand):
             raise CommandError("No bootstrap observation exists yet: run 'start' first.")
         return run
 
-    # ------------------------------------------------------------------------------------------------------------------------------
     def do_probe(self, options):
         report = bs.readiness_probe()
         if options["json"]:

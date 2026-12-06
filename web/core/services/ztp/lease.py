@@ -88,7 +88,7 @@ def status(session, now=None) -> dict:
     return out
 
 
-# --- lapse and renewal --------------------------------------------------------------------------------------------------------
+# lapse and renewal
 def _lapse(session, state: str, observation, now) -> bool:
     with transaction.atomic():
         fresh = models.ZtpSession.objects.select_for_update().get(pk=session.pk)
@@ -174,7 +174,7 @@ def resume(observation, *, now=None):
     return "RESUMED"
 
 
-# --- controlled re-discovery window -------------------------------------------------------------------------------------------
+# controlled re-discovery window
 def renewal_window_seconds(adapter) -> int | None:
     retry = adapter.determine_native_retry_behavior() if adapter else None
     interval = getattr(retry, "dhcp_retry_interval_seconds", None)

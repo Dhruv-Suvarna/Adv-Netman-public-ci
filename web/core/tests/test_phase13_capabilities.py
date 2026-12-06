@@ -43,7 +43,7 @@ class CapabilityValidationTests(TestCase):
         self.assertEqual(self.platform_codes(validate(change)), [])
 
     def test_not_implemented_blocks_planning(self):
-        # Phase 20.5: SONiC now implements ROUTED_PHYSICAL (e1's kind), so use an
+        # SONiC now implements ROUTED_PHYSICAL (e1's kind), so use an
         # interface kind still genuinely NOT_IMPLEMENTED for SONiC.
         self.r1.force(f"interfaces.{self.e1['id']}.kind", "LAG")
         self.r1.switch_platform(models.Platform.SONIC)
@@ -109,7 +109,7 @@ class CapabilityValidationTests(TestCase):
         self.assertEqual(run.status, "BLOCKED")
 
     def test_renderer_inconsistency_deployable_output_for_unsupported_object(self):
-        # Phase 20.5: SONiC now implements ROUTED_PHYSICAL (e1's kind), so this needs
+        # SONiC now implements ROUTED_PHYSICAL (e1's kind), so this needs
         # a kind still genuinely NOT_IMPLEMENTED for SONiC to have anything to flag.
         self.r1.force(f"interfaces.{self.e1['id']}.kind", "LAG")
         self.r1.switch_platform(models.Platform.SONIC)

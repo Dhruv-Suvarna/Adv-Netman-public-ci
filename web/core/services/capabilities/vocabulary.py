@@ -60,7 +60,7 @@ def counts(cells) -> dict:
     return found
 
 
-# --- V2 Phase 9: the ten-stage closure classification --------------------------------------------------------------------
+# the ten-stage closure classification
 # A refinement of -- never a replacement for -- ``CapabilityStatus``: SUPPORTED, NOT_IMPLEMENTED, UNSUPPORTED (= unsupported by
 # the platform) and OUT_OF_SCOPE keep their existing values and meanings; the four new values only split NOT_IMPLEMENTED by
 # which of the ten stages exist.  ``CLOSURE_TO_STATUS`` maps every class back to the four-value vocabulary.

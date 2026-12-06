@@ -68,7 +68,7 @@ class HostProbes:
         self._progress = None                                            # (clock, {label: samples}) of the last judged reading
         self.errors: list[str] = []
 
-    # -- one generation ---------------------------------------------------------------------------------------------------
+    # one generation
     def _paths(self, flow: Flow, generation: int) -> tuple[str, str]:
         stem = f"{DIRECTORY}/{flow.label}.{self._run_id}.{generation}"
         return f"{stem}.log", f"{stem}.pid"
@@ -120,7 +120,7 @@ class HostProbes:
             self._run(container, ["sh", "-c", f"for f in {DIRECTORY}/*.{run_id}.*.pid; do [ -f \"$f\" ] || continue; p=$(cat \"$f\"); "
                                              f"[ \"$(cat /proc/$p/comm 2>/dev/null)\" = ping ] && kill -INT $p; done; true"])
 
-    # -- lifecycle --------------------------------------------------------------------------------------------------------
+    # lifecycle
     def start(self) -> None:
         self._generation += 1
         self._launch(self._generation)
@@ -155,7 +155,7 @@ class HostProbes:
             self._halt(self._generation)
             self._started_at = None
 
-    # -- evidence ---------------------------------------------------------------------------------------------------------
+    # evidence
     def report(self) -> list[dict]:
         rows = []
         for flow in self.flows:

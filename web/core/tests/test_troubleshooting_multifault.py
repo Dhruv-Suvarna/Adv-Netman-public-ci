@@ -43,7 +43,7 @@ def hist(*samples):
     return h
 
 
-# ------------------------------------------------------------------------------------------------------------ classification
+# classification
 class ObservationNormalizationTests(SimpleTestCase):
     DOC = {"interfaces": {
         "Ethernet1": {"interfaceStatus": "notconnect", "lineProtocolStatus": "down", "bandwidth": 1000000000, "duplex": "duplexFull",
@@ -194,7 +194,7 @@ class RoutingAndReachabilityTests(SimpleTestCase):
         self.assertEqual(F.classify_reachability(flow, healthy, baseline_loss_pct=0.0, now=T0).category, F.NO_FAULT)
 
 
-# ----------------------------------------------------------------------------------------------------------------- decision
+# decision
 class DecisionTests(SimpleTestCase):
     def cl(self, category, **kw):
         return F.Classification(category, {"device": "R2", "interface": "Ethernet1"}, kw.pop("confirmed", True), F.CAUSE_UNDETERMINED,
@@ -224,7 +224,7 @@ class DecisionTests(SimpleTestCase):
         self.assertEqual(F.decide(self.cl(F.NO_FAULT, confirmed=False))["outcome"], F.NO_ACTION_REQUIRED)
 
 
-# ------------------------------------------------------------------------------------------------------------------- intake
+# intake
 class World:
     def __init__(self):
         self.t = T0
@@ -529,7 +529,7 @@ class CodexOutageTests(TestCase):
         return list(models.TsAuditEvent.objects.filter(case=case, action=action).order_by("seq").values_list("result", flat=True))
 
 
-# ---------------------------------------------------------------------------------------------------------- governance
+# governance
 class GovernanceNegativeTests(TestCase):
     NOW = datetime(2026, 11, 17, 6, 0, tzinfo=timezone.utc)
     OP = {"kind": "interface_enable", "device": "R2", "interface": "Ethernet1", "intended_state": "admin_up"}
@@ -627,7 +627,7 @@ class GovernanceNegativeTests(TestCase):
         Path(fh.name).unlink()
 
 
-# --------------------------------------------------------------------------------------------------------------- harness
+# harness
 def flap_policy():
     path = Path(__file__).parents[3] / "deploy" / "sandbox" / "fault-campaign.fixture.json"
     value = json.loads(path.read_text(encoding="utf-8"))
@@ -740,7 +740,7 @@ class LinkFaultHarnessTests(SimpleTestCase):
             self.assertEqual(ctl.rollback(reason="test")["status"], "RESTORED")
 
 
-# ------------------------------------------------------------------------------------- operational-down acceptance matrix (§4)
+# operational-down acceptance matrix (§4)
 class OperationalDownAcceptanceMatrixTests(SimpleTestCase):
     """The four states the live campaign must tell apart, and the remediation consequence of each."""
 
@@ -771,7 +771,7 @@ class OperationalDownAcceptanceMatrixTests(SimpleTestCase):
         self.assertEqual(self.classify(rows[:1]).category, F.INDETERMINATE)                  # inside the 30 s confirmation
 
 
-# ---------------------------------------------------------------------------------------------------- peer_carrier_loss
+# peer_carrier_loss
 def peer_policy(**fault):
     value = flap_policy()
     f = value["allowed_faults"][0]

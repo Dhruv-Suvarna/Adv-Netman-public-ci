@@ -43,7 +43,7 @@ legacy/compatibility.** Rejected alternatives:
 - *Reorganizing/renaming the existing four dashboards in place* would have
   meant materially rewriting `fleet_dashboard()`, `telemetry_dashboard()`,
   `snmp_dashboard()`, and `syslog_dashboard()` -- all of which are already
-  live-verified, tested, and (per `AGENTS.md`) not something this phase
+  live-verified, tested, and (per `CONTRIBUTING.md`) not something this phase
   should be rewriting when nothing was reported broken about them. It would
   also have silently invalidated any bookmark/link to the current four
   dashboard UIDs.

@@ -103,7 +103,7 @@ def capture(env, access: topology.Access, definition) -> tuple[dict, list]:
     return state, problems
 
 
-# ------------------------------------------------------------------------------------------------------------------ observations
+# observations
 def cores_route(env, *, cores: dict, prefixes, both: bool):
     """Every core forwards every client prefix to both boundary routers (``both``), or to the other router only.
     ``cores``: name -> the (address, interface) next hop that is the router under maintenance."""
@@ -142,7 +142,7 @@ def router_healthy(env, *, access: topology.Access, cores):
     return True, "adjacencies up, client prefixes and aggregate held"
 
 
-# ---------------------------------------------------------------------------------------------------------------------- operations
+# operations
 def _own(device, prefix, source, interface, timeout=60.0, next_hop=""):
     return Check(f"{device} {prefix} owned by {source} via {interface}",
                  partial(checks.owned, device=device, prefix=prefix, source=source, interface=interface, next_hop=next_hop), timeout)
@@ -229,7 +229,7 @@ def present_lines(env, device: str, lines) -> list[str]:
     return sorted(wanted & config_paths(env.executors[device].show("show running-config")))
 
 
-# ---------------------------------------------------------------------------------------------------------------- final state
+# final state
 def cores_unchanged(env, *, state: dict):
     """No core holds a non-dynamic route it did not hold before (no cover, no static), and no FRR configuration changed."""
     try:

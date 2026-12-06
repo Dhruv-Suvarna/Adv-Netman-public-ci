@@ -71,7 +71,7 @@ class World:
         self.removed: list = []
         self.inspected: list = []
 
-    # --- the runtime interface ---------------------------------------------------------------------------------------------------
+    # the runtime interface
     def inspect_endpoint(self, container, *, lab, node, container_id=""):
         self.inspected.append(container)
         if container_id:                       # a pinned host: exactly that container, whatever the lab
@@ -138,7 +138,7 @@ class World:
     def owned(self, instance):
         return sorted(self.containers)
 
-    # --- assertions --------------------------------------------------------------------------------------------------------------
+    # assertions
     def tools(self):
         return [tool for _node, tool, _args in self.calls if tool != "ip"]
 

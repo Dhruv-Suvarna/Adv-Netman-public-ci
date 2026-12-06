@@ -9,12 +9,6 @@ Date 2026-11-14 (UTC). Public worktree `/home/student/Scripts/nmas-public-dev-tr
 `troubleshooting/job-9aa10b4e7ca7-port`, HEAD `4f950b3` plus the uncommitted overlay. Production
 `/home/student/Scripts/clab_dualstack_lab-deploy` at `129d3f0` with 13 modified and 3 untracked files.
 
-Existing jobs and checkpoints are preserved and were not restarted:
-- JOB-E78CED9B29DE #31
-- JOB-AAA972038D13 #30
-- JOB-9AA10B4E7CA7 #23
-- JOB-4207782A90F0 (blocked)
-
 **What was not done.** Nothing was deployed, migrated, restarted, granted, provisioned, adopted, verified, pinned, committed, staged,
 pushed or merged. The deployed tree, live database, devices and services were only read:
 - file reads and hashes

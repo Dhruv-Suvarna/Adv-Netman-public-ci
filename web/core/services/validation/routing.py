@@ -56,7 +56,7 @@ def _device_ips(ctx, device: str) -> set:
     return ips
 
 
-# --- static routes -----------------------------------------------------------
+# static routes
 
 def _static_routes(ctx) -> None:
     for name in sorted(ctx.model.devices):
@@ -113,7 +113,7 @@ def _static_routes(ctx) -> None:
                            next_hop_owner=(f"{owners[0].device}:{owners[0].interface_name}" if owners else None))
 
 
-# --- OSPF / RIP participation ---------------------------------------------------
+# OSPF / RIP participation
 
 def _area_key(value):
     text = str(value if value is not None else "").strip()
@@ -241,7 +241,7 @@ def _binding_addresses(ctx) -> None:
                         remediation="Assign an IPv4 address to the interface or unbind it.")
 
 
-# --- BGP -------------------------------------------------------------------------
+# BGP
 
 def _af_set(neighbor) -> set:
     return {name for name, flag in (("IPV4", neighbor.get("activate_ipv4")), ("IPV6", neighbor.get("activate_ipv6"))) if flag}
@@ -369,7 +369,7 @@ def _bgp_network(ctx, name, device, instance, network, active) -> None:
                 remediation="BGP advertises only prefixes present in the RIB; add the connected/static route or drop the network.")
 
 
-# --- router IDs ---------------------------------------------------------------------
+# router IDs
 
 def _router_ids(ctx) -> None:
     pairs = ctx.cache.get("bgp_peer_pairs", set())

@@ -1,6 +1,6 @@
 # Forwarding evidence source: RIB routes and ARP/ND neighbours (HC10 / HC15 / HC24)
 
-Subtask f3-f3_route_src of JOB-9AA10B4E7CA7. Source HEAD cbb9c96 plus the existing uncommitted troubleshooting implementation. Changes are confined to the six assigned files. No device was contacted, and no production, gateway policy, topology, compatibility ledger, credential or remote repository was touched or read.
+Source HEAD cbb9c96 plus the troubleshooting implementation. Changes are confined to six files. No device was contacted, and no production, gateway policy, topology, compatibility ledger, credential or remote repository was touched or read.
 
 ## Path
 

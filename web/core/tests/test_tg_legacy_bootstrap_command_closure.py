@@ -47,7 +47,7 @@ class LegacyBootstrapCommandTests(TestCase):
             self.cmd.do_capture(options())
         return models.ConfigurationBundle.objects.get(kind=models.BundleKind.LEGACY_BASELINE), world
 
-    # --- probe ---------------------------------------------------------------------------------------------------------------
+    # probe
     def test_do_probe_prints_the_ready_report(self):
         with mock.patch.object(bs, "readiness_probe", return_value=PROBE):
             self.assertIsNone(self.cmd.do_probe(options()))
@@ -63,7 +63,7 @@ class LegacyBootstrapCommandTests(TestCase):
         self.assertEqual(exit_.exception.code, 1)
         self.assertIn("BASELINE_UNHEALTHY: m r", self.out.getvalue())
 
-    # --- capture / start ------------------------------------------------------------------------------------------------------
+    # capture / start
     def test_do_capture_creates_one_sanitized_candidate(self):
         candidate, _world = self.captured()
         text = self.out.getvalue()
@@ -94,7 +94,7 @@ class LegacyBootstrapCommandTests(TestCase):
                 self.cmd.do_start(opts)
         self.assertFalse(models.LegacyBootstrapRun.objects.exists())
 
-    # --- observe / status -----------------------------------------------------------------------------------------------------
+    # observe / status
     def test_do_observe_reports_a_technically_passed_observation(self):
         self.captured()
         self.cmd.do_start(options())
@@ -129,7 +129,7 @@ class LegacyBootstrapCommandTests(TestCase):
             with self.subTest(label), self.assertRaises(CommandError):
                 self.cmd.do_status(opts)
 
-    # --- approve / verify -----------------------------------------------------------------------------------------------------
+    # approve / verify
     def test_do_approve_and_do_verify_seal_and_report_the_initial_golden(self):
         run, candidate, world = bh.passed()
         with bh.wired(world):

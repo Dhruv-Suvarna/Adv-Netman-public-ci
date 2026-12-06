@@ -43,12 +43,12 @@ ResultStatus = models.ExecutionResultStatus
 
 VERIFIED, UNVERIFIED = "VERIFIED", "UNVERIFIED"
 
-# --- what a UAT bundle may be built from --------------------------------------------------------------------------------------
+# what a UAT bundle may be built from
 # ONLY a finished Partial (UAT) run that applied its whole requested scope.  A failed / interrupted / blocked run is never a UAT
 # candidate; Complete is a deployment mode and is never reinterpreted as UAT.  ``UAT_SCOPE_APPLIED_UNVERIFIED`` is a legitimate terminal
 # outcome (for example a Raw Configlet with no structured assertion): the bundle records it honestly as UNVERIFIED and can never enter Probation.
 BUNDLEABLE_OUTCOMES = frozenset({Outcome.UAT_SCOPE_APPLIED, Outcome.UAT_SCOPE_APPLIED_UNVERIFIED})
-# --- what a DEPLOYED bundle may be built from (V2 Phase 5) --------------------------------------------------------------------
+# what a DEPLOYED bundle may be built from (V2 Phase 5)
 # ONLY a finished COMPLETE run of a new-device provisioning Change that SUCCEEDED: the whole plan applied and the postcheck confirmed it.
 # A failed, blocked, rolled-back or postcheck-failed Complete run is never a candidate, and an ordinary configuration Change keeps the
 # Partial (UAT) lineage -- Complete stays a deployment mode there.
@@ -57,7 +57,7 @@ ACCEPTABLE_VALIDATION = frozenset({"PASS", "PASS_WITH_WARNINGS"})
 ACCEPTABLE_POSTCHECK = frozenset({"PASS", "PASS_WITH_WARNINGS"})
 APPLIED_RESULT_STATUSES = frozenset({ResultStatus.APPLIED, ResultStatus.ALREADY_SATISFIED})
 
-# --- blockers (code -> (message, remediation)) -------------------------------------------------------------------------------
+# blockers (code -> (message, remediation))
 UAT_BLOCKERS = MappingProxyType({
     "RUN_NOT_FINISHED": ("The execution run has not finished.", "Wait for the run to finish; an active run is never bundled."),
     "ACTIVE_EXECUTION": ("Another execution of this Change (or of one of its devices) is still active.", "Wait until no execution is active, then try again."),
@@ -106,7 +106,7 @@ GOLDEN_BLOCKERS = MappingProxyType({
     "INTERFERENCE_DETECTED": ("A later configuration execution touched the candidate's devices.", "The candidate is superseded; start a new UAT / Probation lifecycle."),
 })
 
-# --- integrity findings (code -> message) -----------------------------------------------------------------------------------
+# integrity findings (code -> message)
 INTEGRITY_FINDINGS = MappingProxyType({
     "SCHEMA_UNSUPPORTED": "The manifest schema version is not supported by this verifier.",
     "MANIFEST_MALFORMED": "The stored manifest is not a well-formed bundle manifest.",
@@ -133,7 +133,7 @@ INTEGRITY_FINDINGS = MappingProxyType({
     "LEGACY_BASELINE_MALFORMED": "The legacy baseline payload is not a well-formed, deterministic device baseline.",
 })
 
-# --- the one-time legacy bootstrap gate (code -> (message, remediation)) -----------------------------------------------------------
+# the one-time legacy bootstrap gate (code -> (message, remediation))
 LEGACY_BLOCKERS = MappingProxyType({
     "LEGACY_BOOTSTRAP_ALREADY_COMPLETED": ("The one-time legacy bootstrap has already produced the initial Golden bundle.",
                                             "This shortcut is permanently unavailable; every future Golden bundle follows the normal UAT -> Probation -> 7-day soak -> operator decision lifecycle."),

@@ -103,7 +103,7 @@ class ObservationConnectionFactory:
         self._timeout = timeout
         self.last_error = ""
 
-    # --- entry point ------------------------------------------------------------------------------------------------------
+    # entry point
     def __call__(self, request):
         self.last_error = ""
         try:
@@ -131,7 +131,7 @@ class ObservationConnectionFactory:
             return self._frr(request, pin)
         return self._ceos(request, pin, selected)
 
-    # --- re-resolution ------------------------------------------------------------------------------------------------------
+    # re-resolution
     def _reresolve(self, request):
         target = resolver.resolve(request.device, document=self._document)
         if target is None or target.platform != request.platform or target.scope not in resolver.WRITABLE_SCOPES:
@@ -146,7 +146,7 @@ class ObservationConnectionFactory:
             raise ObservationConnectionError("ENDPOINT_PROHIBITED")
         return selected, target
 
-    # --- cEOS ----------------------------------------------------------------------------------------------------------------
+    # cEOS
     def _ceos(self, request, pin: str, selected):
         live = self._live_target
         if live is None:
@@ -209,7 +209,7 @@ class ObservationConnectionFactory:
                     break
         raise ObservationConnectionError(failure)
 
-    # --- FRR -------------------------------------------------------------------------------------------------------------------
+    # FRR
     def _frr(self, request, pin: str):
         if request.source != management_resolve.LEGACY:
             raise ObservationConnectionError("ROUTE_UNSUPPORTED")
@@ -234,7 +234,7 @@ class ObservationConnectionFactory:
             raise ObservationConnectionError("HOST_KEY_MISMATCH" if presented else "HOST_KEY_UNOBSERVED")
         return session
 
-    # --- helpers ---------------------------------------------------------------------------------------------------------------
+    # helpers
     def _inventory_pin(self, name: str) -> str:
         document = self._document
         if document is None:

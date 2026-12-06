@@ -96,7 +96,6 @@ class RecoveryExecutionTests(TestCase):
     def run_recovery(self):
         return recovery.recover(self.plan.record_id, deps=self.deps(), policy_file=self.policy_file)
 
-    # ---------------------------------------------------------------------------------------------------------------------
     def test_authorized_recovery_runs_only_no_shutdown_through_the_change_engine_and_is_attributed(self):
         out = self.run_recovery()
         self.assertEqual(out["result"], "VERIFIED", out)

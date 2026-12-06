@@ -262,7 +262,7 @@ class ObservationFreshnessTests(TestCase):
         r2 = repo.begin_collection_run(ACTOR, self.case, idempotency_key="b", collector="snmp", targets=["r2"], command_or_api="ifTable")
         self.assertEqual((r1.seq, r2.seq), (1, 2))
         repo.start_attempt(ACTOR, r1, now=T0)
-        # --- simulated restart: replay the same requests; nothing duplicates, order is preserved
+        # simulated restart: replay the same requests; nothing duplicates, order is preserved
         again = repo.begin_collection_run(ACTOR, self.case, idempotency_key="a", collector="gnmi", targets=["r1"], command_or_api="/interfaces")
         self.assertEqual(again.pk, r1.pk)
         self.assertEqual([r.seq for r in repo.resumable_runs(ACTOR, self.case)], [1, 2])

@@ -142,7 +142,7 @@ class PostPilotHarness(PilotHarness):
         return DeviceLoginMfaPolicy.objects.get(device_name="R1")
 
 
-# --------------------------------------------------------------------------- verify-positive
+# verify-positive
 class VerifyPositiveTests(PostPilotHarness):
     def setUp(self):
         super().setUp()
@@ -389,7 +389,7 @@ class SinglePasswordLoginTests(PinnedHostKeyFixture, SimpleTestCase):
         self.assertNotIn("TESTONLY", json.dumps(result))
 
 
-# --------------------------------------------------------------------------- record-verification
+# record-verification
 class RecordVerificationTests(PostPilotHarness):
     def setUp(self):
         super().setUp()

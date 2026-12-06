@@ -33,7 +33,7 @@ class PersistenceUnitTests(TestCase):
                                    scope=scope, devices=scope.devices)
         self.specs = [ConfigletSpec.from_configlet(c) for c in self.p.plan.configlets.order_by("sequence")]
 
-    # -- results --------------------------------------------------------------------------------------------
+    # results
     def test_start_result_records_an_in_progress_row(self):
         result = p.start_result(self.run, self.specs[0], Phase.APPLY, previous_state={"kind": "address"})
         self.assertEqual((result.status, result.cfg_id, result.previous_state), (Status.IN_PROGRESS, self.specs[0].cfg_id, {"kind": "address"}))
@@ -79,7 +79,7 @@ class PersistenceUnitTests(TestCase):
         self.assertEqual(self.run.results.count(), len(self.specs))
         self.assertEqual(self.run.results.get(sequence=self.specs[0].sequence).status, Status.APPLIED)
 
-    # -- finalisation ---------------------------------------------------------------------------------------
+    # finalisation
     def test_finalize_run_finishes_once_frees_locks_and_audits(self):
         report = {"state": {"applied": ["CFG-001"]}, "compensation": {"attempted": True, "status": "COMPENSATED"}}
         run = p.finalize_run(self.run, outcome=Outcome.FAILED_ROLLED_BACK, report=report)
@@ -106,7 +106,7 @@ class PersistenceUnitTests(TestCase):
         self.assertEqual(models.ChangeExecutionRun.objects.count(), before)
         self.assertTrue(models.AuditEvent.objects.filter(summary__contains="BLOCKED (PLAN_MISSING)").exists())
 
-    # -- notifications --------------------------------------------------------------------------------------
+    # notifications
     def test_notify_outcome_publishes_one_event_for_a_finished_run(self):
         run = p.finalize_run(self.run, outcome=Outcome.SUCCEEDED, report={"state": {"applied": ["CFG-001"]}})
         sink = x.Notifications()
@@ -132,7 +132,7 @@ class PersistenceUnitTests(TestCase):
         with mock.patch("core.services.notification_service.publish_event", side_effect=RuntimeError("down")), self.assertRaises(RuntimeError):
             p.default_notifier(event_type="X")
 
-    # -- reads ----------------------------------------------------------------------------------------------
+    # reads
     def test_get_list_and_latest_run_return_the_change_runs(self):
         self.assertEqual(p.get_run(self.p.change, str(self.run.run_id)), self.run)
         self.assertEqual(p.list_runs(self.p.change), [self.run])

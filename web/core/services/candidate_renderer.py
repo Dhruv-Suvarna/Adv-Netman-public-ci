@@ -185,7 +185,7 @@ def hydrate_state(intent, revision, *, field_overrides: dict | None = None, use_
     if field_overrides:
         values.update(field_overrides)
     phase12 = _phase12_from_sections(revision, values)
-    # V2 Phase 4: management-VRF intent travels with the Phase-12 namespaces ONLY when the revision holds an object, so
+    # Management-VRF intent travels with the Phase-12 namespaces ONLY when the revision holds an object, so
     # every existing candidate, snapshot and plan stays byte-identical.
     from .management import vrf as management_vrf
 

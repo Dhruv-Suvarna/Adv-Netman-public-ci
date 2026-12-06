@@ -244,7 +244,7 @@ def setup_nmas(inv):
         print("NMAS: management OK")
         return
 
-    # Phase 3G: the primary pool boundaries are NetBox-derived (Step 17/18)
+    # The primary pool boundaries are NetBox-derived (Step 17/18)
     # -- this call raises on any NetBox/pool-safety failure, BEFORE
     # apt-get, BEFORE any file is written, and BEFORE any service is
     # touched. There is no fallback to a hard-coded range here.

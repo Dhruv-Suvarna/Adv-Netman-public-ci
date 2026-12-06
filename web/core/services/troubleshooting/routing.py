@@ -75,7 +75,7 @@ def _norm_prefix(dst: str, af: str) -> str:
     return str(ipaddress.ip_network(dst, strict=False))
 
 
-# ------------------------------------------------------------------------------------------------------------- adjacencies
+# adjacencies
 def _ceos_state(row: dict) -> str:
     return str(row.get("adjacencyState", ""))
 
@@ -116,7 +116,7 @@ def frr_adjacency_samples(device: str, docs: dict, at: datetime) -> list[faults.
     return out
 
 
-# ---------------------------------------------------------------------------------------------------------------------- RIB
+# RIB
 @dataclass(frozen=True)
 class RibEntry:
     prefix: str
@@ -236,7 +236,7 @@ def ceos_summary_counts(doc: dict | None, af: str) -> dict[str, int] | None:
     return dict(sorted(out.items()))
 
 
-# ---------------------------------------------------------------------------------------------------- route classification
+# route classification
 def classify_route_change(device: str, prefix: str, expected: RibEntry | dict, observed_rib: dict[str, RibEntry] | None, *,
                           now: datetime, expectation_source: str) -> faults.Classification:
     """Compare one expected route (exact prefix) with the device's current RIB.
@@ -341,7 +341,7 @@ def correlate_redistribution(prefix: str, *, redistributor: str, redistributor_r
             "evidence_quality": "PARTIAL" if unreadable else "COMPLETE"}
 
 
-# --------------------------------------------------------------------------------------------------------- forwarding paths
+# forwarding paths
 def ceos_addresses(addr4: dict | None, addr6: dict | None) -> dict[str, str]:
     """{ip: interface} from cEOS ``show ip interface brief | json`` and ``show ipv6 interface brief | json``."""
     out: dict[str, str] = {}

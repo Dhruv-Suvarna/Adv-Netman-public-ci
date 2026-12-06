@@ -125,7 +125,7 @@ class Resolution:
         return self.targets.get(str(name))
 
 
-# --- helpers --------------------------------------------------------------------------------------------------------------------
+# helpers
 def _tracked_topology(document: dict) -> dict:
     path = Path(settings.REPO_ROOT) / f"{document.get('lab_name', '')}.clab.yml"
     try:
@@ -219,7 +219,7 @@ def _lifecycle_rows(discrepancies: list) -> dict:
         return {}
 
 
-# --- resolution -----------------------------------------------------------------------------------------------------------------
+# resolution
 def resolve_all(*, document: dict | None = None, with_lifecycle: bool = True) -> Resolution:
     """Every managed / registered device with its authority, scope, management candidates and lifecycle overlay.
 

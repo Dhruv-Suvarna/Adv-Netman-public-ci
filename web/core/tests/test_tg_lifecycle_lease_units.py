@@ -122,7 +122,7 @@ class LifecycleOverviewPageTests(TestCase):
         self.assertEqual(response.context["report"]["devices"], [])
 
 
-# ======================================================================================================= EOS control plane
+# EOS control plane
 DENIED = {"v4": ["10.254.30.0/24"], "v6": []}
 
 
@@ -160,7 +160,7 @@ class ControlPlaneTests(SimpleTestCase):
             eos.render_admission_ospf_release([{"process": "1"}], "Ethernet1; reload")
 
 
-# ================================================================================================== ZTP lease lifetime
+# ZTP lease lifetime
 class LeaseUnitTests(T.ReadBackPath, Z.ZtpTestMixin, TestCase):
     def setUp(self):
         super().setUp()
@@ -210,7 +210,7 @@ class RenewalWindowSecondsTests(SimpleTestCase):
         self.assertEqual(lease.renewal_window_seconds(adapters.get("arista_eos")), 120)
 
 
-# ================================================================================== authorization window / path gate
+# authorization window / path gate
 class AuthorizationAndPathGateTests(Z.ZtpTestMixin, TestCase):
     def test_authorization_problems_refuse_a_missing_revoked_or_lapsed_grant(self):
         _device, _attachment, auth = L.ready_device()
@@ -236,7 +236,7 @@ class PathGateWithoutRelayReadbackTests(Z.ZtpTestMixin, TestCase):
                          (False, "RELAY_READBACK_MISSING"))
 
 
-# ============================================================================================ commissioning / provisioning
+# commissioning / provisioning
 class CompletionAndCloseTests(TestCase):
     def test_bootstrap_completed_at_of_a_missing_or_malformed_record_is_none(self):
         self.assertIsNone(commissioning.bootstrap_completed_at(None))

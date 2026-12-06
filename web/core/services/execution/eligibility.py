@@ -148,7 +148,7 @@ def check_execution_eligibility(
                                 f"{', '.join(record.record_id for record in predating)} and no longer represents current intent. "
                                 f"{reconciliation_service.PREDATING_REASONS[history]}.")
             blockers.append(found)
-    # V2 Phase 5A: a provisioning Change is executable only while its request is APPROVED for exactly this candidate
+    # A provisioning Change is executable only while its request is APPROVED for exactly this candidate
     blockers.extend(provisioning_gate.blockers(change))
     if mode not in models.ExecutionMode.values:
         blockers.append(blocker("MODE_CONFIRMATION_MISMATCH", reason="invalid mode"))
@@ -279,7 +279,7 @@ def _scope_blockers(report: EligibilityReport, scope: ExecutionScope, plan, *, s
         new_device = getattr(configlet.device_intent, "target_type", "") == NEW_DEVICE
         if new_device:
             new_targets.add(spec.device)
-        # V2 Phase 5A: a NEW_DEVICE intent, and any device still ADMITTED (being provisioned), is executable only by the provisioning
+        # A NEW_DEVICE intent, and any device still ADMITTED (being provisioned), is executable only by the provisioning
         # Change whose run admitted it to the registry.  An ACTIVE provisioned device is an ordinary managed device.
         own = provisioning_registry.admitted_for(spec.device, report.change)
         still_admitted = device is not None and device.get("provisioning_state") == "ADMITTED"
@@ -295,7 +295,7 @@ def _scope_blockers(report: EligibilityReport, scope: ExecutionScope, plan, *, s
             "description": configlet.description, "origin": spec.origin,
         })
         if spec.origin == "RAW":
-            # Phase 18: the pinned revision must still hash to what the plan pinned and its pinned verification must still be CURRENT
+            # The pinned revision must still hash to what the plan pinned and its pinned verification must still be CURRENT
             # and acceptable (re-read server-side); and opaque text has no provable inverse, so it can never enter Complete mode.
             problem = spec.integrity_error
             if not problem:

@@ -29,7 +29,7 @@ NMAS = "192.168.200.100"
 CHILD = "10.254.251.4/30"
 
 
-# ============================================================================================================ EOS isolation helpers
+# EOS isolation helpers
 class EosChildEntryTests(SimpleTestCase):
     def test_child_entries_builds_nmas_ssh_permits_and_the_final_deny(self):
         ingress, egress = eos.child_entries([NMAS])
@@ -98,7 +98,7 @@ class EosManagementChildClosureTests(SimpleTestCase):
                          ["Ethernet7.252", "vrf MGMT members ['Ethernet1.251', 'Ethernet7.251', 'Loopback9']"])
 
 
-# ============================================================================================================ FRR isolation helpers
+# FRR isolation helpers
 class FrrChildClosureTests(SimpleTestCase):
     def snapshot(self, upstream):
         from core.tests.test_frr_isolation import snapshot
@@ -123,7 +123,7 @@ class FrrChildClosureTests(SimpleTestCase):
         self.assertEqual(frr.undeclared_children({"bootstrap": {}}, self.snapshot(r4()), F.PORT), ["eth4.251"])
 
 
-# ============================================================================================================ ZTP policy helpers
+# ZTP policy helpers
 class RelayLinkPolicyTests(SimpleTestCase):
     def test_relay_links_of_accepts_a_separate_production_link(self):
         import ipaddress
@@ -150,7 +150,7 @@ class RelayLinkPolicyTests(SimpleTestCase):
         self.assertEqual(policy.management_child_problems(251, "default"), ["management_vrf must be a named, non-default VRF"])
 
 
-# ============================================================================================================ NetBox lineage reads
+# NetBox lineage reads
 class _Rows:
     def __init__(self, rows):
         self.rows = rows
@@ -176,7 +176,7 @@ class NetboxLineageReadTests(SimpleTestCase):
         self.assertEqual((gw.device_id("R6"), gw.interface_id(41, "Ethernet1"), gw.address_id("10.254.90.2/29", 7)), (None, None, None))
 
 
-# ============================================================================================================ DB-backed closures
+# DB-backed closures
 class ChannelRecordClosureTests(RB.ChannelFlowTests):
     def test_channel_record_returns_its_id_open_state_and_saves_unchanged(self):
         row = self.planned()
@@ -317,7 +317,7 @@ class RecoveryRouteClosureTests(NR.NativeRestorationBase):
         self.assertEqual(run.status, before)
 
 
-# ============================================================================================================ the command
+# the command
 class RecoveryCommandClosureTests(NR.NativeRestorationBase):
     def test_status_command_returns_the_chain_of_a_known_device(self):
         self.ready()

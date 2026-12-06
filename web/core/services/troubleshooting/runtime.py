@@ -85,7 +85,7 @@ def _h(*parts, n: int = 16) -> str:
     return hashlib.sha256("\x1f".join(str(p) for p in parts).encode()).hexdigest()[:n]
 
 
-# ------------------------------------------------------------------------------------------------------------------ budgets
+# budgets
 @dataclass(frozen=True)
 class RuntimeBudget:
     """Bounds for one run.  Requested values are clamped to ``SERVER_CAPS``; they can never exceed them."""
@@ -120,7 +120,7 @@ SERVER_CAPS = RuntimeBudget(max_devices=16, max_seconds=300.0, max_collection_ru
                             per_command_timeout_s=30.0)
 
 
-# ------------------------------------------------------------------------------------------------------------------ admission
+# admission
 @dataclass(frozen=True)
 class DeviceAdmission:
     device: str
@@ -178,7 +178,7 @@ class InventoryAdmission:
         return out
 
 
-# ------------------------------------------------------------------------------------------------------------------ dependencies
+# dependencies
 @dataclass
 class RuntimeDeps:
     """Everything injectable.  Defaults fail closed: with no transport/session/feed the corresponding evidence is UNAVAILABLE."""
@@ -213,7 +213,7 @@ class RuntimeDeps:
     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)   # noqa: E731
 
 
-# ------------------------------------------------------------------------------------------------------------------ mapping
+# mapping
 def _subject(o: dict) -> str:
     t = o.get("target") or {}
     return t.get("interface") or t.get("neighbor") or t.get("vlan") or t.get("dns") or t.get("probe") or t.get("protocol") or ""
@@ -429,7 +429,7 @@ def missing_obs(key: str, device: str, reason: str, observed_at: str, run_key: s
             "dedupe_key": _h(run_key, device, unit_id, key, reason, n=32)}
 
 
-# ------------------------------------------------------------------------------------------------------------------ provider
+# provider
 class CollectorProvider:
     """``engine.EvidenceProvider`` backed by the canonical collectors.  One ``collection_bundle/1`` is produced per evidence unit (command / poll /
     window) so every raw source keeps its own hash, pointer, parser identity and gateway provenance; idempotency keys derive from ``run_key`` (not from
@@ -781,7 +781,7 @@ class CollectorProvider:
                 "started_at": now, "finished_at": now, "privileges": "read-only", "timeout_seconds": 1, "raw": {}}
 
 
-# ------------------------------------------------------------------------------------------------------------------ orchestration
+# orchestration
 def resolve_admission(actor: repo.Actor, case, deps: RuntimeDeps, budget: RuntimeBudget, now: datetime) -> dict[str, DeviceAdmission]:
     """Resolve authoritative admission and make it the case's ``target_states`` (client-supplied states are discarded)."""
     devices = list(case.affected_scope.get("devices", []))

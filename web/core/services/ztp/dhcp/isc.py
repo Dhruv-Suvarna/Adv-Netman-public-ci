@@ -174,7 +174,7 @@ class IscDhcpProvider(DhcpProvider):
             found["service"] = {"running": None, "output": "no status command is configured: the service state cannot be read back"}
         return found
 
-    # --- leases ---------------------------------------------------------------------------------------------------------------
+    # leases
     def parse_leases(self, text: str) -> list[dict]:
         """dhcpd.leases -> one dict per lease block (later blocks of the same address are newer)."""
         rows = []

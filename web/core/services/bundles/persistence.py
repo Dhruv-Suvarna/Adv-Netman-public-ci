@@ -28,7 +28,7 @@ _AUDIT = {
     models.BundleKind.UAT: models.AuditEventType.UAT_BUNDLE_CREATED,
     models.BundleKind.DEPLOYED: models.AuditEventType.DEPLOYED_BUNDLE_CREATED,
     models.BundleKind.PROBATION: models.AuditEventType.PROBATION_BUNDLE_CREATED,
-    models.BundleKind.GOLDEN: models.AuditEventType.GOLDEN_APPROVED,   # Phase 20: written by ``golden.create_golden_bundle`` only
+    models.BundleKind.GOLDEN: models.AuditEventType.GOLDEN_APPROVED,   # Written by ``golden.create_golden_bundle`` only
     models.BundleKind.LEGACY_BASELINE: models.AuditEventType.LEGACY_BASELINE_CAPTURED,   # one-time bootstrap: written by ``legacy.seal_candidate`` only
 }
 
@@ -222,7 +222,7 @@ def derive_probation_bundle(uat, *, actor: str) -> BundleResult:
     return BundleResult(bundle, created=True)
 
 
-# --- reads ---------------------------------------------------------------------------------------------------------------------
+# reads
 def get_bundle(bundle_id: str):
     import re
 

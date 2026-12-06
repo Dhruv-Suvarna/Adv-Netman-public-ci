@@ -24,7 +24,7 @@ def args(**overrides):
     return argparse.Namespace(**values)
 
 
-# --------------------------------------------------------------------------------------------------- records and helpers
+# records and helpers
 class RecordTests(SimpleTestCase):
     def test_blocked_entry_proc_and_tree_records(self):
         with self.subTest("records hold their values"):
@@ -77,7 +77,7 @@ class RecordTests(SimpleTestCase):
         self.assertIn("[status]", err.getvalue())
 
 
-# ---------------------------------------------------------------------------------------------------------------- shell
+# shell
 class ShellTests(PhaseIntegrateCase):
     def test_shell_runs_allowlisted_git_and_gh(self):
         sb, gh = self.sandbox()
@@ -100,7 +100,7 @@ class ShellTests(PhaseIntegrateCase):
         self.assertEqual((dry.would_run, sb.branches()), ([("git", *pi.GIT_GLOBAL_OPTIONS, "switch", "-c", "phase19-golden")], ["main"]))
 
 
-# ----------------------------------------------------------------------------------------------------------- integrator
+# integrator
 class IntegratorCase(PhaseIntegrateCase):
     def tool(self, sb, gh, *, dry_run=False):
         self.out, self.err = io.StringIO(), io.StringIO()

@@ -36,7 +36,7 @@ CONTRACTS = {
     Topic.TOPOLOGY_DEVICE_ADMITTED: ("device_id", "name", "admission", "links", "dependencies"),
     Topic.MONITORING_TARGET_ADMITTED: ("device_id", "name", "platform", "admission", "address", "management_source", "checks"),
 }
-# V2 Phase 8 -- lifecycle facts (contract version 2): identifiers and states only, never an address list or a credential
+# Lifecycle facts (contract version 2): identifiers and states only, never an address list or a credential
 FACT_CONTRACT_VERSION = 2
 FACT_FIELDS = ("device_id", "name", "platform", "role", "fact", "lifecycle_state", "admission_state", "sequence", "detail")
 FACT_TOPICS = (Topic.NSOT_DEVICE_STATE, Topic.TOPOLOGY_DEVICE_STATE, Topic.MONITORING_TARGET_STATE)
@@ -242,7 +242,7 @@ def requeue(event, *, actor: str, reason: str):
     return fresh
 
 
-# --- V2 Phase 8: lifecycle facts --------------------------------------------------------------------------------------------
+# lifecycle facts
 def fact_detail(detail: dict | None) -> dict:
     """The bounded, secret-free ``detail`` of a fact.  Refuses (OutboxError) anything secret-shaped or oversized -- it is never
     silently redacted into the durable record."""

@@ -34,10 +34,10 @@ def _env_bool(name, default=False):
     return value.strip().lower() in ("1", "true", "yes", "on")
 
 
-# --- DEBUG -------------------------------------------------------------
+# DEBUG
 DEBUG = _env_bool("DJANGO_DEBUG", default=False)
 
-# --- SECRET_KEY ----------------------------------------------------------
+# SECRET_KEY
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if DEBUG:
@@ -50,7 +50,7 @@ if not SECRET_KEY:
             "DJANGO_DEBUG is not enabled."
         )
 
-# --- ALLOWED_HOSTS -------------------------------------------------------
+# ALLOWED_HOSTS
 _allowed_hosts_env = os.environ.get("DJANGO_ALLOWED_HOSTS", "")
 if _allowed_hosts_env.strip():
     ALLOWED_HOSTS = [h.strip() for h in _allowed_hosts_env.split(",") if h.strip()]
@@ -80,7 +80,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    # V2 Phase 1: authentication + website MFA + route permission enforcement + request audit (core/middleware.py).
+    # Authentication + website MFA + route permission enforcement + request audit (core/middleware.py).
     "core.middleware.NmasAccessMiddleware",
 ]
 
@@ -147,12 +147,12 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, theme artwork)
 STATIC_URL = "static/"
-# V2 Phase 1: the Apache deployment collects into a path outside the home directory (DJANGO_STATIC_ROOT).
+# The Apache deployment collects into a path outside the home directory (DJANGO_STATIC_ROOT).
 STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", "").strip() or BASE_DIR / "staticfiles")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# --- Theme framework -------------------------------------------------------
+# Theme framework
 # Cookie used to persist the user's chosen top-level theme across requests.
 # Deliberately a plain cookie (not a DB-backed user profile field): no
 # authentication/account system exists yet in Phase 3, and the theme has no
@@ -161,7 +161,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 THEME_COOKIE_NAME = "nmas_theme"
 THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365  # 1 year
 
-# --- Existing read-only topology service ---------------------------------
+# Existing read-only topology service
 # The browser never receives or chooses this upstream URL.  Django's
 # same-origin GET-only adapter in core.services.topology_service is the sole
 # consumer.  The upstream service already maintains its own 10-second cache,
@@ -182,7 +182,7 @@ if not 0.1 <= TOPOLOGY_SERVICE_TIMEOUT_SECONDS <= 10:
         "TOPOLOGY_SERVICE_TIMEOUT_SECONDS must be between 0.1 and 10 seconds."
     )
 
-# --- Existing read-only Grafana service ---------------------------------
+# Existing read-only Grafana service
 # One credential-free base URL is used for both the server-side health check
 # and browser-facing dashboard links in the current localhost deployment.
 # Grafana remains authenticated and anonymous access remains disabled. The
@@ -208,7 +208,7 @@ if not 0.1 <= GRAFANA_HEALTH_TIMEOUT_SECONDS <= 10:
         "GRAFANA_HEALTH_TIMEOUT_SECONDS must be between 0.1 and 10 seconds."
     )
 
-# --- Existing read-only NSOT aggregation (Phase 7) ------------------------
+# Existing read-only NSOT aggregation (Phase 7)
 # NetBox connection details are resolved by modules.netbox_ipam.load_config()
 # itself (real process env vars, falling back to the gitignored netbox/.env)
 # -- Django adds no separate NETBOX_* setting and never receives a token.
@@ -249,7 +249,7 @@ EXECUTION_DEVICE_TIMEOUT_SECONDS = _bounded_seconds("EXECUTION_DEVICE_TIMEOUT_SE
 RAW_VERIFIER_FRR_IMAGE = os.environ.get("RAW_VERIFIER_FRR_IMAGE", "clab-raw-verifier-frr:8.4.4-1.1ubuntu6.7")
 RAW_VERIFIER_CEOS_IMAGE = os.environ.get("RAW_VERIFIER_CEOS_IMAGE", "ceos:4.36.2F")
 
-# V2 Phase 5B: the traffic runner's Unix socket (deploy/systemd/nmas-traffic-runner.socket).  The website only CONNECTS to it; it
+# The traffic runner's Unix socket (deploy/systemd/nmas-traffic-runner.socket).  The website only CONNECTS to it; it
 # starts no process and needs no privilege for a traffic test.
 NMAS_TRAFFIC_RUNNER_SOCKET = os.environ.get("NMAS_TRAFFIC_RUNNER_SOCKET", "").strip() or "/run/nmas-traffic-runner/runner.sock"
 # cEOS runs systemd as PID 1 and can only start with --privileged (exactly as containerlab starts it).  Untrusted-ish operator
@@ -284,7 +284,7 @@ PROBATION_SOAK_MIN_COVERAGE_PERCENT = _bounded_seconds("PROBATION_SOAK_MIN_COVER
 # How long a technically PASSED soak stays eligible for the operator's Golden decision (the collector no longer samples a completed run).
 PROBATION_SOAK_DECISION_MAX_AGE_SECONDS = _bounded_seconds("PROBATION_SOAK_DECISION_MAX_AGE_SECONDS", str(3 * 24 * 60 * 60), 3600, 30 * 24 * 60 * 60)
 
-# V2 Phase 5C: a soak pins the configuration digest of every device it observes when it starts, and refuses to start when one cannot be
+# A soak pins the configuration digest of every device it observes when it starts, and refuses to start when one cannot be
 # read (a soak without a baseline cannot prove what entered probation).  This is ON in every real environment; only the automated test
 # environment turns it off (``core.tests.runner``), where no device exists to read.
 PROBATION_SOAK_REQUIRE_BASELINE_DIGEST = True
@@ -307,7 +307,7 @@ LEGACY_BOOTSTRAP_CANDIDATE_MAX_AGE_SECONDS = _bounded_seconds("LEGACY_BOOTSTRAP_
 # removed). No credentials of any kind (NetBox/Grafana/device) are ever
 # placed in settings that reach templates/JS.
 
-# --- V2 Phase 1: website authentication, sessions, MFA and reverse proxy ---------------------------------------
+# website authentication, sessions, MFA and reverse proxy
 # Django's own auth (users, PBKDF2 password hashing, DB sessions) -- see docs/V2_PHASE1_IDENTITY_SECURITY_AUDIT.md.
 # Every value that differs per deployment comes from the protected runtime environment file (outside Git); nothing
 # secret has a default here.
@@ -356,7 +356,7 @@ NMAS_DELEGATED_EXECUTORS = tuple(name.strip() for name in os.environ.get("NMAS_D
 TEST_RUNNER = "core.tests.runner.NmasTestRunner"
 
 
-# --- Configuration Validation (GitHub Actions) ---------------------------------------------------------------------------
+# Configuration Validation (GitHub Actions)
 # A Change that passes Tier-2 validation is sent, as a sanitized hash-bound bundle, to the GitHub Actions workflow
 # "Configuration Validation" (repository_dispatch), and may be executed only after that run passed for exactly that
 # candidate.  The token comes from the protected runtime environment file only (never Git, never a model, never a log):
@@ -368,7 +368,7 @@ NMAS_GITHUB_API_URL = "https://api.github.com"
 NMAS_GITHUB_TOKEN_ENV = "NMAS_GITHUB_TOKEN"
 
 
-# --- Troubleshooting runtime bindings and authenticated device observations ---------------------------------------------
+# Troubleshooting runtime bindings and authenticated device observations
 # Both troubleshooting consumers (REST views and ``manage.py troubleshooting_ai``) share ONE zero-argument factory
 # (docs/troubleshooting/deployment-bindings.md).  It reads no credential and contacts no device.  With NMAS_TS_DEPLOYMENT
 # empty every device is refused (LIFECYCLE_UNKNOWN): the fail-closed default.

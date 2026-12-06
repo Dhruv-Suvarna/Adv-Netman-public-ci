@@ -478,7 +478,7 @@ class LinuxExecutor(DeviceExecutor):
             return CompensationOutcome("COMPENSATION_UNVERIFIED", exc.code)
         return CompensationOutcome("COMPENSATED", detail={"action": "INVERSE_APPLIED", "commands": len(inverse)})
 
-    # -- an interface that already exists: change only the requested fields, restore exactly what was captured -------
+    # an interface that already exists: change only the requested fields, restore exactly what was captured
     def _links(self) -> list[dict]:
         return self._link_reader(self._device["container"], self._timeout)
 
@@ -540,7 +540,7 @@ class LinuxExecutor(DeviceExecutor):
             return CompensationOutcome("COMPENSATION_UNVERIFIED", exc.code)
         return CompensationOutcome("COMPENSATED", detail={"action": "INVERSE_APPLIED", "commands": 1})
 
-    # -- nftables NAT: one dedicated table, created and deleted as a whole -------------------------------------------
+    # nftables NAT: one dedicated table, created and deleted as a whole
     def _nft(self) -> str:
         return self._nft_reader(self._device["container"], self._timeout)
 
@@ -620,7 +620,7 @@ class LinuxExecutor(DeviceExecutor):
             return CompensationOutcome("COMPENSATION_UNVERIFIED", exc.code)
         return CompensationOutcome("COMPENSATED", detail={"action": "INVERSE_APPLIED", "commands": 1})
 
-    # -- nftables ACLs: one dedicated table; a list chain per ACL, jumps per attachment ---------------------------------
+    # nftables ACLs: one dedicated table; a list chain per ACL, jumps per attachment
     def _assess_acl(self, spec: ConfigletSpec) -> Assessment:
         request = acl_request(spec)
         if request is None:

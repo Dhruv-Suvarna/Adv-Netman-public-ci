@@ -61,7 +61,7 @@ class LiveError(Exception):
         self.code = code if code in LIVE_ERRORS else "COMMAND_FAILED"
 
 
-# --- platform capability (independent of configuration support) --------------------------------------------------
+# platform capability (independent of configuration support)
 HEALTH_CAPABILITIES = MappingProxyType({
     "ceos": {"status": Capability.SUPPORTED, "transport": "netmiko-ssh",
              "evidence": "Phase-7 nsot_live pattern; master.py verify_eos() show commands; live-verified on the approved baseline.",
@@ -90,7 +90,7 @@ def get_capability(platform: str) -> dict:
     return dict(found)
 
 
-# --- the fixed command allowlists (the ONLY commands this module can send) ---------------------------------------
+# the fixed command allowlists (the ONLY commands this module can send)
 CEOS_COMMANDS = MappingProxyType({
     "interfaces": "show interfaces | json",
     "ip_interfaces": "show ip interface | json",
@@ -174,7 +174,7 @@ def _assert_read_only() -> None:
 _assert_read_only()
 
 
-# --- normalization helpers ---------------------------------------------------------------------------------------
+# normalization helpers
 def norm_cidr(text) -> str | None:
     """Canonical interface-style CIDR (host bits kept); None for anything that is not an address."""
     try:
@@ -198,7 +198,7 @@ def norm_ip(text) -> str | None:
         return None
 
 
-# --- IP connectivity (ping): the ONLY health command family that takes a parameter ---------------------------------
+# IP connectivity (ping): the ONLY health command family that takes a parameter
 # ``validate_ping_destination`` is the sole gate a destination must pass before it reaches a session/argv: a strict
 # ``ipaddress.ip_address`` parse (never a hostname, never free browser text) makes injection structurally impossible
 # regardless of transport (Netmiko command string or ``docker exec`` argv list). Callers (``connectivity.py``) never
@@ -275,7 +275,7 @@ def _json(text: str, *, tolerate_absent: bool = False):
         raise LiveError("PARSE_ERROR") from exc
 
 
-# --- cEOS parsers ------------------------------------------------------------------------------------------------
+# cEOS parsers
 def parse_eos_interfaces(text: str) -> dict:
     """{name: {"admin": UP|DOWN, "oper": UP|DOWN}} from ``show interfaces | json`` (disabled == administratively down)."""
     rows = (_json(text).get("interfaces")) or {}
@@ -450,7 +450,7 @@ def parse_eos_config(text: str) -> dict:
             "dhcp_relays": sorted(relays, key=lambda r: (r["interface"], r["destination"]))}
 
 
-# --- Linux / FRR parsers -----------------------------------------------------------------------------------------
+# Linux / FRR parsers
 _XE_IFACE = re.compile(r"^(\S+) is (administratively down|up|down|deleted),? line protocol is (up|down)", re.I)
 _XE_V4 = re.compile(r"^\s+(?:Internet address is|Secondary address) (\d+\.\d+\.\d+\.\d+/\d+)")
 _XE_V6 = re.compile(r"^\s+([0-9A-Fa-f:]+), subnet is [0-9A-Fa-f:]+/(\d+)")
@@ -811,7 +811,7 @@ def _nft_static_mappings(text: str) -> list:
     return sorted(rows, key=lambda r: (r["table"], r["oif"], r["inside"]))
 
 
-# --- sessions ----------------------------------------------------------------------------------------------------
+# sessions
 class EosSession:
     """One Netmiko session, privileged EXEC only, ``show`` commands only (see module docstring)."""
 
@@ -1054,7 +1054,7 @@ def default_session_factory(device: dict):
     return SESSION_FACTORIES[platform]
 
 
-# --- read a device -----------------------------------------------------------------------------------------------
+# read a device
 def _group(source_fn, *, now: datetime) -> FactGroup:
     try:
         return FactGroup(data=source_fn(), source=SOURCE, observed_at=now, complete=True)
@@ -1195,7 +1195,7 @@ def _routing_config_frr(text, addr_json):
     return frr(text, addr_json)
 
 
-# --- DHCP service state: REUSES netbox/scripts/verify_dhcp_servers.py (no second implementation) ------------------
+# DHCP service state: REUSES netbox/scripts/verify_dhcp_servers.py (no second implementation)
 def dhcp_service_state() -> dict:
     """{"nmas": {...}|None, "r2": {...}|None, "error": ""} -- the verifier's own read-only ``nmas_status``/``r2_status``."""
     import sys

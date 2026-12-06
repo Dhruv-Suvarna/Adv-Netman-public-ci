@@ -59,7 +59,7 @@ class Event:
                 "outcome": self.outcome, "data": self.data}
 
 
-# --- connectivity -------------------------------------------------------------------------------------------------------
+# connectivity
 @dataclass(frozen=True)
 class ProbeSpec:
     """One required row of the matrix: ``source`` must reach ``destination`` over ``family``."""
@@ -111,7 +111,7 @@ class ProbeRow:
     last_change: datetime | None = None
 
 
-# --- services / telemetry -------------------------------------------------------------------------------------------------
+# services / telemetry
 @dataclass(frozen=True)
 class Check:
     name: str                      # "systemd", "http", "container", "socket", "timer"
@@ -154,7 +154,7 @@ class FreshnessRow:
         return row
 
 
-# --- interface counters ---------------------------------------------------------------------------------------------------
+# interface counters
 COUNTER_FIELDS = ("rx_bytes", "tx_bytes", "rx_packets", "tx_packets", "rx_errors", "tx_errors", "rx_drops", "tx_drops")
 RATE_FIELDS = ("rx_bps", "tx_bps", "rx_pps", "tx_pps")
 

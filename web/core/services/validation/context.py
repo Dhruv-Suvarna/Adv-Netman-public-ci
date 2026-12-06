@@ -134,7 +134,7 @@ class ProjectModel:
         self.auto_addresses: list[dict] = []
         self._parse_addresses()
 
-    # -- construction -----------------------------------------------------
+    # construction
     def _parse_addresses(self) -> None:
         for name in sorted(self.devices):
             device = self.devices[name]
@@ -163,7 +163,7 @@ class ProjectModel:
                         source="MANUAL", role=str(address.get("role") or ""),
                     ))
 
-    # -- queries ----------------------------------------------------------
+    # queries
     def add_derived(self, record: AddressRecord) -> None:
         self.addresses.append(record)
 
@@ -200,7 +200,7 @@ class ValidationContext:
     graph: dict = field(default_factory=dict)
     cache: dict = field(default_factory=dict)
 
-    # -- output -----------------------------------------------------------
+    # output
     def add(self, code: str, message: str, **kwargs) -> Finding:
         finding = Finding(code=code, message=message, **kwargs)
         self.findings.append(finding)
@@ -211,7 +211,7 @@ class ValidationContext:
         self.derived.append(fact)
         return fact
 
-    # -- source views -----------------------------------------------------
+    # source views
     @property
     def netbox(self):
         result = self.sources.netbox

@@ -101,7 +101,7 @@ class NetboxReader:
                          self._list("/api/ipam/prefixes/"), self._list("/api/ipam/vlans/"))
 
 
-# --- normalisation (pure) ---------------------------------------------------------------------------------------------------------
+# normalisation (pure)
 def _label(value) -> str:
     if isinstance(value, dict):
         return str(value.get("display") or value.get("name") or value.get("label") or value.get("value") or "")

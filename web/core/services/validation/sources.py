@@ -98,7 +98,7 @@ class SourceBundle:
         }
 
 
-# --- NetBox ---------------------------------------------------------------
+# NetBox
 
 def collect_netbox() -> SourceResult:
     try:
@@ -111,7 +111,7 @@ def collect_netbox() -> SourceResult:
     return SourceResult(name=NETBOX, status="available", data=data, fingerprint=sha256_of(data))
 
 
-# --- topology -------------------------------------------------------------
+# topology
 
 def _interface_name(kind: str, interface: str) -> str:
     """Topology `ethN` -> the cEOS `EthernetN` intent name (mirrors
@@ -165,7 +165,7 @@ def collect_topology() -> SourceResult:
     return SourceResult(name=TOPOLOGY, status="available", data=data, fingerprint=sha256_of(data))
 
 
-# --- inventory ------------------------------------------------------------
+# inventory
 
 _MANAGEMENT_KEYS = (
     "nmas_ipv4", "nmas_ipv6", "primary_dhcp_ipv4", "primary_dhcp_ipv6",
@@ -200,7 +200,7 @@ def collect_inventory() -> SourceResult:
     return SourceResult(name=INVENTORY, status="available", data=data, fingerprint=sha256_of(data))
 
 
-# --- capability registry (the same registries the renderer uses) -----------
+# capability registry (the same registries the renderer uses)
 
 def collect_capability() -> SourceResult:
     data = {

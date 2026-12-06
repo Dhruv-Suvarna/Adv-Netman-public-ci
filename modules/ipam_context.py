@@ -70,9 +70,7 @@ SHADOW_RUNTIME_DIR = BASE / "netbox" / "runtime" / "shadow"
 MANAGED_DEVICES = ("R1", "R2", "R3", "R4", "S1", "S2", "S3", "S4", "mgmt_swt")
 ADMITTED_DEVICE_TAG = "nmas-provisioning"   # == web/core/services/provisioning/ipam.PROVISIONING_TAG
 
-# ---------------------------------------------------------------------------
 # Step 13: NetBox validation gate.
-# ---------------------------------------------------------------------------
 
 
 def validate_netbox_ready(client=None) -> dict:
@@ -123,9 +121,7 @@ def validate_netbox_ready(client=None) -> dict:
             "status": "ready"}
 
 
-# ---------------------------------------------------------------------------
 # Normalized provisioning context (Step 4).
-# ---------------------------------------------------------------------------
 
 
 def build_device_context(device: str, client=None) -> dict:
@@ -166,11 +162,9 @@ def _device_interface_names(device: str, client=None) -> list[str]:
     return nb.get_device_interface_names(device, client)
 
 
-# ---------------------------------------------------------------------------
 # Legacy extraction: current configuration intent, read directly from the
 # unmodified templates. See module docstring for why this is a valid
 # stand-in for "the legacy render" without templating the files.
-# ---------------------------------------------------------------------------
 
 _IFACE_RE = re.compile(r"^interface\s+(\S+)")
 _IPV4_RE = re.compile(r"^ip address (\d+\.\d+\.\d+\.\d+/\d+)")
@@ -260,12 +254,10 @@ def extract_legacy_facts(device: str) -> DeviceFacts:
     return facts
 
 
-# ---------------------------------------------------------------------------
 # NetBox-derived facts, built in the SAME shape as extract_legacy_facts --
 # using the interface/relationship NAMES the legacy template already
 # defines (never a second hard-coded address table), with every VALUE
 # resolved live from NetBox (Step 5).
-# ---------------------------------------------------------------------------
 
 
 def build_netbox_facts(device: str, client=None) -> DeviceFacts:
@@ -310,18 +302,11 @@ def build_netbox_facts(device: str, client=None) -> DeviceFacts:
             "ipv6": (nb.get_shared_gateway(vid, 6, client) or {}).get("address"),
         }
 
-    # nat_sources / referenced_prefixes: validated against the universe of
-    # every prefix NetBox actually knows about (Phase 2's full model),
-    # rather than re-deriving "which prefixes SHOULD be referenced" --
-    # that is unchanged routing/NAT policy, not an IPAM value. This still
-    # catches any wrong ADDRESS/mask, which is what Step 10 asks to prove.
-    #
-    # Membership is checked against the CANONICAL network form (e.g. EOS's
-    # `network 192.168.110.1/31` RIP statement is valid syntax identifying
-    # the same /31 as the canonical "192.168.110.0/31" -- host-address-based
-    # network statements are normalized here so that is recognized as a
-    # match, not reported as a spurious difference); the ORIGINAL string is
-    # kept in the result so it still compares equal to `legacy`'s own value.
+    # nat_sources / referenced_prefixes are validated against every prefix NetBox
+    # knows, which catches a wrong address or mask without re-deriving routing/NAT
+    # policy. Membership uses the canonical network form, so a host-address
+    # statement such as EOS `network 192.168.110.1/31` matches 192.168.110.0/31;
+    # the original string is kept so it still equals `legacy`'s value.
     universe = _prefix_universe(client)
     facts.nat_sources = {p for p in legacy.nat_sources if _canonical_network(p) in universe}
     facts.referenced_prefixes = {p for p in legacy.referenced_prefixes if _canonical_network(p) in universe}
@@ -346,9 +331,7 @@ def _prefix_universe(client=None) -> set[str]:
     return nb.list_all_prefix_cidrs(client)
 
 
-# ---------------------------------------------------------------------------
 # Equivalence checker (Step 10/11).
-# ---------------------------------------------------------------------------
 
 EXPECTED_MIGRATION_DIFFERENCE = "EXPECTED-MIGRATION-DIFFERENCE"
 BUG = "BUG"
@@ -432,12 +415,10 @@ def compare_facts(device: str, legacy: DeviceFacts, netbox_facts: DeviceFacts) -
     return result
 
 
-# ---------------------------------------------------------------------------
 # Shadow rendering (Step 8): produce a candidate config text with
 # NetBox-sourced values substituted for the current literals, written only
 # to a git-ignored runtime directory. Never touches templates/*.cfg.j2,
 # never connects to a device.
-# ---------------------------------------------------------------------------
 
 
 def render_candidate_config(device: str, client=None) -> str:
@@ -484,28 +465,17 @@ def write_candidate_config(device: str, client=None, out_dir: Path | None = None
     return out_path
 
 
-# ---------------------------------------------------------------------------
-# Phase 3B: deterministic dynamic-assignment reservation view + validation.
+# Deterministic dynamic-assignment reservation view + validation.
 #
-# "Dynamic assignment does NOT mean dynamic address SELECTION": every row
-# this section produces is read directly from NetBox's own already-
-# validated IP address objects (the same ones Phase 2 populated and Phase
-# 3A proved equivalent to the live templates) -- there is no separate
-# "reservation pool" or generated address anywhere in this module. A
-# reservation is therefore, by construction, never able to disagree with
-# NetBox's own mapped address (Step 12): it IS that address.
+# Dynamic assignment never means dynamic address selection: every row is read
+# from NetBox's own validated IP address objects, so a reservation cannot
+# disagree with NetBox's mapped address.
 #
-# Phase 3B.3 correction: which rows actually become reservation TARGETS is
-# entirely driven by each interface's `ipv4_mode`/`ipv6_mode` (read live
-# from NetBox's assignment-mode policy, never hard-coded here) -- a row
-# whose mode is `static` (Vlan200, per the corrected management-VLAN
-# architecture; see docs/NETBOX_IPAM.md "Phase 3B.3") produces zero
-# READY/BLOCKED/FAIL entries in `validate_reservations()`'s readiness list
-# and is never evaluated for MAC/DUID/IAID readiness. Nothing below
-# mentions "Vlan200" by name for this purpose -- the exclusion is a
-# structural consequence of its mode, so it holds automatically for any
-# interface whose policy is/becomes static.
-# ---------------------------------------------------------------------------
+# Reservation targets are selected only by each interface's ipv4_mode /
+# ipv6_mode read from NetBox. A `static` row (such as Vlan200, see
+# docs/NETBOX_IPAM.md "Phase 3B.3") produces no READY/BLOCKED/FAIL entry in
+# validate_reservations() and is never checked for MAC/DUID/IAID readiness.
+# No interface is excluded by name.
 
 
 def get_address_reservations(client=None) -> list[dict]:
@@ -676,7 +646,7 @@ def validate_reservations(rows: list[dict], *, dhcp_ranges: list[dict] | None = 
                     expected_version = 4 if family_key == "ipv4" else 6
                     if parsed.version != expected_version:
                         _add_issue(issues, f"invalid-{family_key}", f"{_row_label(row)}: {family_key} field contains an IPv{parsed.version} address", [row], family=expected_version)
-        # Phase 3B.1: mere EXISTENCE of a MAC/DUID is never sufficient --
+        # Mere EXISTENCE of a MAC/DUID is never sufficient --
         # only an explicit nb.IDENTITY_AUTHORITATIVE status means the value
         # is the deliberate, durable plan rather than a passing
         # observation (Step 12). IAID is deliberately NOT gated on here:
@@ -816,8 +786,7 @@ def validate_reservations(rows: list[dict], *, dhcp_ranges: list[dict] | None = 
     return ReservationReport(rows=rows, issues=issues, readiness=readiness)
 
 
-# ---------------------------------------------------------------------------
-# Phase 3C: R2 secondary DHCP server -- normalized pool context.
+# R2 secondary DHCP server -- normalized pool context.
 #
 # Every pool boundary (primary AND secondary, both address families) is
 # read live from NetBox's own ipam.IPRange objects via
@@ -828,10 +797,9 @@ def validate_reservations(rows: list[dict], *, dhcp_ranges: list[dict] | None = 
 # never duplicated. CLIENT_VLANS is the one small, explicit, reviewable
 # fact this module already assumes elsewhere (see MANAGED_DEVICES above
 # for the same pattern) -- the frozen VLAN10/20/30 client-VLAN topology
-# per LAB_REQUIREMENTS.md/AGENTS.md, not re-derived from a NetBox "client"
+# per LAB_REQUIREMENTS.md/CONTRIBUTING.md, not re-derived from a NetBox "client"
 # IPAM Role query (that role is shared with prefixes that are not pool
 # subjects at all).
-# ---------------------------------------------------------------------------
 
 CLIENT_VLANS = (10, 20, 30)
 
@@ -975,8 +943,7 @@ def validate_dhcp_pool_safety(pools: list[DhcpPool], *, infrastructure_addresses
     return problems
 
 
-# ---------------------------------------------------------------------------
-# Phase 3D: R2 DHCP integration into the real push path.
+# R2 DHCP integration into the real push path.
 #
 # Everything below is the fail-closed gate `master.py`'s push_eos() and
 # netbox/scripts/render_r2_dhcp.py both call before rendering/pushing R2 --
@@ -985,7 +952,6 @@ def validate_dhcp_pool_safety(pools: list[DhcpPool], *, infrastructure_addresses
 # or any safety-check failure here RAISES (NetboxError/NetboxModelError);
 # nothing in this module ever catches one of these to silently fall back
 # to rendering R2 without its DHCP section.
-# ---------------------------------------------------------------------------
 
 #: S1/S2's own client-VLAN SVI addresses (Step 4's "S1/S2 infrastructure
 #: SVI addresses" protection) -- read live from NetBox rather than
@@ -1074,8 +1040,7 @@ def dhcp_render_delta(base_commands: list[str], integrated_commands: list[str]) 
     }
 
 
-# ---------------------------------------------------------------------------
-# Phase 3G: NMAS primary DHCP pool cutover to NetBox.
+# NMAS primary DHCP pool cutover to NetBox.
 #
 # Mirrors the R2/secondary functions above exactly (Step 15's "one shared
 # safety model" -- both call the SAME get_dhcp_pool_context()/
@@ -1083,7 +1048,6 @@ def dhcp_render_delta(base_commands: list[str], integrated_commands: list[str]) 
 # second, inconsistent implementation). The only NMAS-specific piece is
 # the ISC-dhcpd-shaped output (dotted-decimal netmask, not CIDR) the
 # dhcp/dhcpd.conf.j2/dhcpd6.conf.j2 templates need.
-# ---------------------------------------------------------------------------
 
 #: The exact (vlan, family) pairs NMAS's documented primary design covers
 #: -- identical set to R2_EXPECTED_POOLS by design (every VLAN/family that

@@ -121,7 +121,7 @@ def _record_state(record, state, **fields):
     return commissioning._save(models.CommissioningRecord.objects.get(pk=record.pk), state=state, **fields)
 
 
-# ------------------------------------------------------------------------------------------------------------- expectations
+# expectations
 def validate_expectations(raw: dict) -> tuple[dict, list[dict]]:
     """-> (normalized expectations, problems).  OSPF needs at least one expected neighbor router id; RIP has none (route-based);
     OSPFV3 (IPv6-only routing) needs at least one expected OSPFv3 neighbor router id and an expected IPv6 route; OSPFv3 neighbors
@@ -268,7 +268,7 @@ def _poller(policy, expectations, *, traffic, admission, sleep, settle):
     return verify
 
 
-# ------------------------------------------------------------------------------------------------------------- evidence
+# evidence
 def evidence(record, policy, expectations: dict) -> dict:
     change = policy.release_change
     built = iso_transaction.latest_plan(change) if change is not None else None
@@ -315,7 +315,7 @@ def current_problems(admission) -> list[dict]:
     return problems
 
 
-# ------------------------------------------------------------------------------------------------------------- workflow
+# workflow
 def plan(record, *, actor: str, expectations: dict, access=None) -> AdmissionResult:
     action = "ADM_PLAN"
     problems = plan_problems(record)

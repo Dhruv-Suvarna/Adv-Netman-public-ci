@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     config = ConsoleConfig.from_env()
     evidence: dict = {"started_at": m.iso(m.utcnow()), "config": {k: v for k, v in config.public_dict().items() if k.endswith("_interval")}}
 
-    # ---- session 1: everything, cancel, save -------------------------------------------------------------------------------
+    # session 1: everything, cancel, save
     runtime = ConsoleRuntime(config)
     app = ConsoleApp(runtime)
     app.start()
@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
                               "kinds": dict(sorted(collections.Counter(record["kind"] for record in records).items())),
                               "collectors_in_log": sorted({record["collector"] for record in records})}
 
-    # ---- session 2: Don't Save -------------------------------------------------------------------------------------------------
+    # session 2: Don't Save
     runtime2 = ConsoleRuntime(config)
     app2 = ConsoleApp(runtime2)
     app2.start()

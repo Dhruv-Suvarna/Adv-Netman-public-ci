@@ -24,13 +24,13 @@ def _m(kind: str, reason: str) -> Manual:
 
 
 COVERAGE: dict[str, str | Manual] = {
-    # ---- scripted ---------------------------------------------------------------------------------------------------------
+    # scripted
     "F-admin-state": _IFACE_ADMIN_ENABLE.id,
     "F-mtu": _IFACE_MTU_DEFAULT.id,
-    # ---- expected behaviour ---------------------------------------------------------------------------------------------------
+    # expected behaviour
     "F-planned": _m(EXPECTED, "planned administrative/maintenance transitions: observe until the work ends; never revert it"),
     "F-maintenance": _m(EXPECTED, "intentional maintenance or drain explains the disruption"),
-    # ---- symptoms (fix the cause the runbook identifies) ---------------------------------------------------------------------
+    # symptoms (fix the cause the runbook identifies)
     "F-flow-loss": _m(SYMPTOM, "measured flow loss is the impact; remediate the causal finding"),
     "F-svc-impact": _m(SYMPTOM, "failing service handshake is the impact; remediate the causal finding"),
     "F-trace-break": _m(SYMPTOM, "where the path breaks localises the fault; the cause is a separate finding"),
@@ -39,7 +39,7 @@ COVERAGE: dict[str, str | Manual] = {
     "F-storm": _m(SYMPTOM, "MAC flapping / broadcast storm is the loop symptom; F-loop / F-bpdu-filter carry the cause"),
     "F-reject": _m(SYMPTOM, "the device's rejection reason points at the parameter finding that must be fixed"),
     "F-tcn": _m(SYMPTOM, "topology-change storm follows a flapping edge port or link; fix that cause"),
-    # ---- physical ---------------------------------------------------------------------------------------------------------------
+    # physical
     "F-phy": _m(PHYSICAL, "optics/PHY degradation needs physical inspection or replacement"),
     "F-optics": _m(PHYSICAL, "replace or clean the transceiver/cable (field work)"),
     "F-medium": _m(PHYSICAL, "swap optic/cable one end at a time (field work)"),
@@ -55,7 +55,7 @@ COVERAGE: dict[str, str | Manual] = {
     "F-direction": _m(PHYSICAL, "one-directional fault in a transmit path: optic/fibre strand"),
     "F-bidir": _m(PHYSICAL, "two-directional errors: shared medium fault"),
     "F-platform-alarm": _m(PHYSICAL, "platform/driver/power/thermal alarm needs hardware or vendor action"),
-    # ---- outside NMAS-managed network devices ------------------------------------------------------------------------------------
+    # outside NMAS-managed network devices
     "F-src-nic": _m(EXTERNAL, "end-host NIC state is outside NMAS-managed devices"),
     "F-addr": _m(EXTERNAL, "host addressing/VRF is end-host configuration"),
     "F-dhcp": _m(EXTERNAL, "DHCP/RA service fault: the provisioning server is managed outside the network change engine"),
@@ -76,7 +76,7 @@ COVERAGE: dict[str, str | Manual] = {
     "F-dnssec": _m(EXTERNAL, "DNSSEC signing/trust anchors are DNS infrastructure"),
     "F-time": _m(EXTERNAL, "time synchronisation (NTP) on the affected system"),
     "F-dns-change": _m(EXTERNAL, "unapproved DNS change: revert or approve through DNS change control"),
-    # ---- human judgement ---------------------------------------------------------------------------------------------------------
+    # human judgement
     "F-unapproved-change": _m(JUDGEMENT, "decide whether to revert or approve the unrecorded change; reverting blindly may undo intended work"),
     "F-flap": _m(JUDGEMENT, "a flapping link has a physical, peer or software cause: never bounce or shut it automatically"),
     "F-onesided": _m(JUDGEMENT, "local port/optic or local software: discriminate before acting"),
@@ -102,7 +102,7 @@ COVERAGE: dict[str, str | Manual] = {
     "F-transport": _m(JUDGEMENT, "BGP transport blocked: a filter or route finding carries the cause"),
     "F-ptb-lost": _m(JUDGEMENT, "too-big messages are generated but lost: locate the dropping hop"),
     "F-errors": _m(JUDGEMENT, "errors point at the medium, discards at congestion: RB07/RB01 discriminate; clearing counters is never a fix"),
-    # ---- correctable toward intent, script not written yet (library extension required) ----------------------------------------
+    # correctable toward intent, script not written yet (library extension required)
     "F-errdisable": _m(NOT_SCRIPTED, "correct the port-protection setting that toggles the port, toward intent"),
     "F-vlan": _m(NOT_SCRIPTED, "restore VLAN membership/port mode from intent"),
     "F-acl-deny": _m(NOT_SCRIPTED, "restore the ACL entry from intent so the production flow is permitted"),

@@ -49,7 +49,7 @@ def exempt(change) -> str:
     return f"routing transition {kind}: validated and executed by its own workflow" if kind else ""
 
 
-# ------------------------------------------------------------------------------------------------------------------- bundle
+# bundle
 def _scope_facts(change, input_hash: str) -> dict:
     run = change.network_config_validation_runs.filter(input_hash=input_hash).order_by("-created_at", "-id").first()
     for check in (run.checks if run is not None else None) or []:
@@ -104,7 +104,7 @@ def build_bundle(change, run, correlation_id) -> dict:
     }
 
 
-# ------------------------------------------------------------------------------------------------------------------ dispatch
+# dispatch
 def _audit(row, summary: str) -> None:
     models.AuditEvent.objects.create(
         event_type=models.AuditEventType.VALIDATION_RECORDED, change=row.change, object_type="ConfigurationValidationRun", object_id=str(row.correlation_id),
@@ -158,7 +158,7 @@ def on_validation(run, *, actor: str = ""):
     return dispatch(run, actor=actor)
 
 
-# ------------------------------------------------------------------------------------------------------------------- status
+# status
 def latest(change, *, demonstration: bool = False):
     return change.configuration_validation_runs.filter(demonstration=demonstration).order_by("-created_at", "-id").first()
 
@@ -278,7 +278,7 @@ def reconcile(change, *, now=None) -> list:
     return [refresh(row, now=now, runs=runs) for row in rows]
 
 
-# --------------------------------------------------------------------------------------------------------------------- gate
+# gate
 REASONS = {
     S.NOT_TRIGGERED: "Configuration Validation was not sent to GitHub Actions for this candidate.",
     S.QUEUED: "Configuration Validation is queued in GitHub Actions; its result is required first.",

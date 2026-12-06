@@ -53,7 +53,7 @@ class TempRepoCase(SimpleTestCase):
         return service.plan_change_effect(service.Tier3Request(repo=self.repo.path, base=self.base, head=self.head))
 
 
-# ------------------------------------------------------------------------------------------------------------------- Tier-3
+# Tier-3
 class Tier3EngineTests(TempRepoCase):
     def test_catalog_command_for_builds_the_traced_django_suite(self):
         command = catalog.command_for("django.tests", python="py", params={"labels": ["core.tests.test_x"], "governance": True})
@@ -211,7 +211,7 @@ class RedactionRunnerTests(SimpleTestCase):
         self.assertTrue(change_set().empty)
 
 
-# ----------------------------------------------------------------------------------------------- configuration validation CI
+# configuration validation CI
 def _script():
     spec = importlib.util.spec_from_file_location("validate_configuration_change_tg", REPO_ROOT / "scripts" / "ci" / "validate_configuration_change.py")
     module = importlib.util.module_from_spec(spec)
@@ -238,7 +238,7 @@ class ValidationScriptTests(SimpleTestCase):
         self.assertIn("**FAIL**", out.getvalue())
 
 
-# --------------------------------------------------------------------------------------------------------- test governance
+# test governance
 class GovernanceHelperTests(SimpleTestCase):
     def report(self):
         sym = f"{SERVICE}::validate_port"

@@ -85,7 +85,7 @@ BLOCKERS = {
                             "Resolve or cancel the conflicting provisioning request first."),
     # NetBox
     "IPAM_UNAVAILABLE": ("NetBox could not be read.", "Restore NetBox access; nothing was changed."),
-    # V2 Phase 3 -- native ZTP / DHCP discovery / bootstrap delivery
+    # Native ZTP / DHCP discovery / bootstrap delivery
     "ZTP_ADAPTER_UNAVAILABLE": ("No native ZTP adapter is implemented for this platform.", "Onboard the device by an operator-controlled procedure."),
     "ZTP_NOT_SUPPORTED": ("The platform's native bootstrap cannot be used for this device.",
                           "Read the adapter's capability record: the native mechanism, version or runtime is missing."),
@@ -140,7 +140,7 @@ BLOCKERS = {
     "BOOTSTRAP_VERIFICATION_FAILED": ("The device's management state does not match the minimal bootstrap.",
                                       "Read the verification report; production services or a different configuration were found."),
     "PRODUCTION_ADMISSION_REFUSED": ("Production admission is not part of bootstrap.", "Isolation and commissioning belong to Phases 5 and 6."),
-    # V2 Phase 4 -- management paths (registry)
+    # Management paths (registry)
     "MGMT_PATH_NOT_FOUND": ("The management path does not exist.", "Open the device's management page and select a path."),
     "MGMT_PATH_TYPE_INVALID": ("The management path type is not recognised.", "Choose DIRECT_OOB, VLAN_ADJACENT_SWITCH or ROUTED_VRF."),
     "MGMT_PATH_DUPLICATE": ("An equivalent live management path already exists.", "Revoke the existing path before registering it again."),
@@ -181,7 +181,7 @@ BLOCKERS = {
                                "Full management-switch failure tolerance requires a second verified NMAS attachment in a different failure domain."),
     "NMAS_SHARED_FAILURE_DOMAIN": ("Every NMAS attachment shares one failure domain.",
                                    "Attachments to the same switch are not independent; attach NMAS to an independent switch."),
-    # V2 Phase 4 -- layered probe
+    # Layered probe
     "PROBE_TARGET_FORBIDDEN": ("The probe target is not a registered, approved management target.",
                                "Probes run only against approved management paths; arbitrary destinations are never probed."),
     "PROBE_RATE_LIMITED": ("The path was probed too recently.", "Wait for the minimum probe interval."),
@@ -200,9 +200,9 @@ BLOCKERS = {
     "L5_AUTH_FAILED": ("Layer 5: the machine credential was not accepted.", "Verify the service account and its key on the device."),
     "L6_SERVICE_UNAVAILABLE": ("Layer 6: the management service did not answer.", "The CLI / API service is not enabled for this path."),
     "L6_IDENTITY_MISMATCH": ("Layer 6: the device answering is not the expected device.", "The hostname / serial differ from the managed identity."),
-    # V2 Phase 4 -- selector
+    # Selector
     "MGMT_NO_USABLE_PATH": ("No usable management path: management is unreachable.", "Device writes are blocked until a path verifies."),
-    # V2 Phase 7 -- retirement
+    # Retirement
     "DEVICE_RETIRED": ("The device is decommissioned or withdrawn: NMAS no longer manages it.",
                        "Restore it through a governed restoration (or re-enroll it); its inventory address is never used."),
     "MGMT_EXECUTION_IN_FLIGHT": ("A device execution is in flight: the active path is not switched under it.",
@@ -211,7 +211,7 @@ BLOCKERS = {
     "MGMT_RECONCILIATION_REQUIRED": ("The device needs reconciliation before any write.",
                                      "A path changed while a write was in flight or the outcome is unknown; reconcile first."),
     "MGMT_STATE_CONFLICT": ("Another evaluation changed the management state concurrently.", "Nothing was switched; re-evaluate."),
-    # V2 Phase 4 -- bootstrap credential replacement / retirement
+    # Bootstrap credential replacement / retirement
     "BCRED_NOT_FOUND": ("The bootstrap credential transition does not exist.", "Open the device's management page."),
     "BCRED_NO_BOOTSTRAP": ("The device has no verified bootstrap (ZTP enrollment) credential.", "Only a device onboarded by native ZTP holds one."),
     "BCRED_OPEN_EXISTS": ("Another bootstrap credential transition is open for this device.", "Finish or cancel it first."),
@@ -232,7 +232,7 @@ BLOCKERS = {
     "BCRED_BOOTSTRAP_STILL_ACCEPTED": ("The bootstrap key is still accepted after revocation.", "Revocation is not proven; the transition is not complete."),
     "BCRED_RETIREMENT_FAILED": ("The bootstrap secret could not be retired from the protected provider.",
                                 "The device no longer accepts it; retry the retirement step."),
-    # V2 Phase 5 -- trusted upstream isolation
+    # Trusted upstream isolation
     "ISOLATION_NOT_FOUND": ("The isolation policy does not exist.", "Open the device's isolation page and select a policy."),
     "ISOLATION_EXISTS": ("A live isolation policy already covers this attachment or upstream port.", "Use the existing policy, or release it first."),
     "ISOLATION_STATE_INVALID": ("The isolation policy is not in a state this action applies to.", "Follow the documented order."),
@@ -283,7 +283,7 @@ BLOCKERS = {
     "ISOLATION_LEAK": ("Traffic that must be denied passed the enforcement point, or a routing adjacency / route leaked.",
                        "Isolation is not effective; the device stays blocked."),
     "ISOLATION_DEVICE_NOT_OBSERVED": ("The device was not observed on the enforced port.", "Wait for the upstream to learn the device, then verify again."),
-    # V2 Phase 6 -- commissioning and production admission
+    # Commissioning and production admission
     "COMMISSIONING_NOT_FOUND": ("The commissioning record does not exist.", "Open the device's commissioning page."),
     "COMMISSIONING_OPEN_EXISTS": ("The device already has an open commissioning.", "Continue or abort it first."),
     "COMMISSIONING_STATE_INVALID": ("The commissioning is not in a state this action applies to.", "Follow the documented order."),
@@ -308,7 +308,7 @@ BLOCKERS = {
     "ADMISSION_VERIFICATION_FAILED": ("Production connectivity was not verified after the release.", "Isolation was restored; read the verification."),
     "ADMISSION_RESTORE_UNPROVEN": ("Isolation could not be proven restored after a failed admission.",
                                    "The device is UNCERTAIN: reconcile the upstream before anything else; isolation is never removed automatically."),
-    # V2 Phase 7 -- governed decommissioning and restoration
+    # Governed decommissioning and restoration
     "DECOMMISSION_NOT_FOUND": ("The decommission record does not exist.", "Open the device's decommission page."),
     "DECOMMISSION_OPEN_EXISTS": ("A decommissioning is already open for this device.", "Finish, reconcile or cancel it first."),
     "DECOMMISSION_STATE_INVALID": ("The decommission record is not in a state this action applies to.", "Follow the documented order."),

@@ -88,7 +88,7 @@ def _refuse(*codes_) -> Result:
     return Result(False, list(codes_))
 
 
-# --- helpers ---------------------------------------------------------------------------------------------------------------------
+# helpers
 def _account(username: str, action) -> object | None:
     user = get_user_model().objects.filter(username=str(username or "").strip()).first()
     return user if policy.user_can(user, action) else None
@@ -135,7 +135,7 @@ def _scope_problem(name: str, document: dict | None) -> str:
     return ""
 
 
-# --- grant / revoke ----------------------------------------------------------------------------------------------------------------
+# grant / revoke
 def grant(*, devices, commands, ttl_seconds: int, approver: str, requested_by: str, ticket: str, reason: str = "",
           not_before: datetime | None = None, max_observations: int | None = None, now: datetime | None = None,
           document: dict | None = None, exception=None) -> Result:
@@ -220,7 +220,7 @@ def revoke(auth, *, actor: str, reason: str = "", now: datetime | None = None) -
     return Result(True, [], locked)
 
 
-# --- use ---------------------------------------------------------------------------------------------------------------------------
+# use
 def lookup(ref: str, *, require_digest: bool = False) -> Result:
     """Resolve an authorization reference.
 

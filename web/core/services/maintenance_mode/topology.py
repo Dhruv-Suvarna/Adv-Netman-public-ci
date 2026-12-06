@@ -105,7 +105,7 @@ def from_clab(document: dict, inventory: dict, devices: dict, *, service_host: s
     return Topology(tuple(links), hosts, Service(service_host, f"clab-{lab}-{service_host}", service_v4, service_v6, gateway), dict(devices), management)
 
 
-# ------------------------------------------------------------------------------------------------------------ reading evidence
+# reading evidence
 def _facts(evidence: dict, device: str, group: str):
     found = evidence.get(device)
     return found.facts(group) if found is not None else None
@@ -275,7 +275,7 @@ def _levels(start, hops) -> list[set]:
     return levels
 
 
-# ------------------------------------------------------------------------------------------------------------- relations
+# relations
 @dataclass(frozen=True)
 class Access:
     """A boundary router and the access side it serves, as the devices report it now."""

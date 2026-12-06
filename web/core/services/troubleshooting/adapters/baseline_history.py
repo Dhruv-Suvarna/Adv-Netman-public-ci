@@ -37,7 +37,7 @@ def _unavailable(source: str, reason: str, **extra) -> dict:
     return {"status": "unavailable", "source": source, "reason": reason, **extra}
 
 
-# ======================================================================================================== configuration snapshots
+# configuration snapshots
 def norm_lines(text: str) -> list[str]:
     """Whitespace-normalised, non-empty, non-comment lines (order preserved, duplicates removed)."""
     seen, out = set(), []
@@ -199,7 +199,7 @@ class ConfigSnapshotBaseline:
                 "golden_approved_change_id": g.get("approved_change_id", "")}
 
 
-# ======================================================================================================= telemetry history
+# telemetry history
 def flux_series_query(bucket: str, series: dict, *, start: str, stop: str | None = None, device_tag: str = "device") -> str:
     """Flux for one declared series.  Measurement/field are validated against the repository's gNMI stream catalog; device/ranges are strict-regex."""
     from .monitoring import load_gnmi_stream_catalog

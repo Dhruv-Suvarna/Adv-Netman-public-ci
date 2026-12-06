@@ -129,7 +129,7 @@ def build_report(*, inventory, modules, cells, evidence, coverage_files: dict | 
     by_id = {a["id"]: a for a in artifacts_out}
     current_py = [a for a in artifacts_out if a["type"] == ArtifactType.PYTHON and a["scope"] == Scope.CURRENT and a["coverage"]]
 
-    # -- generic groups -------------------------------------------------------------------------
+    # generic groups
     groups = []
     for group in [*policy.generic_groups]:
         members = [a for a in artifacts_out if a["group"] == group.id and a["scope"] == Scope.CURRENT]
@@ -148,7 +148,7 @@ def build_report(*, inventory, modules, cells, evidence, coverage_files: dict | 
             "artifact_ids": [a["id"] for a in members],
         })
 
-    # -- platform x feature cells ---------------------------------------------------------------
+    # platform x feature cells
     cell_cases: dict[str, list[dict]] = defaultdict(list)
     for item in cases:
         if item["kind"] == "CELL":
@@ -176,7 +176,7 @@ def build_report(*, inventory, modules, cells, evidence, coverage_files: dict | 
             "reasons": list(cell.reasons)[:6],
         })
 
-    # -- summary --------------------------------------------------------------------------------
+    # summary
     unit_cases = [c for c in cases if c["kind"] in UNIT_KINDS]
     outcomes = Counter(t["outcome"] for t in tests)
     current_artifacts = [a for a in artifacts_out if a["scope"] == Scope.CURRENT]

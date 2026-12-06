@@ -36,12 +36,12 @@ def commit(change, intent, revision, path, value):
     )
 
 
-# --- interfaces -------------------------------------------------------------------------------
+# interfaces
 def add_interface(revision, *, kind="ROUTED_PHYSICAL", name="Ethernet1"):
     return interface_intent_service.add_interface(revision=revision, kind=kind, name=name)
 
 
-# --- routing ----------------------------------------------------------------------------------
+# routing
 def add_static_route(revision, *, family="IPV4"):
     return routing_intent_service.add_static_route(revision=revision, family=family)
 
@@ -66,7 +66,7 @@ def add_bgp_network(revision, *, instance_id, family, cidr):
     return routing_intent_service.add_bgp_network(revision=revision, instance_id=instance_id, family=family, cidr=cidr)
 
 
-# --- services / security / policy -------------------------------------------------------------
+# services / security / policy
 def add_fhrp(revision, interface_id, *, family="IPV4"):
     return service_policy_intent_service.add_fhrp_instance(
         revision=revision, protocol="VARP", interface_id=interface_id, address_family=family

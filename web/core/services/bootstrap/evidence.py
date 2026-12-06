@@ -87,7 +87,7 @@ def classify_bootstrap(result) -> str:
     return base
 
 
-# --- baseline-relative requirements ---------------------------------------------------------------------------------------------
+# baseline-relative requirements
 def _req(device: str, kind: str, label: str, expected: dict, serial: int) -> Requirement:
     return Requirement(cfg_id=f"{BASELINE_ID_PREFIX}{device}-{serial:03d}", device=device, kind=kind, label=label, object_type="baseline", object_id=label,
                        expected=expected, check_types=expand(kind, expected))

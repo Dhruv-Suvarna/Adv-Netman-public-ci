@@ -68,7 +68,7 @@ class TemplateSchemaError(ValueError):
         super().__init__("; ".join(self.problems))
 
 
-# --- ParsedConfig <-> intent -------------------------------------------------------------------------------------------
+# ParsedConfig <-> intent
 def _prune(value):
     """Drop empty optional values so the YAML shows intent, not the dataclass defaults."""
     if isinstance(value, dict):
@@ -121,7 +121,7 @@ def to_parsed(intent: dict) -> ParsedConfig:
     )
 
 
-# --- parameters --------------------------------------------------------------------------------------------------------
+# parameters
 def _ip(kind, version=None):
     def check(value):
         parsed = kind(str(value))
@@ -256,7 +256,7 @@ def resolve_parameters(parameters: dict, supplied: dict | None, *, needed=None) 
     return values, problems
 
 
-# --- placeholders ------------------------------------------------------------------------------------------------------
+# placeholders
 def _walk_strings(value, path=""):
     if isinstance(value, dict):
         for key, child in value.items():
@@ -318,7 +318,7 @@ def resolve(intent: dict, parameters: dict, supplied: dict | None) -> tuple[dict
     return _substitute(enabled, values), values, []
 
 
-# --- structure ---------------------------------------------------------------------------------------------------------
+# structure
 def validate_intent(intent, parameters) -> list[str]:
     """Structural / placeholder integrity of a template intent.  Pure; no database, no device."""
     problems: list[str] = []

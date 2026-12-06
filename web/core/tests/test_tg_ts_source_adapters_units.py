@@ -24,7 +24,7 @@ NOW = datetime(2026, 11, 27, 6, 0, tzinfo=timezone.utc)
 DNS_TARGET = {"client": "h1", "name": "www.lab", "zone": "lab", "resolvers": ["10.0.0.53"], "authoritative": ["ns1"]}
 
 
-# ============================================================================================================ DNS
+# DNS
 class DnsTests(SimpleTestCase):
     def test_allowed_servers_of_a_target_without_servers_is_empty(self):
         with self.subTest("a target without servers has none"):
@@ -51,7 +51,7 @@ class DnsTests(SimpleTestCase):
         self.assertEqual(dns.ttl_recovery({"ttl": True}, NOW, NOW)["state"], "NO_TTL")
 
 
-# ======================================================================================================= physical
+# physical
 LINKS = phy.PhysicalContext(links=({"a": "R1", "a_if": "Ethernet1", "b": "R2", "b_if": "Ethernet3"},))
 PHY_TARGET = {"device": "R1", "interface": "Ethernet1"}
 
@@ -79,7 +79,7 @@ class PhysicalTests(SimpleTestCase):
         self.assertTrue(phy.gap_reason(True, True).startswith("UNKNOWN"))
 
 
-# ============================================================================================================ QoS
+# QoS
 class QosTests(SimpleTestCase):
     def test_qos_request_returns_the_stated_production_tuple(self):
         self.assertEqual(qos.qos_request({"vrf": "blue", "protocol": "tcp", "port": 443, "dscp": None}),
@@ -99,7 +99,7 @@ class QosTests(SimpleTestCase):
                 self.assertIs(qos.classify(cls, flow)[0], expected)
 
 
-# =================================================================================================== contract bridge
+# contract bridge
 MISSING = {"source_type": "CLI", "device": "R1", "recorded_at": "2026-11-27T06:00:00Z", "reason": "TIMEOUT"}
 
 
@@ -129,7 +129,7 @@ class CapabilityAndProviderTests(TestCase):
         self.assertEqual(policy.topology_id, str(health_inventory.load_inventory()["lab_name"]).strip())
 
 
-# ======================================================================================================== L2 / ACL / STP
+# L2 / ACL / STP
 class L2AclStpTests(TestCase):
     def setUp(self):
         self.case = open_case(key="tg-src-adapters")
@@ -182,7 +182,7 @@ class L2AclStpTests(TestCase):
         self.assertIsNone(context.history.previous("r1", "10"))
 
 
-# ===================================================================================================== monitoring
+# monitoring
 class MonitoringTests(SimpleTestCase):
     def test_catalog_loaders_refuse_a_missing_file(self):
         for label, loader in (("the gNMI catalog", mon.load_gnmi_stream_catalog), ("the SNMP OID map", mon.load_snmp_oids)):

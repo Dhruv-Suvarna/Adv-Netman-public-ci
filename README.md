@@ -28,6 +28,13 @@ This package splits the lab into a small master Python script plus per-device EO
 - `srlceos01.clab.yml` — topology.
 - `requirements.txt` — Python dependencies.
 
+## Further documentation
+
+- `CONTRIBUTING.md` — frozen baseline, safety rules and Git workflow.
+- `LAB_REQUIREMENTS.md`, `IMPLEMENTATION_PLAN.md`, `GAP_ANALYSIS.md` — lab scope, plan and status.
+- `docs/AUTHORITATIVE_REPOSITORY.md` — repository history and integrity checks.
+- `docs/` — subsystem design, operation and validation records.
+
 ## Important initial-iteration toggles
 
 In `inventory.yml`:

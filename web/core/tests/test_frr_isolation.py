@@ -43,7 +43,7 @@ def spec(lines, *, object_type="isolation", origin="STRUCTURED", removal=None, c
                          lines=tuple(lines), expected={}, origin=origin, removal=removal)
 
 
-# ===================================================================================================================== renderer
+# renderer
 class RenderTests(SimpleTestCase):
     def test_render_table_never_accepts_a_device_source_port_22_outside_an_established_session(self):
         lines = [line.strip() for line in frr.render_table(TABLE, F.PORT, BOOT)]
@@ -98,7 +98,7 @@ class RenderTests(SimpleTestCase):
         self.assertEqual(ops[0]["platform"], frr.PLATFORM)
 
 
-# ===================================================================================================================== intent
+# intent
 class BuildTests(SimpleTestCase):
     def codes(self, upstream):
         return [p["code"] for p in build(upstream)[2]]
@@ -146,7 +146,7 @@ class BuildTests(SimpleTestCase):
         self.assertEqual(set(self.codes(upstream)), {"ISOLATION_PLATFORM_NOT_IMPLEMENTED"})
 
 
-# ===================================================================================================================== read-back
+# read-back
 class FindingTests(SimpleTestCase):
     def enforced(self):
         upstream = F.FakeFrrUpstream()
@@ -194,7 +194,7 @@ class FindingTests(SimpleTestCase):
         self.assertEqual(frr.neighbor_entry(rows, "10.254.30.11"), {})
 
 
-# ===================================================================================================================== executor
+# executor
 class ExecutorTests(SimpleTestCase):
     def setUp(self):
         self.upstream = F.FakeFrrUpstream()
@@ -258,7 +258,7 @@ class ExecutorTests(SimpleTestCase):
             FrrIsolationExecutor({"name": ""}).connect()
 
 
-# ===================================================================================================================== transport
+# transport
 INVENTORY = {"network_devices": {"R4": {"username": "nmas-svc", "ssh_key_ref": "runtime://device-credentials/r4-svc",
                                         "ssh_host_key": "SHA256:" + "A" * 43,
                                         "monitoring": {"platform": "linux", "address": "192.168.200.4", "source_interface": "Vlan200"}}}}
@@ -351,7 +351,7 @@ class TransportTests(SimpleTestCase):
             captured["policy"].missing_host_key(None, "192.168.200.4", paramiko.RSAKey.generate(1024))
 
 
-# ===================================================================================================================== service
+# service
 class ServiceTests(Z.ZtpTestMixin, TestCase):
     real_isolation_gate = True
 

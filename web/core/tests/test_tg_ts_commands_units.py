@@ -41,7 +41,7 @@ def passthrough(sql, params, many, context):
     return ("executed", sql)
 
 
-# ===================================================================================== device / pin / exception
+# device / pin / exception
 class DeviceCommandTests(TestCase):
     def test_build_connection_factory_returns_the_governed_factory(self):
         self.assertTrue(callable(device_observe.Command().build_connection_factory()))
@@ -79,7 +79,7 @@ class SingleAdminCommandTests(TestCase):
             run("nmas_single_admin_lab_exception", "status")
 
 
-# ================================================================================================ acceptance
+# acceptance
 class TopologyAcceptanceCommandTests(TestCase):
     def test_report_returns_the_case_evidence(self):
         case = G.make_case(key="tg-acceptance")
@@ -92,7 +92,7 @@ class TopologyAcceptanceCommandTests(TestCase):
             run("nmas_topology_acceptance", "open", "--devices", *devices)
 
 
-# ============================================================================================ recovery / intake
+# recovery / intake
 class AutoRecoverCommandTests(TestCase):
     def test_status_returns_the_standing_policies(self):
         with mock.patch.object(recovery, "policy_status", return_value=[{"id": "ARP-T", "active": True}]):
@@ -134,7 +134,7 @@ class IntakeCommandTests(TestCase):
         self.assertEqual(nmas_ts_intake.journal_line({"severity": "error", "event": "x"}), '{"severity": "error", "event": "x"}')
 
 
-# ============================================================================================ ops / reconcile
+# ops / reconcile
 def no_systemd(argv, **_kw):
     return subprocess.CompletedProcess(argv, 0, stdout="inactive\n", stderr="")
 
@@ -182,7 +182,7 @@ class ReconcileCommandTests(TestCase):
             run("nmas_ts_reconcile_case", "TS-NONEXISTENT")
 
 
-# ================================================================================================ AI / worker
+# AI / worker
 class AiCommandTests(TestCase):
     def test_agents_returns_the_broker_health_and_idle_lease(self):
         with mock.patch.object(agent_dispatch, "probe_all", return_value=([], {})):

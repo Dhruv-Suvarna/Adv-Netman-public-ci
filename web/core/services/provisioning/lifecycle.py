@@ -64,7 +64,7 @@ class StageResult:
         return [b["code"] for b in self.blockers]
 
 
-# --- plumbing ------------------------------------------------------------------------------------------------------------------
+# plumbing
 def repository_head() -> str:
     try:
         return subprocess.run(["git", "rev-parse", "HEAD"], cwd=settings.REPO_ROOT, capture_output=True, check=True, text=True,  # noqa: S603,S607
@@ -121,7 +121,7 @@ def _secret_free(*values) -> bool:
         return False
 
 
-# --- 0. the request ------------------------------------------------------------------------------------------------------------
+# 0. the request
 def create_request(*, device_name: str, platform: str, role: str, requested_by: str, site: str = "", image_reference: str = "",
                    disposable: bool = False) -> StageResult:
     """Create a DRAFT request.  Refused (nothing written) on an invalid or conflicting identity."""
@@ -155,7 +155,7 @@ def create_request(*, device_name: str, platform: str, role: str, requested_by: 
     return StageResult(run, True, "REQUEST")
 
 
-# --- 1. identity / platform / connectivity information -------------------------------------------------------------------------
+# 1. identity / platform / connectivity information
 def define_identity(run, *, actor: str, bootstrap_transport: str, bootstrap_target: dict, management: dict, template_version=None) -> StageResult:
     stage = "IDENTITY"
     blockers = _entry(run, stage)
@@ -186,7 +186,7 @@ def define_identity(run, *, actor: str, bootstrap_transport: str, bootstrap_targ
                     fields=("bootstrap_transport", "bootstrap_target", "management", "template_version"))
 
 
-# --- 2. bootstrap reality ------------------------------------------------------------------------------------------------------
+# 2. bootstrap reality
 def classify_bootstrap(run, *, actor: str, prober=None) -> StageResult:
     """Probe (read-only) and classify.  The classification is always recorded; only REACHABLE_BOOTSTRAP may later be executed."""
     stage = "BOOTSTRAP"
@@ -210,7 +210,7 @@ def classify_bootstrap(run, *, actor: str, prober=None) -> StageResult:
     return _advance(run, stage, actor=actor, evidence={**evidence, "state": state}, fields=("bootstrap_state",))
 
 
-# --- 3. capability resolution --------------------------------------------------------------------------------------------------
+# 3. capability resolution
 def resolve_capabilities(run, *, actor: str) -> StageResult:
     stage = "CAPABILITY"
     blockers = _entry(run, stage)
@@ -223,7 +223,7 @@ def resolve_capabilities(run, *, actor: str) -> StageResult:
     return _advance(run, stage, actor=actor, evidence={"supported_count": resolution["supported_count"]}, fields=("capability_resolution",))
 
 
-# --- 4. NetBox / IPAM planning + reservation -----------------------------------------------------------------------------------
+# 4. NetBox / IPAM planning + reservation
 def lineage_netbox_device(run):
     """The NetBox device id of the DECOMMISSIONED predecessor(s) of the device this run commissions (a re-bootstrap), or None."""
     record = models.CommissioningRecord.objects.filter(provisioning_run=run).select_related("device").first()
@@ -263,7 +263,7 @@ def plan_ipam(run, *, actor: str, gateway=None) -> StageResult:
                     fields=("netbox", "planned_interfaces", "planned_addresses"))
 
 
-# --- 5. candidate generation ---------------------------------------------------------------------------------------------------
+# 5. candidate generation
 def generate_candidate(run, *, actor: str, execution_mode: str = models.ExecutionMode.COMPLETE) -> StageResult:
     """Create the ordinary Change + NEW_DEVICE intent the operator fills in the Device Builder, and admit the device to the registry.
 
@@ -295,7 +295,7 @@ def generate_candidate(run, *, actor: str, execution_mode: str = models.Executio
     return result
 
 
-# --- 6. validation -------------------------------------------------------------------------------------------------------------
+# 6. validation
 def record_validation(run, *, actor: str, sources=None) -> StageResult:
     """Run the two existing validations on the CURRENT candidate; advance only when both pass."""
     stage = "VALIDATION"
@@ -318,7 +318,7 @@ def record_validation(run, *, actor: str, sources=None) -> StageResult:
     return _advance(run, stage, actor=actor, evidence=evidence, fields=("validation_run", "network_config_validation_run"))
 
 
-# --- 7. provisioning plan (+ the exact capability gate) ------------------------------------------------------------------------
+# 7. provisioning plan (+ the exact capability gate)
 def candidate_text(plan) -> str:
     """The plan's rendered candidate, in plan order."""
     parts = []
@@ -354,7 +354,7 @@ def build_plan(run, *, actor: str, sources=None) -> StageResult:
                     fields=("plan", "candidate_config", "candidate_hash", "capability_resolution"))
 
 
-# --- 8. precheck ---------------------------------------------------------------------------------------------------------------
+# 8. precheck
 def run_precheck(run, *, actor: str, sources=None, **precheck_options) -> StageResult:
     stage = "PRECHECK"
     refresh = run.status == S.APPROVED     # the execution gate needs a RECENT precheck: an approved request may refresh an expired one
@@ -374,7 +374,7 @@ def run_precheck(run, *, actor: str, sources=None, **precheck_options) -> StageR
     return _advance(run, stage, actor=actor, evidence=evidence, fields=("precheck_run",))
 
 
-# --- 9. approval ---------------------------------------------------------------------------------------------------------------
+# 9. approval
 def approve(run, *, actor: str, confirm_candidate_hash: str, comment: str = "") -> StageResult:
     """An explicit approval of ONE exact candidate.  The echoed hash is a staleness guard, never authority."""
     stage = "APPROVAL"
@@ -414,7 +414,7 @@ def _approval_staleness(run) -> list[dict]:
     return []
 
 
-# --- 10. provision (execute + postcheck) ---------------------------------------------------------------------------------------
+# 10. provision (execute + postcheck)
 def linux_config_reader(device: dict) -> str:
     """Read-only running state of a Linux/FRR device: the FRR running configuration plus its link/address table."""
     from ..execution.executors import linux
@@ -526,7 +526,7 @@ def after_execution(execution) -> StageResult | None:
         **evidence, "pre_config_digest": run.pre_config_digest, "post_config_digest": run.post_config_digest}))
 
 
-# --- failure / cancellation reconciliation -------------------------------------------------------------------------------------
+# failure / cancellation reconciliation
 def reconcile(run, *, gateway=None) -> dict:
     """Undo what THIS run reserved or admitted: release its NetBox objects, retire its registry entry.  Reports; never raises."""
     report = {"netbox": [], "registry": "NONE", "clean": True}
@@ -601,7 +601,7 @@ def close_configured(run, *, actor: str, gateway=None, reason: str = "") -> Stag
     return StageResult(run, True, stage, [], _event(run, stage, E.RECONCILED, previous, actor=actor, evidence=run.failure))
 
 
-# --- 11. NSOT synchronization --------------------------------------------------------------------------------------------------
+# 11. NSOT synchronization
 def sync_nsot(run, *, actor: str, gateway=None) -> StageResult:
     """The device is provisioned and verified: NetBox objects become active and the registry entry becomes an ordinary managed device.
 
@@ -631,7 +631,7 @@ def sync_nsot(run, *, actor: str, gateway=None) -> StageResult:
     return result
 
 
-# --- 12. Golden probation ------------------------------------------------------------------------------------------------------
+# 12. Golden probation
 def probation_candidate(run, *, actor: str) -> tuple[object | None, list[dict], object | None]:
     """Seal the executed scope into its root and Probation bundles and report whether a soak MAY start.  Starts nothing.
 
@@ -687,7 +687,7 @@ def close_for_rebootstrap(run, *, actor: str, successor: str) -> None:
     _event(run, "DECOMMISSION", E.RECONCILED, previous, actor=actor, evidence={"rebootstrap_successor": successor})
 
 
-# --- decommission (cleanup of a provisioned device) ----------------------------------------------------------------------------
+# decommission (cleanup of a provisioned device)
 def decommission(run, *, actor: str, gateway=None) -> dict:
     """Remove a provisioned device from NMAS: retire its registry entry and release the NetBox objects its run created.
 

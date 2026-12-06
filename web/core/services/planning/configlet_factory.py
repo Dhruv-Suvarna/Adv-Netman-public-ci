@@ -41,7 +41,7 @@ class ConfigletSpec:
     derived: dict | None = None   # validation-derived value metadata (AUTO addresses)
     parent_key: str | None = None  # an internal dependency on another Configlet of the same object
     facts: dict = field(default_factory=dict)  # secret-free EXPECTED facts for Phase-15 verification (never rendered)
-    origin: str = "STRUCTURED"                 # Phase 18: STRUCTURED (planner-generated) or RAW (operator-authored, opaque)
+    origin: str = "STRUCTURED"                 # STRUCTURED (planner-generated) or RAW (operator-authored, opaque)
     raw: dict | None = None                    # RAW only: the pinned revision / verification facts and declared assertions
     priority_override: int | None = None       # RAW only: the operator's explicit, declared priority
     removal: dict | None = None                # REMOVAL only: restore lines, verification paths, snapshot provenance
@@ -90,7 +90,7 @@ class DeviceContext:
                 address["source"] = "MANUAL"
                 address["cidr"] = fact["proposed_address"]
 
-    # -- state lookup ------------------------------------------------------------------------
+    # state lookup
     def iface(self, interface_id: str):
         return next((row for row in self.interfaces if row.get("id") == interface_id), None)
 
@@ -127,7 +127,7 @@ class DeviceContext:
             return {**instance, "interfaces": {}, "_bound_networks": sorted(bound)}
         return {**instance, "interfaces": {}}
 
-    # -- rendering through the ONE renderer --------------------------------------------------
+    # rendering through the ONE renderer
     def render(self, *, interfaces=None, routing=None, phase12=None) -> list[str]:
         return snippets.render_lines(self.driver, self.field_values, interfaces=interfaces, routing=routing, phase12=phase12)
 
@@ -135,7 +135,7 @@ class DeviceContext:
         return snippets.added_lines(self.render(**before), self.render(**after))
 
 
-# --- handlers ----------------------------------------------------------------------------------
+# handlers
 def _missing(ctx: DeviceContext, node: dict):
     return PlanGenerationError("DEPENDENCY_MISSING", device=ctx.name, node=node["id"])
 
@@ -211,11 +211,11 @@ def _static_route(ctx, node):
                   capability_feature=f"routing.STATIC_{route.get('family') or 'IPV4'}")]
 
 
-# V2 Phase 6: a natively onboarded cEOS boots with the ZTP bootstrap's explicit ``no ip routing``, and an IPv4 routing process forms
+# A natively onboarded cEOS boots with the ZTP bootstrap's explicit ``no ip routing``, and an IPv4 routing process forms
 # no adjacency without ``ip routing`` (observed on cEOS 4.36.2F; the isolated OSPF capability procedure enables it the same way
 # before the process).  A NEW_DEVICE cEOS candidate therefore carries ``ip routing`` in each IPv4 routing-process Configlet.  The
 # executor's captured-config inverse undoes it with the configured negation, and leaves it alone where routing is already on.
-# V2 Phase 9: the same holds for IPv6.  The bootstrapped cEOS has IPv6 routing off; ``ipv6 router ospf N`` is accepted with
+# The same holds for IPv6.  The bootstrapped cEOS has IPv6 routing off; ``ipv6 router ospf N`` is accepted with
 # "IPv6 routing not enabled in VRF default" and no OSPFv3 adjacency forms until ``ipv6 unicast-routing`` is configured (observed
 # live: docs/evidence/v2-phase9-closure/ipv6-admission/platform-probe).  An OSPFv3 / RIPng process carries ``ipv6 unicast-routing``.
 _IPV4_PROCESSES = {"ospf": ("OSPFV2",), "rip": ("IPV4",), "isis": None, "bgp": None}
@@ -243,7 +243,7 @@ def _routing_prerequisite(ctx, family: str, instance: dict) -> str:
     return "ipv6 unicast-routing" if selector in _IPV6_PROCESSES.get(family, ()) else ""
 
 
-# V2 Phase 6: the exact Phase-4 feature of a routing process / binding, from the declared version or address family only (never
+# The exact Phase-4 feature of a routing process / binding, from the declared version or address family only (never
 # from the broad object type).  BGP and IS-IS processes stay unclassified, so provisioning keeps refusing them (fail closed).
 _ROUTING_FEATURES = {"ospf": ("version", {"OSPFV2": "routing.OSPFV2", "OSPFV3": "routing.OSPFV3"}),
                      "rip": ("address_family", {"IPV4": "routing.RIPV2", "IPV6": "routing.RIPNG"})}
@@ -447,7 +447,7 @@ def _pbr_attachment(ctx, node):
     return [_spec(ctx, node, "pbr_attachment", lines, facts=facts)]
 
 
-# --- V2 Phase 4: management VRF ------------------------------------------------------------------------------------------
+# management VRF
 def _management(ctx) -> dict:
     found = ctx.phase12.get("management") or {}
     return {key: dict(found.get(key) or {}) for key in ("vrfs", "bindings", "routes", "services")}

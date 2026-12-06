@@ -105,7 +105,7 @@ class Environment:
             self.observer(event, key)  # pylint: disable=not-callable  # injected callable (dataclass field annotated object)
 
 
-# ----------------------------------------------------------------------------------------------------------- change, validation
+# change, validation
 def kind_of(change) -> str:
     return str(((change.metadata or {}).get("transition") or {}).get("kind") or "")
 
@@ -136,7 +136,7 @@ def _require_transition(change, definition) -> None:
         raise LifecycleError([_blocker("NOT_THIS_TRANSITION", "the Change does not carry this transition definition")])
 
 
-# ------------------------------------------------------------------------------------- revert of a COMPLETED migration
+# revert of a COMPLETED migration
 def _migration_run(run_id):
     import uuid
 
@@ -243,7 +243,7 @@ def validate_change(change, *, actor: str, definition: migration.Definition = mi
     return run
 
 
-# -------------------------------------------------------------------------------------------------------------------------- plan
+# plan
 def _operation_type(op) -> str:
     return models.ConfigletOperationType.CREATE_DEFINE if op.action in (ADD, COVER_INSTALL) else models.ConfigletOperationType.REMOVE_DELETE
 
@@ -331,7 +331,7 @@ def _plan_blockers(plan, ops) -> list[dict]:
     return []
 
 
-# ---------------------------------------------------------------------------------------------------------------------- precheck
+# precheck
 def _digests(definition, env) -> dict:
     found = {}
     for name in definition.access_devices:
@@ -474,7 +474,7 @@ def _record_blockers(change) -> list[dict]:
     return found
 
 
-# ---------------------------------------------------------------------------------------------------------------------- approval
+# approval
 def _approval(change) -> dict:
     event = change.lifecycle_events.filter(to_state=models.ChangeLifecycleState.READY_TO_DEPLOY).order_by("-occurred_at", "-id").first()
     return dict((event.metadata or {}).get("approval") or {}) if event is not None else {}
@@ -507,7 +507,7 @@ def approve(change, *, actor: str, confirmation: str, acknowledgements: dict, de
                                "acknowledged": [name for name, _label in ACKNOWLEDGEMENTS], "approved_by": actor}})
 
 
-# --------------------------------------------------------------------------------------------------------------------- execution
+# execution
 @dataclass
 class ExecutionResult:
     run: object
@@ -624,7 +624,7 @@ class _Attempt:
     restored: bool | None = None
     _failed: list = field(default_factory=list)
 
-    # -- evidence ---------------------------------------------------------------------------------------------------------
+    # evidence
     def note(self, stage: str, status: str, **facts) -> None:
         self.stages.append({"stage": stage, "at": timezone.now().isoformat(), "status": status, **facts})
 
@@ -663,7 +663,7 @@ class _Attempt:
     def digest(self, device: str) -> str | None:
         return self.env.executors[device].config_state_digest() if device in self.definition.access_devices else None
 
-    # -- forward ----------------------------------------------------------------------------------------------------------
+    # forward
     def drive(self) -> str:
         env, d = self.env, self.definition
         try:
@@ -780,7 +780,7 @@ class _Attempt:
             return False
         return True
 
-    # -- final state ------------------------------------------------------------------------------------------------------
+    # final state
     def final_checks(self) -> list[dict]:
         """The final intended state and nothing temporary.  -> failed rows."""
         from ..config_workbench.structure import config_paths
@@ -899,7 +899,7 @@ class _Attempt:
         if failed:
             self.fail(code, f"{failed[0]['check']}: {failed[0].get('detail', '')}")
 
-    # -- reverse path -----------------------------------------------------------------------------------------------------
+    # reverse path
     def compensate(self) -> None:
         """Undo, newest first, exactly what this run applied.  Stops at the first step that cannot be proven safe or
         restored: what is left is reported, never hidden.  The core covers are the last thing to go."""
@@ -969,7 +969,7 @@ class _Attempt:
                 left.append(f"{cover.core}: unreadable")
         return left
 
-    # -- the stored report -------------------------------------------------------------------------------------------------
+    # the stored report
     def report(self, outcome: str) -> dict:
         applied = [entry[1].cfg_id for entry in self.applied]
         compensated = [e["cfg_id"] for e in self.compensation if e.get("status") == Status.COMPENSATED]

@@ -52,7 +52,7 @@ class FrrIsolationExecutor(DeviceExecutor):
         self._timeout = device_timeout_seconds()
         self._before: dict[str, str] = {}            # cfg_id -> digest immediately before that apply
 
-    # ----------------------------------------------------------------------------------------------------------- reads
+    # reads
     def _exec(self, argv: list[str]):
         if self._runner is not None:
             return self._runner(argv, self._timeout)
@@ -148,7 +148,7 @@ class FrrIsolationExecutor(DeviceExecutor):
         snap["digest"] = state_digest(snap["nft_text"], snap["frr"]) if snap["nft_text"] is not None and snap["frr"] else ""
         return snap
 
-    # ----------------------------------------------------------------------------------------------------------- contract
+    # contract
     def connect(self) -> None:
         if not self._device.get("name"):
             raise ExecutorError("NOT_CONFIGURED")
@@ -190,7 +190,7 @@ class FrrIsolationExecutor(DeviceExecutor):
                 return Assessment(APPLY, True, before)
             if self._exact(params, listing):
                 return Assessment(SKIP_SATISFIED, True, before)
-            return Assessment(APPLY, False, before, COMPENSATION_NOT_PROVABLE)   # a table of our name we did not render
+            return Assessment(APPLY, False, before, COMPENSATION_NOT_PROVABLE)   # a table with NMAS's name that NMAS did not render
         if listing is None:
             return Assessment(SKIP_SATISFIED, True, before)
         if self._exact(params, listing):
@@ -226,7 +226,7 @@ class FrrIsolationExecutor(DeviceExecutor):
             listing = self.table_listing(table)
             if kind == "ADD":
                 if listing is None or not self._exact(params, listing):
-                    return CompensationOutcome("COMPENSATION_FAILED", "STATE_NOT_RESTORED")   # never delete what we did not render
+                    return CompensationOutcome("COMPENSATION_FAILED", "STATE_NOT_RESTORED")   # never delete what NMAS did not render
                 argv = ["nft", "delete", "table", frr.FAMILY, table]
             else:
                 if listing is not None:

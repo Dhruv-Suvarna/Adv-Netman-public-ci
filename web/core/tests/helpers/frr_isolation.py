@@ -59,7 +59,7 @@ class FakeFrrUpstream:
         self.lost = None                                            # lost(argv) -> True: the call raises (session lost)
         self.can = {"check": True, "hooks": True}
 
-    # ------------------------------------------------------------------------------------------------------------ helpers
+    # helpers
     def listing(self, name: str, *, counters=True) -> str:
         body = self.tables[name]
         out = []
@@ -101,7 +101,7 @@ class FakeFrrUpstream:
         """The hostile device's packets meet a drop rule."""
         self.counters[(name, chain)] = self.counters.get((name, chain), 0) + packets
 
-    # ------------------------------------------------------------------------------------------------------------ runner
+    # runner
     def __call__(self, argv, _timeout):
         argv = list(argv)
         self.calls.append(argv)

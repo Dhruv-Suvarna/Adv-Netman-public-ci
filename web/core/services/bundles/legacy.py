@@ -46,7 +46,7 @@ DEVICE_KEYS = ("device", "platform", "management", "captured_at", "capture_metho
 SECTION_KEYS = ("name", "command_key", "command", "sanitized", "sha256", "raw_lines", "kept_lines", "redacted_lines", "redaction_patterns")
 
 
-# --- the one-time gate ----------------------------------------------------------------------------------------------------------
+# the one-time gate
 def legacy_golden():
     """The initial Golden created through the bootstrap, if it ever was (persisted state: the lockout survives every restart)."""
     return models.ConfigurationBundle.objects.filter(kind=Kind.GOLDEN, provenance=Provenance.LEGACY_BOOTSTRAP).first()
@@ -63,7 +63,7 @@ def gate_blockers() -> list[dict]:
     return blockers
 
 
-# --- the baseline payload contract ------------------------------------------------------------------------------------------------
+# the baseline payload contract
 def device_config_digest(sections: list[dict]) -> str:
     """One digest per device over its ordered section names + sanitized-text hashes (canonical JSON, domain-tagged; never ``repr``)."""
     return canonical.item_digest({"sections": [{"name": s["name"], "sha256": s["sha256"]} for s in sections]})
@@ -115,7 +115,7 @@ def _candidate_lineage() -> dict:
             "legacy_bootstrap": {"provenance_type": LEGACY_PROVENANCE_TYPE, "role": LEGACY_ROLE_CANDIDATE, "policy_version": "LEGACY_BOOTSTRAP_POLICY_V1"}}
 
 
-# --- the candidate ----------------------------------------------------------------------------------------------------------------
+# the candidate
 def seal_candidate(payload: dict, *, actor: str, policy_version: str) -> BundleResult:
     """Seal a captured legacy baseline payload into an immutable LEGACY_BASELINE candidate.  Refuses (writing nothing) when the one-time gate is
     closed or the payload is not a complete, well-formed baseline.  NOT Golden, and not an observation: it only records what was seen."""
@@ -140,7 +140,7 @@ def seal_candidate(payload: dict, *, actor: str, policy_version: str) -> BundleR
     return BundleResult(bundle, created=True)
 
 
-# --- the initial Golden -----------------------------------------------------------------------------------------------------------
+# the initial Golden
 def check_initial_golden(candidate, run, recheck: dict | None, *, now=None) -> list[dict]:
     """Every blocker for sealing the initial Golden from this candidate on this observation RIGHT NOW.  Read-only; ``[]`` == may be sealed."""
     now = now or timezone.now()
@@ -222,7 +222,7 @@ def create_initial_golden(candidate, *, evidence, recheck: dict, actor: str, rea
     return BundleResult(bundle, created=True)
 
 
-# --- integrity (called by ``integrity.verify_bundle_integrity`` for legacy provenance) -----------------------------------------------
+# integrity (called by ``integrity.verify_bundle_integrity`` for legacy provenance)
 def verify_bundle(bundle, manifest: dict, report: IntegrityReport, depth: int) -> None:
     """The legacy-specific checks that need the database.  ``verify_manifest`` (digests, shape, secret hygiene) has already run."""
     lineage = manifest.get("lineage") or {}

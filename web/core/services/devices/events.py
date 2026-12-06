@@ -28,7 +28,7 @@ _EVENT_AUDIT = {
     "BOOTSTRAP_AUTH_EXPIRE": models.AuditEventType.BOOTSTRAP_AUTH_REVOKED,
     "BOOTSTRAP_AUTH_DECIDE": models.AuditEventType.BOOTSTRAP_AUTH_DECIDED,
     "BOOTSTRAP_AUTH_CONSUME": models.AuditEventType.BOOTSTRAP_AUTH_DECIDED,
-    # V2 Phase 3 -- native ZTP
+    # Native ZTP
     "ZTP_SESSION_OPEN": models.AuditEventType.ZTP_SESSION_CHANGED,
     "ZTP_SESSION_CANCEL": models.AuditEventType.ZTP_SESSION_CHANGED,
     "ZTP_FAILURE": models.AuditEventType.ZTP_SESSION_CHANGED,
@@ -46,7 +46,7 @@ _EVENT_AUDIT = {
     "DHCP_POLICY_ROLLED_BACK": models.AuditEventType.DHCP_POLICY_APPLIED,
     "DHCP_POLICY_FAILED": models.AuditEventType.DHCP_POLICY_APPLIED,
     "BOOTSTRAP_NETWORK_CREATE": models.AuditEventType.DHCP_POLICY_APPLIED,
-    # V2 Phase 4 -- management paths, failover, bootstrap credential retirement
+    # Management paths, failover, bootstrap credential retirement
     **{action: models.AuditEventType.MANAGEMENT_PATH_CHANGED for action in (
         "MGMT_PATH_REGISTER", "MGMT_PATH_APPROVE", "MGMT_PATH_REVOKE", "MGMT_PATH_PROBE", "MGMT_RECONCILED")},
     **{f"MGMT_{kind}": models.AuditEventType.MANAGEMENT_PATH_SWITCHED for kind in models.ManagementTransitionKind.values},

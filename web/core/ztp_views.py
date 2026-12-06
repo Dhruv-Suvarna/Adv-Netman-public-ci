@@ -61,7 +61,7 @@ def device_panel(device) -> dict:
             "downstream": dependencies.downstream_waiting(device)}
 
 
-# --- pages ----------------------------------------------------------------------------------------------------------------------
+# pages
 @require_GET
 def ztp_networks(request):
     networks = list(models.BootstrapNetwork.objects.order_by("name"))
@@ -84,7 +84,7 @@ def ztp_session_json(request, device_id, session_id):
     return JsonResponse(workflow.status(_session_or_404(device, session_id)))
 
 
-# --- bootstrap networks ---------------------------------------------------------------------------------------------------------
+# bootstrap networks
 @require_POST
 def ztp_network_create(request):
     post = request.POST
@@ -134,7 +134,7 @@ def ztp_network_ingest(request, name):
     return _back(reverse("core:ztp_networks"), _Codes(problems))
 
 
-# --- sessions -------------------------------------------------------------------------------------------------------------------
+# sessions
 @require_POST
 def ztp_session_open(request, device_id):
     device = _device_or_404(device_id)

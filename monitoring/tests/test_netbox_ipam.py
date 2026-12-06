@@ -224,14 +224,12 @@ class BuildClientTests(unittest.TestCase):
         self.assertFalse(client.http_session.verify)
 
 
-# ---------------------------------------------------------------------------
-# Phase 2: generic reconciliation primitives (reconcile_object, ensure_tag,
+# Generic reconciliation primitives (reconcile_object, ensure_tag,
 # ensure_custom_field). A minimal in-memory fake NetBox endpoint stands in
 # for pynetbox here -- it supports exactly the surface reconcile_object
 # uses (.filter/.create/.update/.save) with real object identity and
 # mutation semantics, which lets these tests exercise genuine idempotent
 # rerun behavior (Step 20) without any live NetBox instance or HTTP mock.
-# ---------------------------------------------------------------------------
 
 class _FakeTag:
     def __init__(self, slug):
@@ -460,8 +458,7 @@ class EnsureCustomFieldTests(unittest.TestCase):
         self.assertEqual(result.obj.object_types, ["dcim.device"])
 
 
-# ---------------------------------------------------------------------------
-# Phase 3A: normalized provisioning READ API (get_managed_devices,
+# Normalized provisioning READ API (get_managed_devices,
 # get_device, get_interface_addresses, get_peer_address(es), get_vlan,
 # get_shared_gateway, get_dhcp_ranges/relay_targets, ...). A small, realistic
 # in-memory fake NetBox client stands in for pynetbox: it supports exactly
@@ -469,7 +466,6 @@ class EnsureCustomFieldTests(unittest.TestCase):
 # name, device, interface_id, parent, vid, vlan_id), computed the same way
 # NetBox itself computes them, so these tests exercise the real
 # filter/normalize logic without any live NetBox instance.
-# ---------------------------------------------------------------------------
 
 import ipaddress as _ipaddress  # noqa: E402
 
@@ -984,10 +980,8 @@ class PrefixAndUniverseTests(unittest.TestCase):
         self.assertIn("2001:db8:30::/64", cidrs)
 
 
-# ---------------------------------------------------------------------------
-# Phase 3B: MAC address (dcim.MACAddress) and assignment-mode/DHCPv6-identity
+# MAC address (dcim.MACAddress) and assignment-mode/DHCPv6-identity
 # custom-field read/reconcile functions.
-# ---------------------------------------------------------------------------
 
 
 class InterfaceMacTests(unittest.TestCase):

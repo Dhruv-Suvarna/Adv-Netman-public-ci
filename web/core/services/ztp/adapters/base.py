@@ -184,7 +184,7 @@ class NativeZtpAdapter:
 
     capability: NativeCapability
 
-    # --- capability ---------------------------------------------------------------------------------------------------------
+    # capability
     def detect_native_ztp_capability(self, version: str = "") -> tuple[NativeCapability, list[str]]:
         """-> (capability, refusal codes).  A version below the documented minimum is refused, an unknown version is not."""
         cap = self.capability
@@ -201,7 +201,7 @@ class NativeZtpAdapter:
                 "blocked": not cap.enrollment_key_types, "bootstrap_plaintext_material": False,
                 "host_key_trust": "out-of-band confirmation of the first host key (console), enrolled by an approver"}
 
-    # --- discovery / transport ------------------------------------------------------------------------------------------------
+    # discovery / transport
     def select_bootstrap_transport(self, policy: str = TransportPolicy.ISOLATED_LAB,
                                    service_transports: tuple = SERVICE_TRANSPORTS) -> TransportDecision:
         """Strongest transport that the platform supports, the policy allows and NMAS serves.  Never a silent downgrade: when
@@ -227,7 +227,7 @@ class NativeZtpAdapter:
         """-> (identity claims from client-supplied DHCP fields, whether the request is this NOS's native ZTP request)."""
         return {}, False
 
-    # --- artifact -------------------------------------------------------------------------------------------------------------
+    # artifact
     def render_minimal_bootstrap(self, ctx: BootstrapContext) -> RenderedBootstrap:
         raise NotImplementedError
 
@@ -255,7 +255,7 @@ class NativeZtpAdapter:
                     found.append(line.strip()[:80])
         return found
 
-    # --- verification ---------------------------------------------------------------------------------------------------------
+    # verification
     def verification_commands(self) -> tuple:
         return ()
 
@@ -267,7 +267,7 @@ class NativeZtpAdapter:
         report.add("adapter", False, "no verification is implemented for this platform")
         return report
 
-    # --- retry / recovery / ZTP disable ---------------------------------------------------------------------------------------
+    # retry / recovery / ZTP disable
     def determine_native_retry_behavior(self) -> RetryBehavior:
         return RetryBehavior("not documented here", None, None, "not documented here", "none")
 
@@ -277,7 +277,7 @@ class NativeZtpAdapter:
     def determine_ztp_disable_capability(self) -> ZtpDisableCapability:
         return ZtpDisableCapability(None, False, "not documented here")
 
-    # --- helpers --------------------------------------------------------------------------------------------------------------
+    # helpers
     @staticmethod
     def network_of(address: str, prefixlen: int) -> str:
         return str(ipaddress.ip_interface(f"{address}/{prefixlen}").network)

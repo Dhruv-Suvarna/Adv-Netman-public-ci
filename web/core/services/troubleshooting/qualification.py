@@ -23,7 +23,7 @@ from . import normalization as nz
 
 MATRIX_VERSION = "ts-qualification/1"
 
-# Approved baseline (AGENTS.md "Frozen Lab 1 Baseline"): cEOS 4.36.2F, Ubuntu 24.04 + FRRouting 8.4.4.  Declared, not observed.
+# Approved baseline (CONTRIBUTING.md "Frozen Lab 1 baseline"): cEOS 4.36.2F, Ubuntu 24.04 + FRRouting 8.4.4.  Declared, not observed.
 BASELINES = {"ceos": {"nos": "Arista cEOS", "version": "4.36.2F"}, "linux": {"nos": "Ubuntu 24.04 + FRRouting", "version": "8.4.4"},
              "iosxe": {"nos": "Catalyst 8000V IOS XE", "version": "17.06.01a"}}
 # The configured production admission takes at most these management path classes, in this order (models.MANAGEMENT_PATH_CLASS).

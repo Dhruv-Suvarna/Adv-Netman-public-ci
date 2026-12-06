@@ -243,7 +243,7 @@ zombie process (`ps` showed `[python3] <defunct>`) despite
 `provision_linux_snmp.py` reporting "link watcher unchanged" on every run.
 
 Root cause: R3/R4 have no init/reaper as PID 1 (`sleep infinity`, per
-`AGENTS.md`), so an exited watcher becomes a zombie whose
+`CONTRIBUTING.md`), so an exited watcher becomes a zombie whose
 `/proc/<pid>/cmdline` path still *exists* (confirmed live, as an empty
 0-byte file) until something reaps it -- which here never happens. The
 watcher's re-run liveness check,

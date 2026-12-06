@@ -134,7 +134,7 @@ def rebuild() -> int:
     return count
 
 
-# --- NetworkX view --------------------------------------------------------------------------------------------------------------
+# NetworkX view
 def _node_id_by_name() -> dict:
     """name -> node id, preferring the live device's node over a decommissioned predecessor."""
     mapping = {}

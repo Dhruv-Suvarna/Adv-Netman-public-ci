@@ -67,7 +67,7 @@ def _resolve(value: Any) -> Callable | None:
     return value if callable(value) else _load(value)
 
 
-# ---------------------------------------------------------------------------------------------------------------- read-only wrappers
+# read-only wrappers
 class ReadOnlyCli:
     """Exposes ONLY ``execute``/``provenance``/``close``; provenance is forwarded verbatim from the wrapped transport (or absent)."""
 
@@ -218,7 +218,7 @@ def _flow_binding(value):
     return value
 
 
-# ------------------------------------------------------------------------------------------------------------------- admission
+# admission
 class DeploymentAdmission(rt.InventoryAdmission):
     """Strict authoritative admission.  ``version(device, inventory_entry) -> str | None``; ``lifecycle(device) -> {"state", "withdrawn", "maintenance"} | None``.
     A device is VERIFIED only if every one of: in inventory, supported platform, version provider answers a parseable version, lifecycle provider answers an
@@ -279,7 +279,7 @@ class DeploymentAdmission(rt.InventoryAdmission):
         return out
 
 
-# ---------------------------------------------------------------------------------------------------------------------- factory
+# factory
 def build_runtime_deps(*, inventory=None, version_provider=None, lifecycle_provider=None, cli_transport_factory=None, diagnostic_worker=None, snmp_session_factory=None,
                        syslog_source=None, gnmi_getter_factory=None, gnmi_paths: tuple | None = None, capability_probe=None, gateway_platforms=(),
                        health_capability=None, syslog_window_s: int | None = None, sources=None, raw_store=None, misconfigured: str = "",

@@ -132,7 +132,7 @@ class ArtworkFallbackTests(TestCase):
         self.assertIsNone(theme_assets.resolve_watermark_url("not-a-real-slot/does-not-exist"))
 
     def test_all_ten_real_assets_resolve(self):
-        # Phase 4 (2026-09-20): the operator's ten real artwork files are
+        # The operator's ten real artwork files are
         # now present at their documented locations. Every slot must
         # resolve to a real static URL, not fall back to None/the CSS
         # gradient. See docs/NOTIFICATION_AND_SLACK_ARCHITECTURE.md is NOT

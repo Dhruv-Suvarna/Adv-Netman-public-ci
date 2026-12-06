@@ -69,19 +69,19 @@ class Notification(models.Model):
         FAILED = "FAILED", "Failed"
         SKIPPED = "SKIPPED", "Skipped"
 
-    # --- Identity / classification ---------------------------------------
+    # Identity / classification
     event_type = models.CharField(max_length=64, choices=EventType.choices)
     severity = models.CharField(max_length=16, choices=Severity.choices)
 
-    # --- Presentation text -------------------------------------------------
+    # Presentation text
     title = models.CharField(max_length=200)
     message = models.TextField()
     detail = models.TextField(blank=True, default="")
 
-    # --- Provenance ----------------------------------------------------------
+    # Provenance
     source = models.CharField(max_length=100, blank=True, default="")
 
-    # --- Optional structured context --------------------------------------
+    # Optional structured context
     device = models.CharField(max_length=100, blank=True, default="")
     interface = models.CharField(max_length=100, blank=True, default="")
     change_id = models.CharField(max_length=100, blank=True, default="")
@@ -94,7 +94,7 @@ class Notification(models.Model):
         help_text="Optional external reference URL (e.g. a GitHub Actions run). Never the in-app route.",
     )
 
-    # --- Deduplication / correlation ----------------------------------------
+    # Deduplication / correlation
     correlation_key = models.CharField(
         max_length=200,
         blank=True,
@@ -103,22 +103,22 @@ class Notification(models.Model):
         help_text="Optional key used to suppress duplicate events within a short window.",
     )
 
-    # --- Read state ----------------------------------------------------------
+    # Read state
     is_read = models.BooleanField(default=False)
     read_at = models.DateTimeField(null=True, blank=True)
 
-    # --- Timestamps ----------------------------------------------------------
+    # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # --- Slack delivery ------------------------------------------------------
+    # Slack delivery
     slack_status = models.CharField(
         max_length=16, choices=SlackStatus.choices, default=SlackStatus.PENDING
     )
     slack_error = models.TextField(blank=True, default="")
     slack_attempted_at = models.DateTimeField(null=True, blank=True)
 
-    # --- Synthetic test marker -----------------------------------------------
+    # Synthetic test marker
     is_test = models.BooleanField(
         default=False,
         help_text="True only for notifications created by send_test_notification.",
@@ -140,8 +140,7 @@ class Notification(models.Model):
         return reverse("core:notification_detail", args=[self.pk])
 
 
-# =============================================================================
-# Phase 8 -- Device Intent / Change / Configlet control-plane data model.
+# Device Intent / Change / Configlet control-plane data model.
 #
 # Structure only: no config rendering, no validation beyond structural
 # invariants, no deployment, no NetBox write, no live device access. See
@@ -157,7 +156,6 @@ class Notification(models.Model):
 #   - Change.change_id / Configlet.cfg_id / DeviceIntentRevision.revision are
 #     immutable once persisted (enforced in save(), not just convention).
 #   - ChangeLifecycleEvent / AuditEvent rows are append-only.
-# =============================================================================
 
 DEVICE_NAME_VALIDATOR = RegexValidator(
     r"^[A-Za-z0-9_-]{1,64}$",
@@ -338,13 +336,13 @@ class AuditEventType(models.TextChoices):
     LEGACY_BOOTSTRAP_CANCELLED = "LEGACY_BOOTSTRAP_CANCELLED", "Legacy bootstrap observation cancelled"
     LEGACY_BOOTSTRAP_READY = "LEGACY_BOOTSTRAP_READY", "Legacy bootstrap observation ready for the operator's decision"
     LEGACY_GOLDEN_APPROVED = "LEGACY_GOLDEN_APPROVED", "Initial Golden approved (legacy bootstrap)"
-    # Phase 20.5 -- explicit operator abandonment of a never-executed DRAFT Change (see
+    # Explicit operator abandonment of a never-executed DRAFT Change (see
     # change_service.delete_draft_change). This event's own `change` FK is left NULL by
     # AuditEvent's existing on_delete=SET_NULL: the audit row survives the Change it describes.
     DRAFT_CHANGE_DELETED = "DRAFT_CHANGE_DELETED", "Draft Change deleted by the operator"
-    # Phase 24 -- reviewed R1 human-2FA pilot helper steps (validate / checkpoint / stage / verify / confirm / replace).
+    # Reviewed R1 human-2FA pilot helper steps (validate / checkpoint / stage / verify / confirm / replace).
     MFA_PILOT_STEP = "MFA_PILOT_STEP", "R1 2FA pilot step recorded"
-    # V2 Phase 1 -- NMAS WEBSITE identity / access / request evidence.  The APP_MFA_* events concern the website's own
+    # NMAS WEBSITE identity / access / request evidence.  The APP_MFA_* events concern the website's own
     # Microsoft Authenticator TOTP and are deliberately distinct from MFA_PILOT_STEP and every network-device MFA record.
     AUTH_LOGIN_SUCCEEDED = "AUTH_LOGIN_SUCCEEDED", "Website login succeeded"
     AUTH_LOGIN_FAILED = "AUTH_LOGIN_FAILED", "Website login failed"
@@ -360,7 +358,7 @@ class AuditEventType(models.TextChoices):
     CAPABILITY_EVIDENCE_RECORDED = "CAPABILITY_EVIDENCE_RECORDED", "Capability evidence recorded"
     NETWORK_CONFIG_VALIDATED = "NETWORK_CONFIG_VALIDATED", "Network configuration validation recorded"
     CHANGE_ARCHIVED = "CHANGE_ARCHIVED", "Change archived"
-    # V2 Phase 3 -- configuration templates (core.services.config_templates).  Never carries intent values or secrets.
+    # Configuration templates (core.services.config_templates).  Never carries intent values or secrets.
     TEMPLATE_EXTRACTED = "TEMPLATE_EXTRACTED", "Template extracted from a running configuration"
     TEMPLATE_CREATED = "TEMPLATE_CREATED", "Template created"
     TEMPLATE_VERSION_CREATED = "TEMPLATE_VERSION_CREATED", "Template version created"
@@ -372,7 +370,7 @@ class AuditEventType(models.TextChoices):
     TEMPLATE_CLONED = "TEMPLATE_CLONED", "Template cloned into a Change"
     TEMPLATE_PUSH_RECORDED = "TEMPLATE_PUSH_RECORDED", "Template-derived push recorded"
     TEMPLATE_RETIRED = "TEMPLATE_RETIRED", "Template retired"
-    # V2 Phase 5 -- new-device provisioning (core.services.provisioning).  Metadata never carries a credential.
+    # New-device provisioning (core.services.provisioning).  Metadata never carries a credential.
     PROVISIONING_REQUESTED = "PROVISIONING_REQUESTED", "Provisioning request created"
     PROVISIONING_STAGE_RECORDED = "PROVISIONING_STAGE_RECORDED", "Provisioning stage recorded"
     PROVISIONING_BLOCKED = "PROVISIONING_BLOCKED", "Provisioning stage blocked"
@@ -382,7 +380,7 @@ class AuditEventType(models.TextChoices):
     PROVISIONING_RECONCILED = "PROVISIONING_RECONCILED", "Provisioning NetBox / registry state reconciled"
     PROVISIONING_CANCELLED = "PROVISIONING_CANCELLED", "Provisioning cancelled"
     DEVICE_DECOMMISSIONED = "DEVICE_DECOMMISSIONED", "Provisioned device retired from NMAS"
-    # V2 Phase 5B -- traffic / test workbench (core.services.traffic).  Metadata is the run id, endpoints and verdict; never a command line.
+    # Traffic / test workbench (core.services.traffic).  Metadata is the run id, endpoints and verdict; never a command line.
     TRAFFIC_RUN_STARTED = "TRAFFIC_RUN_STARTED", "Traffic test run started"
     TRAFFIC_RUN_FINISHED = "TRAFFIC_RUN_FINISHED", "Traffic test run finished"
     TRAFFIC_RUN_REFUSED = "TRAFFIC_RUN_REFUSED", "Traffic test request refused"
@@ -394,7 +392,7 @@ class AuditEventType(models.TextChoices):
     MAINTENANCE_TRANSITION = "MAINTENANCE_TRANSITION", "Maintenance state changed"
     MAINTENANCE_REFUSED = "MAINTENANCE_REFUSED", "Maintenance step refused"
     MAINTENANCE_QUEUED = "MAINTENANCE_QUEUED", "Maintenance device action queued for the worker"
-    # V2 Lifecycle Phase 2 -- managed-device identity / attachment / bootstrap authorization (core.services.devices).
+    # Managed-device identity / attachment / bootstrap authorization (core.services.devices).
     # Metadata is the device id, states, codes and digests; never a credential.
     DEVICE_REGISTERED = "DEVICE_REGISTERED", "Expected device registered"
     DEVICE_ADOPTED = "DEVICE_ADOPTED", "Existing device adopted into the lifecycle registry"
@@ -462,7 +460,7 @@ class Change(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # --- Partial (UAT) future acknowledgement -------------------------------
+    # Partial (UAT) future acknowledgement
     # Every field below defaults to False/blank/null and is never pre-checked
     # or auto-acknowledged by any Phase 8 code path. Recording a real
     # acknowledgement is Phase 9+ scope.
@@ -474,7 +472,7 @@ class Change(models.Model):
     uat_acknowledged_by = models.CharField(max_length=150, blank=True, default="")
     uat_acknowledged_at = models.DateTimeField(null=True, blank=True)
 
-    # --- Future integration references (nullable, never fabricated) --------
+    # Future integration references (nullable, never fabricated)
     git_branch_ref = models.CharField(max_length=200, blank=True, default="")
     git_commit_ref = models.CharField(max_length=64, blank=True, default="")
     github_actions_run_ref = models.CharField(max_length=200, blank=True, default="")
@@ -708,7 +706,7 @@ class Configlet(models.Model):
     git_reference = models.CharField(max_length=200, blank=True, default="")
     metadata = models.JSONField(default=dict, blank=True)
 
-    # Phase 18: an EXPLICIT typed origin (never inferred from a name or description).  A RAW Configlet pins the exact immutable
+    # An EXPLICIT typed origin (never inferred from a name or description).  A RAW Configlet pins the exact immutable
     # revision and the exact verification run it was planned from; historical Phase-14/17 Configlets default to STRUCTURED.
     origin = models.CharField(max_length=12, choices=ConfigletOrigin.choices, default=ConfigletOrigin.STRUCTURED)
     raw_revision = models.ForeignKey(
@@ -739,7 +737,7 @@ class Configlet(models.Model):
             models.UniqueConstraint(
                 fields=["change", "cfg_id"], condition=Q(plan__isnull=True), name="unique_change_cfg_id"
             ),
-            # Phase 14: identity is unique per plan generation, so history can coexist.
+            # Identity is unique per plan generation, so history can coexist.
             models.UniqueConstraint(
                 fields=["plan", "sequence"], condition=Q(plan__isnull=False), name="unique_plan_configlet_sequence"
             ),
@@ -827,7 +825,7 @@ class ChangeLifecycleEvent(models.Model):
         super().save(*args, **kwargs)
 
 
-# V2 Phase 1: website request / identity evidence.  Distinguished from DOMAIN audit events (validation, plan,
+# Website request / identity evidence.  Distinguished from DOMAIN audit events (validation, plan,
 # execution, bundle, soak, ...) so "this GET changed no domain state" stays expressible: ``AuditEvent.domain``.
 WEB_AUDIT_EVENT_TYPES = frozenset({
     "AUTH_LOGIN_SUCCEEDED", "AUTH_LOGIN_FAILED", "AUTH_LOGIN_THROTTLED", "AUTH_LOGOUT", "APP_MFA_ENROLLED",
@@ -860,7 +858,7 @@ class AuditEvent(models.Model):
     summary = models.CharField(max_length=255)
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    # V2 Phase 1 -- request correlation.  ``actor`` stays the acting principal string (a human username, or an explicit
+    # Request correlation.  ``actor`` stays the acting principal string (a human username, or an explicit
     # non-human principal such as "execution-engine" / "probation-soak-collector"); ``actor_user`` is the AUTHENTICATED
     # website user who initiated the request, filled for every event written inside an NMAS request (including domain
     # events written by services) from core.services.identity.context.  Everything below is redacted evidence only: no
@@ -1183,8 +1181,7 @@ class OperationalCheckRun(models.Model):
         super().save(*args, **kwargs)
 
 
-# =============================================================================
-# Phase 17 -- structured execution (Complete / Partial (UAT)).
+# Structured execution (Complete / Partial (UAT)).
 #
 # Persistence for the explicit, operator-triggered execution of a CURRENT plan's structured Configlets.  Like the
 # validation / plan / operational-check models these are append-oriented evidence: a run is created RUNNING when an
@@ -1192,7 +1189,6 @@ class OperationalCheckRun(models.Model):
 # and is immutable afterwards.  Per-Configlet results follow the same rule.  Neither model stores raw device output,
 # credentials or unbounded text -- only sanitized error categories and bounded, secret-free facts.  Execution never
 # changes ``Change.lifecycle_state`` (Golden / Probation / soak belong to later phases).
-# =============================================================================
 
 
 class ExecutionRunState(models.TextChoices):
@@ -1355,8 +1351,7 @@ class ExecutionDeviceLock(models.Model):
         return f"{self.device} locked by {holder}"
 
 
-# =============================================================================
-# Phase 18 -- Raw Configlets + isolated verifier / sandbox.
+# Raw Configlets + isolated verifier / sandbox.
 #
 # Raw Configlets are an EXPLICIT, separate escape hatch from the structured Device Builder (nothing here touches DeviceIntent
 # sections).  They are INPUT objects: the planner may materialise a VERIFIED revision into a normal, immutable plan Configlet
@@ -1364,7 +1359,6 @@ class ExecutionDeviceLock(models.Model):
 # revision, so "editing" always means a NEW revision and historical plans / verifications / executions keep referring to exactly
 # what existed.  Verification runs are append-only evidence (created RUNNING, finalised exactly once, immutable afterwards) and
 # are never mutated into a later result.  No model here stores a credential, a raw sandbox log or an environment dump.
-# =============================================================================
 
 
 class RawVerificationState(models.TextChoices):
@@ -1509,8 +1503,7 @@ class RawConfigletVerificationRun(models.Model):
         super().save(*args, **kwargs)
 
 
-# =============================================================================
-# Phase 19 -- immutable configuration bundles (UAT -> Probation -> Golden foundations).
+# Immutable configuration bundles (UAT -> Probation -> Golden foundations).
 #
 # A bundle is EVIDENCE, not a mutable "current configuration" record: an immutable, content-addressed artifact that freezes
 # exactly what a historical Partial (UAT) execution applied, with its provenance.  A lifecycle transition never edits a bundle:
@@ -1522,14 +1515,13 @@ class RawConfigletVerificationRun(models.Model):
 # every foreign key to history is PROTECT/RESTRICT (nothing a bundle pins can be deleted from under it); database constraints for
 # kind/parent shape and one-bundle-per-source uniqueness; no admin or edit form; and an on-demand integrity verifier that
 # recomputes the canonical digests from the stored contents (a stored "integrity_ok" flag is never trusted).
-# =============================================================================
 
 
 class BundleKind(models.TextChoices):
     """Explicit typed bundle kind -- never inferred from a name, an id prefix or the existence of a parent."""
 
     UAT = "UAT", "UAT"
-    # V2 Phase 5: the root artifact of a verified COMPLETE execution (an ordinary configuration Change or a new-device provisioning Change).
+    # The root artifact of a verified COMPLETE execution (an ordinary configuration Change or a new-device provisioning Change).
     # It is NOT a UAT bundle and is never
     # labelled as one: Complete applied the whole plan, the postcheck confirmed it, and nothing was left partially applied.
     DEPLOYED = "DEPLOYED", "Deployed (Complete, verified)"
@@ -1731,7 +1723,7 @@ class ConfigurationBundle(models.Model):
     def delete(self, *args, **kwargs):
         raise ValueError("ConfigurationBundle records are historical artifacts and cannot be deleted.")
 
-    # -- read-only views of the frozen manifest (never a second copy of state) -----------------------------------------------
+    # read-only views of the frozen manifest (never a second copy of state)
     @property
     def payload(self) -> dict:
         return (self.manifest or {}).get("payload") or {}
@@ -1805,8 +1797,7 @@ class ConfigurationBundleItem(models.Model):
         raise ValueError("ConfigurationBundleItem records are historical artifacts and cannot be deleted.")
 
 
-# =============================================================================
-# Phase 20 -- probation soak evidence and the operator's Golden decision.
+# Probation soak evidence and the operator's Golden decision.
 #
 # A soak is the OBSERVATION of one exact, immutable Probation bundle over real elapsed time.  It is evidence, not configuration: nothing
 # here holds a device lock, a transaction or a session open for the window (the collector opens and closes short read-only units of work
@@ -1821,7 +1812,6 @@ class ConfigurationBundleItem(models.Model):
 #
 # State (lifecycle) and result (technical evaluation) are different questions and are different fields.  GOLDEN is a bundle kind / decision
 # outcome, never a soak state or result.
-# =============================================================================
 
 
 class SoakState(models.TextChoices):
@@ -1866,7 +1856,7 @@ class ProbationSoakRun(models.Model):
     required_end_at = models.DateTimeField(editable=False, help_text="started_at + the pinned duration, computed once by the server.")
     finished_at = models.DateTimeField(null=True, blank=True)
     started_by = models.CharField(max_length=150, blank=True, default="", editable=False)
-    # V2 Phase 5C: the immutable START-TIME baseline -- what exactly entered probation: per-device configuration digests read at start,
+    # The immutable START-TIME baseline -- what exactly entered probation: per-device configuration digests read at start,
     # the pre / post change digests where the lineage has them, and references to the validation / postcheck / health / topology evidence.
     baseline = models.JSONField(default=dict, blank=True, editable=False, help_text="Digests and references only; never configuration text.")
     baseline_digest = models.CharField(max_length=64, blank=True, default="", editable=False, help_text="SHA-256 of the canonical baseline.")
@@ -2025,7 +2015,6 @@ class GoldenDecision(models.Model):
         raise ValueError("GoldenDecision records are durable history and cannot be deleted.")
 
 
-# =============================================================================
 # One-time LEGACY BASELINE BOOTSTRAP (between Phase 20 and Phase 21).
 #
 # The lab was configured traditionally BEFORE the automation framework existed, so its running configuration cannot honestly be pushed through
@@ -2035,7 +2024,6 @@ class GoldenDecision(models.Model):
 # never look like a Probation soak, and no fake Change / plan / UAT / soak is created to satisfy the normal lineage.
 #
 # Same guarantees as the Phase-20 models: append-oriented, guarded manager (no queryset update / delete), finalised exactly once, never deleted.
-# =============================================================================
 
 
 class LegacyBootstrapRun(models.Model):
@@ -2194,12 +2182,10 @@ class LegacyBootstrapDecision(models.Model):
         raise ValueError("LegacyBootstrapDecision records are durable history and cannot be deleted.")
 
 
-# =============================================================================
-# Phase 23 -- managed-device credential metadata and password-rotation audit.
+# Managed-device credential metadata and password-rotation audit.
 #
 # Secret values NEVER enter these tables. ``secret_ref`` points to the
 # protected runtime provider; version fields are opaque, non-secret IDs.
-# =============================================================================
 
 
 class CredentialStatus(models.TextChoices):
@@ -2455,15 +2441,12 @@ class DeviceLoginMfaPolicy(models.Model):
         super().save(*args, **kwargs)
 
 
-
-# =============================================================================
 # Automation workflows -- Configuration Changes / Remove Configuration.
 #
 # A RunningConfigSnapshot is the SANITIZED running configuration an operator
 # looked at (the same sanitizer and digest formula as the Phase-20.5 import
 # provenance).  Line numbers on both workbench pages refer to its text, and a
 # Change built from it carries its digest so execution refuses a stale basis.
-# =============================================================================
 
 
 class ChangeWorkflow(models.TextChoices):
@@ -2538,8 +2521,7 @@ class ConfigRemoval(models.Model):
         return f"{self.change.change_id} / {self.device_name} removal ({self.status})"
 
 
-
-# --- V2 Phase 1: NMAS website identity / authorization / MFA ------------------------------------------------------------
+# NMAS website identity / authorization / MFA
 
 
 class NmasAccess(models.Model):
@@ -2589,7 +2571,7 @@ class AppMfaDevice(models.Model):
         return f"Website MFA for {self.user} ({state})"
 
 
-# --- V2 Phase 1: capability evidence --------------------------------------------------------------------------------------
+# capability evidence
 
 
 class CapabilityEvidence(models.Model):
@@ -2653,7 +2635,7 @@ class CapabilityAssessment(models.Model):
         super().save(*args, **kwargs)
 
 
-# --- V2 Phase 3: intent-based configuration templates ---------------------------------------------------------------------
+# intent-based configuration templates
 #
 # A template is REUSABLE SEMANTIC INTENT, never a CLI blob: ``intent`` is the vendor-neutral, name-keyed structure the
 # config importers already produce (core.services.config_import.schema), with ``{{ parameter }}`` placeholders for
@@ -2796,8 +2778,7 @@ class ConfigurationTemplateVersion(models.Model):
         return super().delete(*args, **kwargs)
 
 
-# =============================================================================
-# V2 Phase 5A -- NEW DEVICE PROVISIONING (core.services.provisioning).
+# NEW DEVICE PROVISIONING (core.services.provisioning).
 #
 # A provisioning run is the operator's request to bring ONE device that NMAS does not manage yet under management.  It is an orchestration and
 # evidence record OVER the existing Change lifecycle, never a second one: the candidate, its validation, plan, precheck, execution and postcheck
@@ -2811,7 +2792,6 @@ class ConfigurationTemplateVersion(models.Model):
 #                       tracked IaC inventory of the production lab and always wins on a name; this registry only ADDS devices a run admitted.
 #
 # No credential is ever stored: a bootstrap target is a container / address reference, and secret-shaped text is refused by the service.
-# =============================================================================
 
 
 class ProvisioningStatus(models.TextChoices):
@@ -3042,15 +3022,13 @@ class ProvisionedDevice(models.Model):
         raise ValueError("ProvisionedDevice records are history: retire the device instead of deleting it.")
 
 
-# =============================================================================
-# V2 Phase 5B -- TRAFFIC / TEST WORKBENCH (core.services.traffic).
+# TRAFFIC / TEST WORKBENCH (core.services.traffic).
 #
 # One row per controlled network test between two catalogued lab ENDPOINTS (H1-H4, WebServer).  Endpoints stay unmanaged: a run never
 # creates a managed device, a registry entry or a NetBox object.  A run is evidence: it stores what was asked, the bounded parameters the
 # server actually used, a STRUCTURED description of the operation (tool + validated arguments -- never a shell string), the parsed metrics
 # and a bounded copy of the tool output.  It is written once when requested, moved to RUNNING, finalised exactly once, and immutable and
 # undeletable afterwards.  No credential is involved anywhere: tests run host diagnostic binaries inside the endpoint's network namespace.
-# =============================================================================
 
 
 class TrafficTestFamily(models.TextChoices):
@@ -3146,7 +3124,6 @@ class TrafficRun(models.Model):
         raise ValueError("TrafficRun records are historical evidence and cannot be deleted.")
 
 
-# =============================================================================
 # State reconciliation: "what NMAS last expected of a device" != "the current state the operator accepts".
 #
 # NMAS history is true history: a Change that ran, ran.  When a device was later restored OUTSIDE NMAS, that history no
@@ -3155,7 +3132,6 @@ class TrafficRun(models.Model):
 # pins the digest NMAS expected and the digest that was actually observed, and records who accepted the observed state
 # and why.  It never changes a Change, an ExecutionRun, a Configlet or a device, and it holds digests only -- never
 # configuration text.  This is not Maintenance Mode and carries no maintenance state.
-# =============================================================================
 
 
 class ReconciliationCause(models.TextChoices):
@@ -3213,7 +3189,7 @@ class StateReconciliation(models.Model):
         raise ValueError("StateReconciliation records are durable history and cannot be deleted.")
 
 
-# ---------------------------------------------------------------------------------------------------- V2: Maintenance Mode
+# V2: Maintenance Mode
 class MaintenanceRecord(models.Model):
     """One maintenance transaction of one device.  The lifecycle is ``core.services.maintenance_mode.lifecycle``; this row
     is its CURRENT stored form.  ``snapshot`` holds the readiness report, the plan, the findings and the history.  What
@@ -3302,8 +3278,7 @@ class MaintenanceEvidence(models.Model):
         raise ValueError("MaintenanceEvidence records are durable history and cannot be deleted.")
 
 
-# =============================================================================
-# V2 Lifecycle Phase 2 -- MANAGED-DEVICE IDENTITY, ATTACHMENTS AND BOOTSTRAP AUTHORIZATION (core.services.devices).
+# MANAGED-DEVICE IDENTITY, ATTACHMENTS AND BOOTSTRAP AUTHORIZATION (core.services.devices).
 #
 # ``ManagedDevice`` is the lifecycle / identity layer over the EXISTING inventory sources, not a second inventory: a device
 # NMAS already manages through ``inventory.yml`` keeps every address and credential reference there (the tracked file stays
@@ -3316,7 +3291,6 @@ class MaintenanceEvidence(models.Model):
 # per-instance write token and uses a version compare-and-swap; a plain ``save()`` / ``QuerySet.update()`` that touches them
 # is refused.  Observations, lifecycle events are append-only; events are hash-chained per device.
 # No credential, private key, token or shared secret is ever stored by any model in this section.
-# =============================================================================
 
 SERIAL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$")
 MAC_RE = re.compile(r"^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$")
@@ -4002,8 +3976,7 @@ class DeviceLifecycleEvent(models.Model):
         raise ValueError("DeviceLifecycleEvent records are durable history and cannot be deleted.")
 
 
-# =============================================================================
-# V2 Lifecycle Phase 3 -- native ZTP, DHCP discovery and secure bootstrap (``core.services.ztp``)
+# Native ZTP, DHCP discovery and secure bootstrap (``core.services.ztp``)
 #
 # A ``BootstrapNetwork`` is an explicitly modelled, isolated bootstrap path (never VLAN 200, never the Containerlab
 # management network, never a production pool).  A ``ZtpSession`` is ONE onboarding attempt of ONE registered device under ONE
@@ -4012,7 +3985,6 @@ class DeviceLifecycleEvent(models.Model):
 # key lives in the protected runtime secret provider (``enrollment_key_ref`` is an opaque reference) and only the PUBLIC key and
 # fingerprints are stored.  Artifacts are secret-free by construction; deliveries and DHCP lease observations are evidence.
 # Nothing here admits a device to production.
-# =============================================================================
 
 
 class DhcpProviderKind(models.TextChoices):
@@ -4419,8 +4391,7 @@ class DhcpProviderApplication(models.Model):
         raise ValueError("DhcpProviderApplication records are evidence and cannot be deleted.")
 
 
-# =============================================================================
-# V2 Lifecycle Phase 4 -- MANAGEMENT MULTIHOMING, MANAGEMENT VRF, FAILOVER AND BOOTSTRAP CREDENTIAL RETIREMENT
+# MANAGEMENT MULTIHOMING, MANAGEMENT VRF, FAILOVER AND BOOTSTRAP CREDENTIAL RETIREMENT
 # (core.services.management).
 #
 # A device may have several registered management paths.  Each path is an EXPECTATION with physical provenance (the approved
@@ -4430,7 +4401,6 @@ class DhcpProviderApplication(models.Model):
 # caller.  At most one path per device is active; the selector (core.services.management.selector) is the only writer of
 # health counters, the active flag and the per-device management state, under a version compare-and-swap.
 # No path record holds a credential: credential SOURCES are references (inventory key, DeviceCredential id, ZTP enrollment).
-# =============================================================================
 
 MGMT_VRF_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,31}$")
 
@@ -4991,7 +4961,6 @@ class ManagementChannel(models.Model):
         raise ValueError("ManagementChannel records are history and cannot be deleted.")
 
 
-# =============================================================================
 # V2 Phases 5 + 6 -- TRUSTED UPSTREAM ISOLATION, GOVERNED COMMISSIONING AND PRODUCTION ADMISSION
 # (core.services.isolation, core.services.commissioning)
 #
@@ -5008,7 +4977,6 @@ class ManagementChannel(models.Model):
 #   LifecycleOutboxEvent   durable, idempotent hand-off records (NSOT / topology / monitoring) for the consumers of Phase 8.
 #
 # Nothing here stores a credential, private key or token.
-# =============================================================================
 
 
 class IsolationState(models.TextChoices):
@@ -5361,7 +5329,7 @@ class OutboxTopic(models.TextChoices):
     NSOT_DEVICE_ADMITTED = "NSOT_DEVICE_ADMITTED", "NetBox: device admitted (status / interfaces / addresses)"
     TOPOLOGY_DEVICE_ADMITTED = "TOPOLOGY_DEVICE_ADMITTED", "Topology graph: device and its production links"
     MONITORING_TARGET_ADMITTED = "MONITORING_TARGET_ADMITTED", "Monitoring: new target (telemetry, syslog, health)"
-    # V2 Phase 8: one lifecycle fact (discovered, verified, isolated, commissioned, maintenance, decommissioned, restored,
+    # One lifecycle fact (discovered, verified, isolated, commissioned, maintenance, decommissioned, restored,
     # attachment / management-path change, ...) per consumer; consumers apply it in per-device ``sequence`` order
     NSOT_DEVICE_STATE = "NSOT_DEVICE_STATE", "NetBox: device lifecycle fact"
     TOPOLOGY_DEVICE_STATE = "TOPOLOGY_DEVICE_STATE", "Topology graph: device lifecycle fact"
@@ -5415,9 +5383,7 @@ class LifecycleOutboxEvent(models.Model):
         raise ValueError("LifecycleOutboxEvent records are history and cannot be deleted.")
 
 
-# ================================================================================================================================
 # V2 Phases 7 + 8: governed decommissioning / restoration, and the infrastructure projections (NetBox, topology, monitoring)
-# ================================================================================================================================
 class DeviceConfigSnapshot(models.Model):
     """One immutable, sanitized running configuration of a managed device, captured through NMAS's own device session.
 
@@ -5728,8 +5694,7 @@ class NsotProjection(models.Model):
         default_permissions = ()
 
 
-# ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# NMAS V2 troubleshooting substrate (spec section 2).  ADDITIVE ONLY: nothing above this line is touched.
+# NMAS V2 troubleshooting substrate (spec section 2).
 #
 # Every entity is a typed, case-scoped record.  History rules (enforced here AND by core.services.troubleshooting):
 #   * append-only (never modifiable, never deletable):  TsEvidenceBlob, TsEvidenceRef, TsObservation, TsDiagnosticTest,
@@ -5738,9 +5703,8 @@ class NsotProjection(models.Model):
 #   * lifecycle-mutable (state moves are written to the hash-chained audit journal by the repository): TsCase,
 #     TsHypothesis, TsProductionFlowMonitor, TsExceptionPolicy, TsAIHandoff, TsRemediationPlan, TsActionExecution,
 #     TsVerificationRecord
-# The class names carry a ``Ts`` prefix because ``AuditEvent`` (control-plane audit) and others already exist; the
-# spec's entity names map one-to-one (see docs/troubleshooting/architecture.md).
-# ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# The ``Ts`` prefix avoids clashing with ``AuditEvent`` (control-plane audit) and other existing models; the spec's
+# entity names map one-to-one (see docs/troubleshooting/architecture.md).
 
 TS_SCHEMA_VERSION = "nmas.troubleshooting/1"
 
@@ -6332,7 +6296,7 @@ class TsAuditEvent(_TsAppendOnly):
         constraints = [models.UniqueConstraint(fields=["case", "seq"], name="ts_audit_unique_seq")]
 
 
-# ---------------------------------------------------------------------------------------------- owner-delegated change grants
+# owner-delegated change grants
 DELEGATED_GRANT_OPERATIONS = ("ceos-mfa-reconcile",)
 DELEGATED_GRANT_VERIFICATION = ("HUMAN", "MACHINE")
 

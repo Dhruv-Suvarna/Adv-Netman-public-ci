@@ -36,7 +36,7 @@ def make_provider():
     return StubProvider()
 
 
-# ===================================================================================================== ai.py gate
+# ai.py gate
 class AiExceptionTests(SimpleTestCase):
     def test_exception_carries_its_code_message_and_details(self):
         err = ai.AiRefused("UNCERTAINTY_REQUIRED", "state why", field="uncertainty")
@@ -93,7 +93,7 @@ class HandoffGateUnitTests(TestCase):
         self.assertFalse(ai.resume(PROPOSER, h.record_id)["stale_inflight_cleared"])
 
 
-# ============================================================================================ ai_runtime helpers
+# ai_runtime helpers
 class ModelIoTests(SimpleTestCase):
     def test_load_provider_returns_the_configured_factory_product(self):
         provider = air.load_provider(f"{__name__}:make_provider")

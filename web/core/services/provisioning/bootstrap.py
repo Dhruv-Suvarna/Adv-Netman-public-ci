@@ -34,7 +34,7 @@ SUPPORTED_TRANSPORTS = {
     models.Platform.UBUNTU_FRR: {
         Transport.DOCKER_EXEC: "LinuxExecutor: every read and write is `docker exec <container> <validated argv>`; no credential, no inventory entry needed.",
     },
-    # V2 Phase 6: a natively onboarded cEOS is reached by the ordinary CeosExecutor through nsot_live's commissioning fallback
+    # A natively onboarded cEOS is reached by the ordinary CeosExecutor through nsot_live's commissioning fallback
     # (commissioning.transport): its ZTP-enrolled pinned host key and the key-only service credential of a COMPLETE bootstrap
     # credential retirement.  Only commissioning runs use it, and writes are allowed only while the commissioning is approved.
     models.Platform.ARISTA_CEOS: {

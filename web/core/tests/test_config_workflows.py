@@ -319,9 +319,7 @@ class ContributionTests(TestCase):
                 self.assertEqual((row["mode"], row["executable"]), (mode, apply == "SUPPORTED"))
 
 
-# ---------------------------------------------------------------------------------------------------------------------
 # Pages: identical split layout, honest routing, read-only GETs, explicit POSTs only
-# ---------------------------------------------------------------------------------------------------------------------
 from unittest import mock  # noqa: E402
 
 from django.urls import reverse  # noqa: E402

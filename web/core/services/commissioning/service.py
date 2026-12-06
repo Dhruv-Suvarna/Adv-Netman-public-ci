@@ -122,7 +122,7 @@ def _transition(device, to_state: str, *, actor: str, record) -> None:
         raise _Abort(result.blockers)
 
 
-# ------------------------------------------------------------------------------------------------------------- open
+# open
 def session_of(device):
     return models.ZtpSession.objects.select_related("authorization", "network").filter(
         device=device, stage=models.ZtpSessionStage.BOOTSTRAPPED).order_by("-id").first()
@@ -188,7 +188,7 @@ def open_commissioning(device, *, actor: str, role: str = "") -> CommissioningRe
     return CommissioningResult(True, action, record, [], {"provisioning_run": run.prov_id})
 
 
-# ------------------------------------------------------------------------------------------------------------- readiness
+# readiness
 def _check(rows, name, ok, code, detail=""):
     rows.append({"check": name, "ok": bool(ok), "code": "" if ok else code, "detail": str(detail)[:200]})
 

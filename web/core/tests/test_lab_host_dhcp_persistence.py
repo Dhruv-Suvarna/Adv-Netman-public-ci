@@ -51,7 +51,7 @@ def proc(stdout="", rc=0):
     return subprocess.CompletedProcess([], rc, stdout, "")
 
 
-# --- the host spec carries no static addressing ------------------------------------------------------------------------
+# the host spec carries no static addressing
 class HostSpecTests(SimpleTestCase):
     @case("CFG:labs/lab-hosts/hosts.json:LOAD:POSITIVE", target="labs/lab-hosts/hosts.json", polarity=POSITIVE,
           condition="the tracked Lab 8/9 end-host spec", expected="lab_hosts_ensure.load_spec validates it (H5, H1-1, H6)")
@@ -91,7 +91,7 @@ class HostSpecTests(SimpleTestCase):
         self.assertIn("exec udhcpc -f -i eth1 -x hostname:H5 -s /usr/share/udhcpc/default.script", command[2])
 
 
-# --- ensure: holder / host container ----------------------------------------------------------------------------------
+# ensure: holder / host container
 def info(mode="container:holder-id", cmd=None, caps=("NET_ADMIN",), running=True):
     return {"Id": "holder-id", "State": {"Running": running, "Pid": 42},
             "HostConfig": {"NetworkMode": mode, "CapAdd": list(caps)}, "Config": {"Cmd": cmd if cmd is not None else ens.host_command(H5)}}
@@ -162,7 +162,7 @@ class HostContainerTests(SimpleTestCase):
         self.assertEqual(actions, ["host_rejoined_holder_netns"])
 
 
-# --- ensure: link / data plane ----------------------------------------------------------------------------------------
+# ensure: link / data plane
 class LinkTests(SimpleTestCase):
     def test_existing_eth1_is_left_alone(self):
         with mock.patch.object(ens, "link", return_value={"ifname": "eth1"}), mock.patch.object(ens, "run") as run:
@@ -374,7 +374,7 @@ class EnsureAllTests(SimpleTestCase):
         run.assert_not_called()
 
 
-# --- IPAM intent ------------------------------------------------------------------------------------------------------
+# IPAM intent
 class IpamIntentTests(SimpleTestCase):
     def manifest(self):
         return yaml.safe_load((REPO / "netbox/lab_clients.yml").read_text())
@@ -413,7 +413,7 @@ class IpamIntentTests(SimpleTestCase):
             self.assertEqual(seg["relay_targets"], ["192.168.200.100"])
 
 
-# --- NetBox -> DHCP context -------------------------------------------------------------------------------------------
+# NetBox -> DHCP context
 def nb_record(**kw):
     return SimpleNamespace(**kw)
 
@@ -498,7 +498,7 @@ class LabClientContextTests(SimpleTestCase):
         self.assertEqual(get_one.call_args.kwargs, {"vid": 10, "site": netbox_ipam.LAB1_SITE_SLUG})
 
 
-# --- gateways relay to NMAS -------------------------------------------------------------------------------------------
+# gateways relay to NMAS
 class EosConfigTests(SimpleTestCase):
     ITEM = {"container": "nmas-demo-r7", "interface": "Vlan10", "line": "ip helper-address 192.168.200.100"}
 
@@ -537,7 +537,7 @@ class EosConfigTests(SimpleTestCase):
             self.assertFalse(att.eos_line_present("r7", self.ITEM))
 
 
-# --- direct positive / negative cases per helper (test governance: every new symbol is proven both ways) ---------------
+# direct positive / negative cases per helper (test governance: every new symbol is proven both ways)
 class EnsureHelperCases(SimpleTestCase):
     RUNNING = {"State": {"Running": True, "Pid": 4242}}
 

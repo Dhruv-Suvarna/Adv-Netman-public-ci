@@ -222,7 +222,7 @@ def operations(lines, *, strict: bool = False) -> list[Operation]:
     return [operation(line, strict=strict) for line in statements(lines)]
 
 
-# --- tree ------------------------------------------------------------------------------------------------------------
+# tree
 def _child(node: dict, step: Step, *, create: bool):
     if not step.key:
         if step.name not in node:

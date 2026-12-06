@@ -63,7 +63,7 @@ def quiet():
     return contextlib.redirect_stdout(io.StringIO())
 
 
-# --------------------------------------------------------------------------------------------------------------- cpu
+# cpu
 
 
 class CpuAlertsClosureTests(unittest.TestCase):
@@ -128,7 +128,7 @@ class CpuAlertsClosureTests(unittest.TestCase):
             self.assertFalse(cpu_alerts.confirm_stored(self.EVENT))
 
 
-# ----------------------------------------------------------------------------------------------------------- grafana
+# grafana
 
 
 class FakeGrafana:
@@ -263,7 +263,7 @@ class GrafanaClosureTests(unittest.TestCase):
                 grafana.verify_grafana()
 
 
-# ----------------------------------------------------------------------------------------------------------- netconf
+# netconf
 
 
 class FakeManager:
@@ -364,7 +364,7 @@ class NetconfClosureTests(unittest.TestCase):
         self.assertIn("R2: FAIL timed out", out)
 
 
-# -------------------------------------------------------------------------------------------------------------- nmas
+# nmas
 
 
 class NmasClosureTests(unittest.TestCase):
@@ -454,7 +454,7 @@ class NmasClosureTests(unittest.TestCase):
         inventory.assert_called_once_with()
 
 
-# ------------------------------------------------------------------------------------------- telemetry / Linux adapter
+# telemetry / Linux adapter
 
 
 class TelemetryClosureTests(unittest.TestCase):

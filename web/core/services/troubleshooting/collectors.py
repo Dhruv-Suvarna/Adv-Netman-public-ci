@@ -143,9 +143,7 @@ def plan_telemetry(*, gnmi: bool, snmp: bool, prefer: str = "auto") -> dict:
     return {"selected": selected, "unavailable": unavailable, "reason": reason}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Budgets and backpressure
-# --------------------------------------------------------------------------------------------------------------------
 class BudgetExceeded(Exception):
     def __init__(self, which: str):
         super().__init__(which)
@@ -224,9 +222,7 @@ class BoundedBuffer:
         return True
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Targets, admission, capability
-# --------------------------------------------------------------------------------------------------------------------
 ADMITTED_STATES = frozenset({"ADMITTED", "ACTIVE", "VERIFIED", "MANAGED", "IN_SERVICE", "OPERATIONAL"})
 BLOCKED_STATES = frozenset({"WITHDRAWN", "DECOMMISSIONED", "DECOMMISSION", "RETIRED", "UNVERIFIED", "PENDING", "REJECTED", "QUARANTINED"})
 
@@ -285,9 +281,7 @@ def check_admission(target: Target, source_type: str, *, operation: str = "read"
     return Admission(True, flags=("MAINTENANCE_MODE",) if target.maintenance else ())
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # CLI command catalogue and read-only validation
-# --------------------------------------------------------------------------------------------------------------------
 class CommandNotAllowed(Exception):
     pass
 
@@ -476,9 +470,7 @@ class PermissionDenied(Exception):
     pass
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Raw stores, evidence, bundle assembly
-# --------------------------------------------------------------------------------------------------------------------
 class InMemoryRawStore:
     """Replay store: ``put`` keeps the REDACTED raw text keyed by the as-received hash.  Production callers inject a secured store."""
 
@@ -585,9 +577,7 @@ def merge_bundles(bundles: Iterable[dict]) -> dict:
             "coverage": {"requested": sum(b["coverage"]["requested"] for b in bundles), "collected": sum(b["coverage"]["collected"] for b in bundles), "missing_by_reason": cov}}
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Collector base
-# --------------------------------------------------------------------------------------------------------------------
 class _BaseCollector:
     source_type = SourceType.CLI
     name = "base"
@@ -618,9 +608,7 @@ class _BaseCollector:
         run.missing.append(missing_record(reason, source_type=run.source_type, device=run.target.device, detail=detail, command=command, observed_at=run.now()))
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # CLI collector
-# --------------------------------------------------------------------------------------------------------------------
 _VERSION_RE = (re.compile(r"Software image version:\s*(\S+)"), re.compile(r"Version\s+(\d+\.\d+[\w.()]*)"), re.compile(r"FRRouting\s+(\d+\.\d+(?:\.\d+)?)"),
                re.compile(r"\"version\":\s*\"([^\"]+)\""))
 
@@ -791,9 +779,7 @@ class CliCollector(_BaseCollector):
             evidence["parser"] = res["parser"]
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # DNS (typed, bounded, read-only; the query itself is performed by an injected authorized runner -- this module never opens a socket)
-# --------------------------------------------------------------------------------------------------------------------
 DNS_MAX_RESPONSE_BYTES = 65_536
 _DNS_NEEDS = {"resolver_config": (), "time_sync": (), "transport": ("server",), "query": ("name", "qtype", "server", "role"), "soa": ("zone", "server", "role"),
               "zone_status": ("zone", "server"), "delegation": ("zone",), "records": ("name",), "dnssec": ("zone", "server")}
@@ -980,9 +966,7 @@ class DnsCollector(_BaseCollector):
                 self._sleep(self.budget.backoff_s * attempts)
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Active probes: bounded TCP connect + path trace through an injected runner (adapters/probes.py owns contracts and parsing)
-# --------------------------------------------------------------------------------------------------------------------
 PROBE_MAX_RESPONSE_BYTES = 65_536
 PROBE_OPS = ("tcp_connect", "path_trace", "pmtu_probe")
 
@@ -1271,9 +1255,7 @@ class ProbeCollector(_BaseCollector):
         return None
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # gNMI / OpenConfig
-# --------------------------------------------------------------------------------------------------------------------
 GNMI_ALLOWED_PREFIXES = ("/interfaces/interface", "/system/state", "/system/cpus", "/system/memory", "/components/component", "/lldp",
                          "/network-instances/network-instance", "/openconfig-interfaces:interfaces")
 MIN_SAMPLE_INTERVAL_NS = 5_000_000_000
@@ -1357,9 +1339,7 @@ class GnmiCollector(_BaseCollector):
         return self.refuse_operation(target, "gNMI Set")
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # SNMP
-# --------------------------------------------------------------------------------------------------------------------
 SNMP_ALLOWED_PREFIXES = ("1.3.6.1.2.1.1.", "1.3.6.1.2.1.2.2.1.", "1.3.6.1.2.1.31.1.1.1.", "1.3.6.1.2.1.25.3.3.1.", "1.3.6.1.6.3.10.2.1.1")
 IF_TABLE_COLUMNS = {
     "ifName": "1.3.6.1.2.1.31.1.1.1.1", "ifMtu": "1.3.6.1.2.1.2.2.1.4", "ifSpeed": "1.3.6.1.2.1.2.2.1.5", "ifAdminStatus": "1.3.6.1.2.1.2.2.1.7",
@@ -1450,9 +1430,7 @@ class SnmpCollector(_BaseCollector):
         return self.refuse_operation(target, "SNMP SET")
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Syslog, NetFlow/IPFIX, capture metadata
-# --------------------------------------------------------------------------------------------------------------------
 class SyslogCollector(_BaseCollector):
     source_type = SourceType.SYSLOG
     name = "syslog"
@@ -1571,9 +1549,7 @@ class CaptureMetadataCollector(_BaseCollector):
         return run.bundle(extra={"capture": {"violations": res["violations"]}})
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # NETCONF
-# --------------------------------------------------------------------------------------------------------------------
 NETCONF_FILTERS = {
     "interfaces": '<filter type="subtree"><interfaces xmlns="http://openconfig.net/yang/interfaces"><interface/></interfaces></filter>',
     "hostname": '<filter type="subtree"><system xmlns="http://openconfig.net/yang/system"><state><hostname/></state></system></filter>',
@@ -1660,9 +1636,7 @@ class NetconfCollector(_BaseCollector):
         return self.refuse_operation(target, "NETCONF edit-config")
 
 
-# --------------------------------------------------------------------------------------------------------------------
 # Snapshots and intent inputs (config / state / NetBox / golden)
-# --------------------------------------------------------------------------------------------------------------------
 class ProviderCollector(_BaseCollector):
     """Collects from injected read-only providers: config/state snapshot readers, NetBox intent, golden-config lookups.  A provider that
     raises or returns nothing yields a missing record; a missing ``url`` is surfaced (``NO_OPERATOR_URL``), never invented."""

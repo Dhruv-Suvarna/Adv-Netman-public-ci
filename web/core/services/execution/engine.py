@@ -82,7 +82,7 @@ class _Attempt:
     auto_checked: list = field(default_factory=list)
     error: dict | None = None
     blockers: list = field(default_factory=list)
-    management: dict = field(default_factory=dict)       # V2 Phase 4: device -> the management endpoint the run wrote through
+    management: dict = field(default_factory=dict)       # Device -> the management endpoint the run wrote through
 
 
 def _record_acknowledgements(change, acknowledgements: dict, actor: str, now) -> None:
@@ -140,7 +140,7 @@ def execute_change(
 
     report = _report(run, gate, attempt, outcome)
     run = persistence.finalize_run(run, outcome=outcome, report=report, postcheck_run=attempt.postcheck_run, now=timezone.now())
-    try:   # V2 Phase 5A: a provisioning request records the finalised outcome (or reconciles a failure); never alters the run
+    try:   # A provisioning request records the finalised outcome (or reconciles a failure); never alters the run
         provisioning_gate.after_execution(run)
     except Exception:  # noqa: BLE001 - bookkeeping of a finished run must never turn into an engine failure
         pass
@@ -154,7 +154,7 @@ def _default_factory():
     return executor_for
 
 
-# --- the locked run --------------------------------------------------------------------------------------------------------
+# the locked run
 def _drive(run, change, gate, attempt: _Attempt, *, through_cfg_id, acknowledgements, confirm_mode, executor_factory, evidence_provider,
            sources, sleep, clock) -> str:
     plan, scope, mode = gate.plan, gate.scope, run.mode
@@ -282,7 +282,7 @@ def _apply_all(run, attempt: _Attempt):
     return None
 
 
-# --- verification (Phase-15 postcheck, with bounded settling) ---------------------------------------------------------------
+# verification (Phase-15 postcheck, with bounded settling)
 def _postcheck(plan, cfg_ids: list[str], *, actor: str, evidence_provider, sleep, clock) -> tuple[dict, object | None]:
     """-> (summary, persisted postcheck run).  Never raises and never returns PASS for missing evidence."""
     timeout, interval = settle_timeout_seconds(), settle_interval_seconds()
@@ -342,7 +342,7 @@ def _after_failure(run, plan, attempt: _Attempt, failed_spec, mode, evidence_pro
     return Outcome.FAILED_ROLLED_BACK if complete else Outcome.FAILED_COMPENSATION_INCOMPLETE
 
 
-# --- compensation (Complete only) ---------------------------------------------------------------------------------------------
+# compensation (Complete only)
 def _compensate(run, attempt: _Attempt) -> bool:
     """Undo, in REVERSE order, exactly what this run may have changed; verify each.  True only when every undo is proven."""
     by_id = {s.cfg_id: s for s in attempt.specs}
@@ -361,7 +361,7 @@ def _compensate(run, attempt: _Attempt) -> bool:
     return everything_restored
 
 
-# --- the persisted report --------------------------------------------------------------------------------------------------
+# the persisted report
 def _report(run, gate, attempt: _Attempt, outcome: str) -> dict:
     scope = gate.scope
     attempted = set(attempt.applied) | set(attempt.satisfied) | set(attempt.failed)
@@ -388,7 +388,7 @@ def _report(run, gate, attempt: _Attempt, outcome: str) -> dict:
             "configlets": gate.configlet_rows,
         },
         "warnings": gate.warnings, "blockers": attempt.blockers, "limitations": list(LIMITATIONS), "persistence": "RUNNING_CONFIG_ONLY",
-        # Phase 18: execution history references the EXACT pinned revision (and verification run) of every raw Configlet in scope
+        # Execution history references the EXACT pinned revision (and verification run) of every raw Configlet in scope
         "raw_configlets": [{"cfg_id": s.cfg_id, **(s.raw or {}), **({"integrity_error": s.integrity_error} if s.integrity_error else {})}
                            for s in attempt.specs if s.origin == "RAW"],
     }

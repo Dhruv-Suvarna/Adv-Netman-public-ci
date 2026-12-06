@@ -261,13 +261,13 @@ def _role(name: str) -> str:
     return "unknown"
 
 
-# --- Presentation-only hierarchical layout --------------------------------
+# Presentation-only hierarchical layout
 #
 # Everything below decides where an already-real node is *drawn*. It never
 # adds, removes, or reinterprets a node or edge: `build_base_graph` above this
 # point is the only place topology identity is established, straight from
 # `active_topology_snapshot()`. The tier map keys on node identity, which the
-# frozen Lab 1 baseline (see AGENTS.md) documents as stable naming
+# frozen Lab 1 baseline (see CONTRIBUTING.md) documents as stable naming
 # (R1/R2/.../R5, S1-S4, H1-H4, WebServer, mgmt_swt); this is visualization
 # metadata only and must never be read as a topology relationship. A node
 # outside that documented set still renders (via the role-based fallback)
@@ -300,7 +300,7 @@ _MANAGEMENT_ROW_SPACING = 70.0
 def _presentation_tier(name: str, role: str) -> int | None:
     """Purely cosmetic vertical row for `name` (`None` => management zone).
 
-    Documented for AGENTS.md-frozen names; anything else falls back to a
+    Documented for CONTRIBUTING.md-frozen names; anything else falls back to a
     role-derived row so the page still renders sensibly. This never affects
     graph node/edge identity, health, or the management/data `plane` field.
     """

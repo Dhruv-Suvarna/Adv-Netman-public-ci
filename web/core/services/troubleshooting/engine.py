@@ -61,7 +61,7 @@ class EngineConfig:
     alarm_window_seconds: int = 180
 
 
-# ----------------------------------------------------------------------------------------------------------------- replay provider
+# replay provider
 class ReplayProvider:
     """Replays recorded/simulated collections (fixture ``collections``) as ``collection_bundle/1`` documents.
 
@@ -105,7 +105,7 @@ class ReplayProvider:
         return out
 
 
-# ------------------------------------------------------------------------------------------------------------------- helpers
+# helpers
 def case_target(case) -> str:
     return (case.affected_scope.get("devices") or [""])[0]
 
@@ -141,7 +141,7 @@ def intended_flow_paths(intent: dict, flow: dict) -> tuple[list[dict], list[dict
     return fwd, rev
 
 
-# ---------------------------------------------------------------------------------------------------------------------- engine
+# engine
 class Engine:
     def __init__(self, actor: repo.Actor, case, runbook: Runbook | str, *, sources: bl.BaselineSources, provider: EvidenceProvider, now: datetime,
                  alarms: list[dict] | None = None, config: EngineConfig | None = None, link_checker: Callable[[str], bool] | None = None,
@@ -156,7 +156,7 @@ class Engine:
         self.results: dict[str, Result] = {}
         self.matrix: list[dict] = []
 
-    # --------------------------------------------------------------------------------------------------------------------- run
+    # run
     def run(self) -> dict[str, Any]:
         problems = self.rb.validate()
         if problems:
@@ -186,7 +186,7 @@ class Engine:
                 except ValueError:
                     pass
 
-    # ------------------------------------------------------------------------------------------------------------------ collect
+    # collect
     def plan(self) -> dict[str, list[str]]:
         wanted = sorted({k for t in self.rb.tests for k in t.sources})
         devices = list(self.case.affected_scope.get("devices", []))
@@ -231,7 +231,7 @@ class Engine:
         self.ev_ids["alarms"] = ref.evidence_id
         return {"run": "alarm-feed", "device": dev, "command": "alarm_feed", "status": "SUCCEEDED", "observations": len(self.alarms), "evidence": ref.evidence_id}
 
-    # --------------------------------------------------------------------------------------------------------------- normalize
+    # normalize
     def normalize(self) -> dict[str, Any]:
         rows = list(m.TsObservation.objects.filter(case=self.case))
         by_fresh: dict[str, int] = {}
@@ -258,7 +258,7 @@ class Engine:
                    f"untrusted={len(untrusted)} missing={len(missing)} inconsistent={len(inconsistent)}"[:255], result="OK", now=self.now)
         return summary
 
-    # ---------------------------------------------------------------------------------------------------------------- baseline
+    # baseline
     def baseline(self) -> dict[str, Any]:
         flow = dict(self.case.flow_scope or {})
         devices = list(self.case.affected_scope.get("devices", []))
@@ -283,7 +283,7 @@ class Engine:
                 "soak_window": bs["soak_window"], "history_state": bs["history"].get("status"), "slo": bs["slo"].get("contract"), "changes": len(bs["classified_changes"]),
                 "intent_status": bs["intent"].get("status")}
 
-    # --------------------------------------------------------------------------------------------------------------- correlate
+    # correlate
     def correlate(self) -> dict[str, Any]:
         bs, flow = self.bs, dict(self.case.flow_scope or {})
         intent = bs["intent"] if bs["intent"].get("status") == "available" else {"nodes": [], "links": []}
@@ -414,7 +414,7 @@ class Engine:
             out.append(item)
         return out
 
-    # ------------------------------------------------------------------------------------------------------------------- test
+    # test
     def _context(self) -> Ctx:
         bs = self.bs
         view = load_view(self.actor, self.case, self.now)
@@ -602,7 +602,7 @@ class Engine:
                 repo.update_hypothesis(self.actor, rec, state="ELIMINATED", rationale=f"all applicable tests passed: {', '.join(t for t, _ in passes)}",
                                        contradicting=[e for _, r in passes for e in r.evidence_ids], confidence=0.0, now=self.now)
 
-    # ---------------------------------------------------------------------------------------------------------------- diagnose
+    # diagnose
     def diagnose(self) -> dict[str, Any]:
         res = self.results
         fails = [(t, r) for t, r in res.items() if r.verdict == "FAIL" and r.finding]
@@ -641,7 +641,7 @@ class Engine:
                    evidence_ids=list(((out.get("root_cause") or {}).get("evidence") or []))[:10])
         return out
 
-    # --------------------------------------------------------------------------------------------------------------------- dossier
+    # dossier
     def exhaustion_dossier(self) -> dict[str, Any]:
         rows = self.matrix
         applicable = [r for r in rows if r["applicable"]]
@@ -683,7 +683,7 @@ class Engine:
             "agent_identity": ""}), "ai_handoff/1")
 
 
-# ------------------------------------------------------------------------------------------------------------- handoff gate / API
+# handoff gate / API
 def handoff_gate(dossier: dict, *, purpose: str = "CONTINUED_INVESTIGATION") -> dict[str, Any]:
     """Pure policy: is AI handoff permitted?  Refuses while safe applicable tests are unexamined or the case is not actually unresolved."""
     cm = dossier["coverage_manifest"]

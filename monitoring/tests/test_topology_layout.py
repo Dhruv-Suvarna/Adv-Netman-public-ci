@@ -1,7 +1,7 @@
 """Offline contracts for the hierarchical presentation layout.
 
 This extends monitoring/tests/test_topology.py with layout SEMANTICS for the
-frozen Lab 1 baseline (AGENTS.md): relative tiering, the management zone
+frozen Lab 1 baseline (CONTRIBUTING.md): relative tiering, the management zone
 placement, and determinism. It intentionally avoids asserting exact pixel
 coordinates -- only relationships the presentation policy promises.
 
@@ -385,7 +385,7 @@ class ManagementAddressTests(unittest.TestCase):
             self.assertIn(expected, template_text, f"{device}: {expected!r} not found in {template_name}")
 
     def test_r5_uses_its_actual_management0_design_not_a_fabricated_vlan200_v6(self):
-        # R5's documented design (AGENTS.md/inventory.yml) has no Vlan200
+        # R5's documented design (CONTRIBUTING.md/inventory.yml) has no Vlan200
         # SVI; a static management-VLAN IPv6 for R5 would be fabricated.
         self.assertNotIn("address_v6", self.devices["R5"]["monitoring"])
         self.assertEqual(self.devices["R5"]["monitoring"]["address"], "auto")
@@ -428,7 +428,7 @@ class ManagementAddressTests(unittest.TestCase):
             self.assertNotIn(name, self.devices)
 
     def test_no_ipv6_is_computed_from_an_ipv4_octet_in_the_resolver_source(self):
-        # Static guard against the exact shortcut this task forbids: the
+        # Static guard against a forbidden shortcut: the
         # resolver's source must contain no arithmetic/string derivation of
         # an IPv6 suffix from an IPv4 address (e.g. splitting on "." and
         # re-joining into a "::N" suffix). It may only ever read

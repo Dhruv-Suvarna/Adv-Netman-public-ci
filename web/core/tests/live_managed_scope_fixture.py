@@ -35,7 +35,7 @@ FIXTURE_NETBOX = "http://10.254.69.2:8080"
 NAME = "NEW1"
 
 
-# --- the disposable NetBox ---------------------------------------------------------------------------------------------------------
+# the disposable NetBox
 def netbox_values() -> dict | None:
     path = os.environ.get("NMAS_ISO_LIVE_NETBOX_ENV")
     if not path:
@@ -81,7 +81,7 @@ def managed_list(client) -> list:
     return nb.get_managed_devices(client)
 
 
-# --- genuine-record mutation (one link at a time, always restored) ---------------------------------------------------------------
+# genuine-record mutation (one link at a time, always restored)
 @contextmanager
 def changed(model, pk, **fields):
     def write(values):
@@ -107,7 +107,7 @@ def _records():
     return row, (row.run if row else None), device, record
 
 
-# --- the consumers -----------------------------------------------------------------------------------------------------------
+# the consumers
 FROZEN_MANAGED = ["R1", "R2", "R3", "R4", "S1", "S2", "S3", "S4", "mgmt_swt"]
 
 
@@ -154,7 +154,7 @@ def consumers(managed=FROZEN_MANAGED) -> dict:
             "config_validation": config_validation_check(managed), "execution_gate": execution_gate(managed)}
 
 
-# --- stages ------------------------------------------------------------------------------------------------------------------
+# stages
 def stage_scope_pre(h, evidence):
     """Commissioned, not admitted: the real NetBox record is the PLANNED reservation, and NEW1 must not qualify."""
     client = netbox_client()
