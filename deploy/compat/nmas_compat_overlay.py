@@ -88,7 +88,10 @@ REPLACE = (
 MERGE = ("web/core/services/ci/rules.py",)
 # The public commit the overlay was developed on.  MERGE transplants the hunks MERGE_BASE -> reviewed tree, so the result is the same
 # before and after the overlay itself is committed (a moving HEAD base would silently drop the hunks once they are in HEAD).
+# Pinned by tree: the December 2026 metadata-only history rewrite gave this tree a second commit ID.
 MERGE_BASE = "4f950b36f97188f4d7b2c879006c472d9607bace"
+MERGE_BASE_REWRITTEN = "51eb61c84d405c9cb48a036de4f57abb37685458"
+MERGE_BASE_TREE = "99d50b6bb349b35603f8f585de4e0b9e4852d64c"
 EXCLUDE = ("*/__pycache__/*", "*.pyc")
 # Review evidence (which cites this package's own hashes) is not deployed.
 ADD_EXCLUDE = ("docs/troubleshooting/validation/**",)
@@ -165,10 +168,33 @@ def _diff(path: str, before: bytes, after: bytes) -> tuple[str, int, list[str]]:
     return "".join(lines), added, removed
 
 
+def resolve_merge_base(public: Path, requested: str | None = None) -> str:
+    """Full commit ID the MERGE hunks are computed from.
+
+    Default: whichever of MERGE_BASE / MERGE_BASE_REWRITTEN the clone has, required to have MERGE_BASE_TREE.
+    ``--merge-base`` is an operator override for another historical base: not tree-pinned, but it must be a commit."""
+    if requested:
+        probe = subprocess.run(["git", "-C", str(public), "rev-parse", "-q", "--verify", f"{requested}^{{commit}}"],
+                               capture_output=True, text=True)
+        if probe.returncode:
+            raise SystemExit(f"REFUSED: --merge-base {requested!r} is not a commit in {public}")
+        return probe.stdout.strip()
+    for candidate in (MERGE_BASE, MERGE_BASE_REWRITTEN):
+        probe = subprocess.run(["git", "-C", str(public), "rev-parse", "-q", "--verify", f"{candidate}^{{tree}}"],
+                               capture_output=True, text=True)
+        if probe.returncode == 0:
+            if probe.stdout.strip() != MERGE_BASE_TREE:
+                raise SystemExit(f"REFUSED: merge base {candidate} does not have the pinned tree {MERGE_BASE_TREE}")
+            return candidate
+    raise SystemExit(f"REFUSED: neither {MERGE_BASE} nor {MERGE_BASE_REWRITTEN} (tree {MERGE_BASE_TREE}) is in {public}; "
+                     "run `git fetch` or pass --merge-base")
+
+
 # ----------------------------------------------------------------------------------------------------------------------- build
-def build(public: Path, production: Path, package: Path, merge_base: str = MERGE_BASE) -> dict:
+def build(public: Path, production: Path, package: Path, merge_base: str | None = None) -> dict:
     if package.exists():
         raise SystemExit(f"REFUSED: {package} exists")
+    merge_base = resolve_merge_base(public, merge_base)
     payload, patches = package / "payload", package / "patches"
     entries, problems, frozen = [], [], {}
     for path in _public_files(public):
@@ -581,7 +607,8 @@ def main(argv=None) -> int:
     b.add_argument("--public", type=Path, default=here)
     b.add_argument("--production", type=Path, default=Path(PRODUCTION_DEFAULT))
     b.add_argument("--package", type=Path, required=True)
-    b.add_argument("--merge-base", default=MERGE_BASE, help="public commit the MERGE hunks are computed from (default: %(default)s)")
+    b.add_argument("--merge-base", help="override: any public commit to compute the MERGE hunks from (default: "
+                                        f"{MERGE_BASE[:12]} or {MERGE_BASE_REWRITTEN[:12]}, tree {MERGE_BASE_TREE[:12]})")
     s = sub.add_parser("stage")
     s.add_argument("--package", type=Path, required=True)
     s.add_argument("--production", type=Path, default=Path(PRODUCTION_DEFAULT))

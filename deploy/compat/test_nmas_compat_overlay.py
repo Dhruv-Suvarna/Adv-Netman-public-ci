@@ -1,4 +1,4 @@
-"""Tests for the compatibility overlay tool (CO01-CO18).  Standard library only:
+"""Tests for the compatibility overlay tool (CO01-CO22).  Standard library only:
 
     python3 -I -B deploy/compat/test_nmas_compat_overlay.py -v
 
@@ -361,6 +361,63 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)        # the diff applies cleanly to the untouched production tree
         summary = tool.deployment_diff(self.pkg, summary=True)
         self.assertEqual(len(summary.splitlines()) - 2, len(tool.load(self.pkg)[0]["entries"]))
+
+    def pub_git(self, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(self.pub), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def base_commit(self) -> tuple[str, str]:
+        base = self.pub_git("rev-list", "--max-parents=0", "HEAD")
+        return base, self.pub_git("rev-parse", f"{base}^{{tree}}")
+
+    # CO19
+    def test_default_merge_base_resolves_the_rewritten_commit_id_by_tree(self):
+        base, tree = self.base_commit()
+        with mock.patch.multiple(tool, MERGE_BASE="1" * 40, MERGE_BASE_REWRITTEN=base, MERGE_BASE_TREE=tree):
+            self.assertEqual(tool.resolve_merge_base(self.pub), base)
+            with redirect_stdout(io.StringIO()):
+                manifest = tool.build(self.pub, self.prod, self.pkg)
+        self.assertEqual(manifest["merge_base"], base)
+        self.assertEqual(manifest["problems"], [])
+
+    # CO20
+    def test_default_merge_base_refuses_a_missing_or_different_tree(self):
+        base, tree = self.base_commit()
+        with mock.patch.multiple(tool, MERGE_BASE="1" * 40, MERGE_BASE_REWRITTEN="2" * 40, MERGE_BASE_TREE=tree):
+            with self.assertRaisesRegex(SystemExit, "neither"):
+                tool.resolve_merge_base(self.pub)
+        with mock.patch.multiple(tool, MERGE_BASE=base, MERGE_BASE_REWRITTEN="2" * 40, MERGE_BASE_TREE="0" * 40):
+            with self.assertRaisesRegex(SystemExit, "pinned tree"):
+                tool.resolve_merge_base(self.pub)
+        self.assertFalse(self.pkg.exists())
+
+    # CO21
+    def test_explicit_merge_base_is_an_unpinned_override_that_must_be_a_commit(self):
+        base, _ = self.base_commit()
+        with mock.patch.multiple(tool, MERGE_BASE="1" * 40, MERGE_BASE_REWRITTEN="2" * 40, MERGE_BASE_TREE="0" * 40):
+            self.assertEqual(tool.resolve_merge_base(self.pub, base[:10]), base)
+            self.assertEqual(tool.resolve_merge_base(self.pub, "HEAD"), self.pub_git("rev-parse", "HEAD"))
+            for bad in ("1" * 40, "no-such-ref", f"{base}^{{tree}}"):
+                with self.assertRaisesRegex(SystemExit, "is not a commit"):
+                    tool.resolve_merge_base(self.pub, bad)
+        self.assertFalse(self.pkg.exists())
+
+    # CO22
+    def test_either_commit_id_of_the_pinned_tree_builds_an_identical_package(self):
+        base, tree = self.base_commit()
+        twin = self.pub_git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit-tree", tree, "-m", "rewritten")
+        packages = {}
+        for name, original, rewritten in (("original", base, "2" * 40), ("rewritten", "1" * 40, twin)):
+            with mock.patch.multiple(tool, MERGE_BASE=original, MERGE_BASE_REWRITTEN=rewritten, MERGE_BASE_TREE=tree):
+                with redirect_stdout(io.StringIO()):
+                    packages[name] = tool.build(self.pub, self.prod, self.tmp / f"pkg-{name}")
+        files = {name: {str(p.relative_to(self.tmp / f"pkg-{name}")): p.read_bytes()
+                        for p in sorted((self.tmp / f"pkg-{name}").rglob("*")) if p.is_file() and p.name not in ("manifest.json", "SHA256SUMS")}
+                 for name in packages}
+        self.assertEqual(files["original"], files["rewritten"])
+        manifests = [{k: v for k, v in packages[name].items() if k not in ("merge_base", "built_at")}
+                     for name in ("original", "rewritten")]
+        self.assertEqual(manifests[0], manifests[1])
+        self.assertEqual((packages["original"]["merge_base"], packages["rewritten"]["merge_base"]), (base, twin))
 
 
 if __name__ == "__main__":
