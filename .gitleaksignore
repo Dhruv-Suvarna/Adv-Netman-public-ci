@@ -51,3 +51,6 @@ web/core/tests/test_troubleshooting_collectors.py:generic-api-key:454
 4e284a5ed769c63e5df7d3d7fba6158e78c15912:deploy/credentials/sync_worker_credential.py:generic-api-key:25
 b08de7b8d0bb6f8a2f788de4493bd00a4cd643ef:docs/troubleshooting/validation/infrastructure-missing-input-matrix.md:generic-api-key:60
 b08de7b8d0bb6f8a2f788de4493bd00a4cd643ef:web/core/tests/test_troubleshooting_collectors.py:generic-api-key:454
+# Reviewed 2026-12-06: in the immutable root snapshot e0e85e6 the golden SHA-256 of the rendered
+# interface_access.j2 output (reviewed above as template_golden.json:17) sits on line 16.
+e0e85e6fa13fd75f4015bf356364f6914085649f:web/core/tests/fixtures/test_governance/template_golden.json:generic-api-key:16

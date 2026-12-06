@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
+import io
 import tempfile
+import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -35,6 +40,24 @@ BUILD_MODULE = load_script("nmas_build_public_ci", BUILD)
 VERIFY_MODULE = load_script("nmas_verify_public_ci", VERIFY)
 GITLEAKS_MODULE = load_script("nmas_run_gitleaks_range", GITLEAKS_RANGE)
 SCAN_MODULE = load_script("nmas_scan_tracked_secrets", TRACKED_SCAN)
+ZERO = "0" * 40
+# Integration tests use the CI-pinned Gitleaks when it is available locally.
+REAL_GITLEAKS = os.environ.get("NMAS_GITLEAKS_BIN") or shutil.which("gitleaks")
+
+
+def fake_gitleaks(root: Path) -> Path:
+    """A scanner stub that reports FAKE_GITLEAKS_COMMITS scanned commits and exits with FAKE_GITLEAKS_EXIT."""
+    path = root / "fake-gitleaks"
+    path.write_text(
+        "#!/usr/bin/env python3\n"
+        "import os, sys\n"
+        "count = os.environ.get('FAKE_GITLEAKS_COMMITS')\n"
+        "if 'git' in sys.argv[1:] and count is not None:\n"
+        "    print(f'1:00AM INF {count} commits scanned.', file=sys.stderr)\n"
+        "sys.exit(int(os.environ.get('FAKE_GITLEAKS_EXIT', '0')))\n"
+    )
+    path.chmod(0o755)
+    return path
 
 
 class PublicCiSnapshotTests(SimpleTestCase):
@@ -114,6 +137,27 @@ class PublicCiSnapshotTests(SimpleTestCase):
             event = root / "push.json"
             event.write_text(json.dumps({"before": before, "after": after}))
             self.assertEqual(GITLEAKS_MODULE.event_range(event, source), f"{before}..{after}")
+
+    def test_forced_update_scans_the_full_ancestry_instead_of_an_empty_range(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, first = self.fixture(root)
+            subprocess.run(["git", "-C", str(source), "commit", "--amend", "-qm", "rewritten"], check=True, capture_output=True)
+            after = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+            event = root / "push.json"
+            event.write_text(json.dumps({"before": first, "after": after}))
+            self.assertEqual(GITLEAKS_MODULE.event_range(event, source), after)
+            event.write_text(json.dumps({"before": "1" * 40, "after": after}))
+            self.assertEqual(GITLEAKS_MODULE.event_range(event, source), after)
+            self.assertEqual(GITLEAKS_MODULE.range_commit_count(source, after), 1)
+
+    def test_unresolvable_range_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, revision = self.fixture(root)
+            for counter in (GITLEAKS_MODULE.range_commit_count, GITLEAKS_MODULE.scannable_commit_count):
+                with self.assertRaises(SystemExit):
+                    counter(source, f"{'1' * 40}..{revision}")
 
     def test_builder_primitives_fail_closed_and_build_from_tracked_blobs(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -242,10 +286,11 @@ class PublicCiSnapshotTests(SimpleTestCase):
             bad_event.write_text(json.dumps({"before": "bad", "after": revision}))
             with self.assertRaises(SystemExit):
                 GITLEAKS_MODULE.event_range(bad_event, source)
+            # A scanner that exits 0 without reporting the expected commit count is not a passing scan.
             with mock.patch.object(sys, "argv", [
                 "run_gitleaks_range.py", "--gitleaks", "/bin/true", "--repo", str(source),
             ]):
-                self.assertEqual(GITLEAKS_MODULE.main(), 0)
+                self.assertEqual(GITLEAKS_MODULE.main(), 1)
 
     def test_tracked_scanner_and_range_helpers_accept_safe_inputs(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -258,8 +303,9 @@ class PublicCiSnapshotTests(SimpleTestCase):
             with mock.patch.object(sys, "argv", ["scan_tracked_secrets.py", "--repo", str(source)]):
                 self.assertEqual(SCAN_MODULE.main(), 0)
             self.assertEqual(GITLEAKS_MODULE.checked_sha(revision, "head"), revision)
-            with mock.patch.object(sys, "argv", [
-                "run_gitleaks_range.py", "--gitleaks", "/bin/true", "--repo", str(source),
+            scanner = fake_gitleaks(root)
+            with mock.patch.dict(os.environ, {"FAKE_GITLEAKS_COMMITS": "1"}), mock.patch.object(sys, "argv", [
+                "run_gitleaks_range.py", "--gitleaks", str(scanner), "--repo", str(source),
             ]):
                 self.assertEqual(GITLEAKS_MODULE.main(), 0)
 
@@ -290,6 +336,181 @@ class PublicCiSnapshotTests(SimpleTestCase):
             "nmas-new-commit-gitleaks": "python scripts/ci/run_gitleaks_range.py",
             "nmas-tracked-secret-scan": "python scripts/ci/scan_tracked_secrets.py",
         })
+
+
+class GitleaksHistoryRangeTests(SimpleTestCase):
+    """Every event either scans a verified nonempty history range or fails; a deletion is reported, never passed."""
+
+    @staticmethod
+    def git(repo: Path, *args: str) -> str:
+        return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
+
+    def commit(self, repo: Path, message: str, files: dict[str, str | bytes | None] | None = None) -> str:
+        for name, content in (files or {}).items():
+            path = repo / name
+            if content is None:
+                subprocess.run(["git", "-C", str(repo), "rm", "-q", str(path.relative_to(repo))], check=True)
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content if isinstance(content, bytes) else content.encode())
+        subprocess.run(["git", "-C", str(repo), "add", "--all"], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-qm", message, "--allow-empty"], check=True)
+        return self.git(repo, "rev-parse", "HEAD")
+
+    def event(self, root: Path, payload: dict) -> Path:
+        path = root / "event.json"
+        path.write_text(json.dumps(payload))
+        return path
+
+    def run_main(self, source: Path, scanner: Path, event: Path | None = None, **env: str) -> tuple[int, str]:
+        argv = ["run_gitleaks_range.py", "--gitleaks", str(scanner), "--repo", str(source)]
+        if event is not None:
+            argv += ["--event", str(event)]
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, env), mock.patch.object(sys, "argv", argv), redirect_stdout(output):
+            code = GITLEAKS_MODULE.main()
+        return code, output.getvalue()
+
+    def test_identical_and_empty_ranges_widen_to_a_verified_full_ancestry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, first = PublicCiSnapshotTests.fixture(self, root)
+            second = self.commit(source, "second", {"safe.py": "print('second')\n"})
+            for payload in ({"before": second, "after": second},
+                            {"pull_request": {"base": {"sha": second}, "head": {"sha": second}}},
+                            {"pull_request": {"base": {"sha": second}, "head": {"sha": first}}}):
+                head = payload.get("after") or payload["pull_request"]["head"]["sha"]
+                self.assertEqual(GITLEAKS_MODULE.range_commit_count(source, f"{head}..{head}"), 0)
+                selected = GITLEAKS_MODULE.event_range(self.event(root, payload), source)
+                self.assertEqual(selected, head)
+                self.assertGreater(GITLEAKS_MODULE.scannable_commit_count(source, selected), 0)
+
+    def test_ranges_without_scannable_commits_widen_or_are_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _ = PublicCiSnapshotTests.fixture(self, root)
+            empty = self.commit(source, "empty")
+            binary = self.commit(source, "binary", {"blob.bin": b"\x00\x01\x02"})
+            deletion = self.commit(source, "deletion", {"safe.py": None})
+            for after in (empty, binary, deletion):
+                self.assertEqual(GITLEAKS_MODULE.scannable_commit_count(source, f"{after}^..{after}"), 0)
+                event = self.event(root, {"before": self.git(source, "rev-parse", f"{after}^"), "after": after})
+                self.assertEqual(GITLEAKS_MODULE.event_range(event, source), after)
+            self.assertEqual(GITLEAKS_MODULE.scannable_commit_count(source, deletion), 1)
+            barren = root / "barren"
+            subprocess.run(["git", "init", "-q", "-b", "main", str(barren)], check=True)
+            subprocess.run(["git", "-C", str(barren), "config", "user.name", "Fixture"], check=True)
+            subprocess.run(["git", "-C", str(barren), "config", "user.email", "fixture@invalid.example"], check=True)
+            only = self.commit(barren, "binary only", {"image.bin": b"\x00\xff"})
+            with self.assertRaisesRegex(SystemExit, "refusing an empty history scan"):
+                GITLEAKS_MODULE.event_range(self.event(root, {"before": ZERO, "after": only}), barren)
+            with self.assertRaisesRegex(SystemExit, "refusing an empty history scan"):
+                GITLEAKS_MODULE.event_range(None, barren)
+
+    def test_invalid_or_missing_destination_commits_fail(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, revision = PublicCiSnapshotTests.fixture(self, root)
+            absent = "1" * 40
+            for payload, pattern in (
+                ({"before": ZERO, "after": "not-a-sha"}, "Invalid push after"),
+                ({"before": revision, "after": absent}, "not in this clone"),
+                ({"pull_request": {"base": {"sha": revision}, "head": {"sha": absent}}}, "not in this clone"),
+                ({"pull_request": {"base": {"sha": revision}, "head": {}}}, "Invalid pull-request head"),
+                ({"pull_request": {"base": {}, "head": {"sha": revision}}}, "Invalid pull-request base"),
+                ({"ref": "refs/heads/main", "inputs": {}}, "Invalid push after"),
+            ):
+                with self.subTest(payload=payload), mock.patch.dict(os.environ, {"GITHUB_SHA": ""}):
+                    with self.assertRaisesRegex(SystemExit, pattern):
+                        GITLEAKS_MODULE.event_range(self.event(root, payload), source)
+
+    def test_missing_previous_commits_scan_the_full_ancestry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, first = PublicCiSnapshotTests.fixture(self, root)
+            second = self.commit(source, "second", {"safe.py": "print('second')\n"})
+            absent = "1" * 40
+            self.assertEqual(GITLEAKS_MODULE.event_range(self.event(root, {"before": absent, "after": second}), source), second)
+            self.assertEqual(GITLEAKS_MODULE.event_range(
+                self.event(root, {"pull_request": {"base": {"sha": absent}, "head": {"sha": second}}}), source), second)
+            self.assertEqual(GITLEAKS_MODULE.event_range(
+                self.event(root, {"pull_request": {"base": {"sha": first}, "head": {"sha": second}}}), source), f"{first}..{second}")
+            with mock.patch.dict(os.environ, {"GITHUB_SHA": second}):
+                dispatch = GITLEAKS_MODULE.event_range(self.event(root, {"ref": "refs/heads/main", "inputs": {}}), source)
+            self.assertEqual(dispatch, second)
+            self.assertEqual(GITLEAKS_MODULE.range_commit_count(source, dispatch), 2)
+
+    def test_single_commit_repository_scans_its_root_commit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, revision = PublicCiSnapshotTests.fixture(self, root)
+            self.assertEqual(GITLEAKS_MODULE.event_range(None, source), revision)
+            self.assertEqual(GITLEAKS_MODULE.event_range(self.event(root, {"before": ZERO, "after": revision}), source), revision)
+            self.assertEqual(GITLEAKS_MODULE.scannable_commit_count(source, revision), 1)
+
+    def test_branch_deletion_is_reported_as_no_history_scan(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, revision = PublicCiSnapshotTests.fixture(self, root)
+            event = self.event(root, {"before": revision, "after": ZERO, "deleted": True})
+            self.assertIsNone(GITLEAKS_MODULE.event_range(event, source))
+            code, output = self.run_main(source, fake_gitleaks(root), event)
+            self.assertEqual(code, 0)
+            self.assertIn("history scan: NOT RUN", output)
+            self.assertNotIn("commits scanned", output)
+            code, _ = self.run_main(source, fake_gitleaks(root), event, FAKE_GITLEAKS_EXIT="1")
+            self.assertEqual(code, 1)
+            for payload in ({"before": revision, "after": revision, "deleted": True}, {"before": revision, "after": ZERO}):
+                with self.subTest(payload=payload), self.assertRaisesRegex(SystemExit, "Inconsistent push event"):
+                    GITLEAKS_MODULE.event_range(self.event(root, payload), source)
+
+    def test_scanner_results_and_failures_propagate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, _ = PublicCiSnapshotTests.fixture(self, root)
+            scanner = fake_gitleaks(root)
+            self.assertEqual(self.run_main(source, scanner, FAKE_GITLEAKS_COMMITS="1")[0], 0)
+            for env, why in (({"FAKE_GITLEAKS_COMMITS": "1", "FAKE_GITLEAKS_EXIT": "1"}, "leaks found"),
+                             ({"FAKE_GITLEAKS_COMMITS": "1", "FAKE_GITLEAKS_EXIT": "2"}, "scanner error"),
+                             ({"FAKE_GITLEAKS_COMMITS": "0"}, "empty scan"),
+                             ({"FAKE_GITLEAKS_COMMITS": "2"}, "count differs"),
+                             ({}, "no count reported")):
+                with self.subTest(why=why):
+                    code, output = self.run_main(source, scanner, **env)
+                    self.assertEqual(code, 1)
+                    if "EXIT" not in str(env):
+                        self.assertIn("history scan INVALID", output)
+            with self.assertRaisesRegex(SystemExit, "could not be executed"):
+                self.run_main(source, root / "missing-gitleaks")
+
+    @unittest.skipUnless(REAL_GITLEAKS, "set NMAS_GITLEAKS_BIN to the CI-pinned Gitleaks to run the integration tests")
+    def test_real_gitleaks_scans_the_selected_history_and_finds_a_removed_secret(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, first = PublicCiSnapshotTests.fixture(self, root)
+            clean = self.commit(source, "clean", {"safe.py": "print('clean')\n"})
+            scanner = Path(REAL_GITLEAKS)
+            for payload in ({"before": clean, "after": clean}, {"before": first, "after": clean}, {"before": ZERO, "after": clean}):
+                with self.subTest(payload=payload):
+                    code, output = self.run_main(source, scanner, self.event(root, payload))
+                    self.assertEqual(code, 0, output)
+                    expected = GITLEAKS_MODULE.scannable_commit_count(source, GITLEAKS_MODULE.event_range(
+                        self.event(root, payload), source))
+                    self.assertGreater(expected, 0)
+            # A token-shaped value generated at run time (never stored in the repository), committed then deleted:
+            # only a history scan can see it, so a passing empty scan would hide it.
+            token = "ghp_" + "".join("abcdefghijklmnopqrstuvwxyzABCDEFGHIJ0123456789"[(7 * i + 3) % 46] for i in range(36))
+            leaked = self.commit(source, "leak", {"config/token.txt": f"github_token = {token}\n"})
+            removed = self.commit(source, "remove", {"config/token.txt": None})
+            for payload in ({"before": removed, "after": removed}, {"before": leaked, "after": removed},
+                            {"before": "1" * 40, "after": removed}, {"before": clean, "after": removed}):
+                with self.subTest(payload=payload):
+                    code, output = self.run_main(source, scanner, self.event(root, payload))
+                    selected = GITLEAKS_MODULE.event_range(self.event(root, payload), source)
+                    reaches_leak = GITLEAKS_MODULE.is_ancestor(source, leaked, removed) and (
+                        ".." not in selected or not GITLEAKS_MODULE.is_ancestor(source, leaked, selected.split("..")[0]))
+                    self.assertEqual(code, 1 if reaches_leak else 0, output)
+                    self.assertNotIn(token, output)
 
 
 SNAPSHOT_GIT = ["-c", "user.name=NMAS Public CI Snapshot", "-c", "user.email=nmas-public-ci@invalid.example"]
